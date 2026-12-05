@@ -1,0 +1,64 @@
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	padding: 20px 0;
+
+	border-top: 1px solid var(--line);
+}
+
+.message {
+	padding-bottom: 16px;
+}
+
+.sectionTitle {
+	margin: 0;
+
+	font-size: 18px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+}
+
+.row label {
+	flex-basis: 180px;
+}
+
+.list {
+	margin: 0 -12px;
+	padding: 0;
+
+	list-style: none;
+}
+
+.listItem {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+
+	width: 100%;
+	padding: 10px 12px;
+
+	text-align: left;
+
+	color: var(--ink);
+	background: transparent;
+
+	border: none;
+	border-radius: var(--radius);
+}
+
+.listItem:hover {
+	background: var(--fill-hover);
+}
+
+.listItem span {
+	color: var(--muted);
+}

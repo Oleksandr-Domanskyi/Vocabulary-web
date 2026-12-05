@@ -1,63 +1,87 @@
-import { ChartNoAxesColumnIncreasing, Trophy } from "lucide-react";
-import FlameIcon from "../components/FlameIcon/FlameIcon";
+import type { ComponentType } from "react";
+import { Award, BookOpen, CircleCheck, Flame } from "lucide-react";
+
+import type { SidebarPage } from "./SideBar";
+import { useCountUp } from "../hooks/useCountUp";
+import { pluralNoun } from "../utils/plural";
+
 import styles from "./Hero.module.css";
 
 interface HeroProps {
-	name: string;
-	dayStreak?: number;
-	wordsStudied?: number;
-	level?: number;
+	page: SidebarPage;
+	totalWords: number;
+	knownWords: number;
+	dayStreak: number;
+	level: number;
 }
 
-const Hero = ({
-	name,
-	dayStreak = 5,
-	wordsStudied = 25,
-	level = 4,
-}: HeroProps) => {
+const TITLES: Record<SidebarPage, string> = {
+	all: "Все слова",
+	learning: "В процессе",
+	known: "Изученные",
+	favorites: "Избранные",
+	archive: "Архив",
+};
+
+const Hero = ({ page, totalWords, knownWords, dayStreak, level }: HeroProps) => {
+	const known = totalWords > 0 ? Math.round((knownWords / totalWords) * 100) : 0;
+
 	return (
-		<div className={styles.Hero}>
-			<div className={styles.title}>
-				<div className={styles.title}>
-					<h1>Welcome, {name}! 👋</h1>
-					<p>
-						Every new word brings you one step closer to fluency. Keep building
-						your vocabulary, challenge yourself, and turn small daily
-						achievements into lasting progress. Your journey to mastering
-						English continues today!
-					</p>
-				</div>
-			</div>
+		<header className={styles.hero}>
+			<h1 className={styles.title}>{TITLES[page]}</h1>
 
-			<div className={styles.statistics}>
-				<div className={styles.dayStreak}>
-					<FlameIcon size={30} className={styles.flameIcon} />
-					<div className={styles.statText}>
-						<h2>{dayStreak}</h2>
-						<p>Day streak</p>
-					</div>
-				</div>
-
-				<div className={styles.wordsStudied}>
-					<ChartNoAxesColumnIncreasing
-						className={styles.chartIcon}
-						size={24}
-						strokeWidth={3}
+			<div className={styles.panel}>
+				<dl className={styles.stats}>
+					<Stat
+						icon={BookOpen}
+						value={totalWords}
+						label={pluralNoun(totalWords, "слово", "слова", "слов")}
 					/>
-					<div className={styles.statText}>
-						<h2>{wordsStudied}</h2>
-						<p>Total words</p>
-					</div>
-				</div>
+					<Stat
+						icon={CircleCheck}
+						value={knownWords}
+						label="изучено"
+						className={styles.known}
+					/>
+					<Stat
+						icon={Flame}
+						value={dayStreak}
+						label={`${pluralNoun(dayStreak, "день", "дня", "дней")} подряд`}
+						className={styles.streak}
+					/>
+					<Stat icon={Award} value={level} label="уровень" />
+				</dl>
 
-				<div className={styles.level}>
-					<span className={styles.icon}>🏆</span>
-					<div className={styles.statText}>
-						<h2>{level}</h2>
-						<p>Level</p>
-					</div>
+				<div
+					className={styles.progress}
+					role="progressbar"
+					aria-label="Изучено слов"
+					aria-valuenow={known}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuetext={`${known}%`}>
+					<span style={{ width: `${known}%` }} />
 				</div>
 			</div>
+		</header>
+	);
+};
+
+interface StatProps {
+	icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+	value: number;
+	label: string;
+	className?: string;
+}
+
+const Stat = ({ icon: Icon, value, label, className = "" }: StatProps) => {
+	const shown = useCountUp(value);
+
+	return (
+		<div className={`${styles.stat} ${className}`}>
+			<Icon size={18} aria-hidden />
+			<dd>{shown}</dd>
+			<dt>{label}</dt>
 		</div>
 	);
 };

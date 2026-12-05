@@ -1,6 +1,4 @@
-import type { Word } from "../components/WordCard/WordCard";
-
-export const WORDS: Word[] = [
+export const WORDS = [
 	{
 		id: 1,
 		word: "ephemeral",

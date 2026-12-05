@@ -1,105 +1,52 @@
-/* =========================================
-   PROFILE POPOVER
-   ========================================= */
-
 .popover {
 	position: absolute;
-	top: calc(100% + 12px);
-	right: 0;
-	z-index: 1000;
+	top: calc(100% + 8px);
+	right: -10px;
 
-	width: 390px;
-	max-width: calc(100vw - 24px);
-	max-height: calc(100dvh - 110px);
-
-	padding: 20px;
+	width: 400px;
+	max-width: calc(100vw - 32px);
+	max-height: calc(100dvh - 88px);
+	padding: 24px;
 	box-sizing: border-box;
 
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	color: #f3f0f7;
-	background: #111015;
+	background: rgb(33, 36, 40);
 
-	border: 1px solid #302838;
-	border-radius: 18px;
-
-	box-shadow:
-		0 24px 65px rgba(0, 0, 0, 0.6),
-		0 0 30px rgba(139, 92, 246, 0.07);
-
-	animation: popoverEnter 200ms ease-out both;
-
-	scrollbar-width: thin;
-	scrollbar-color: #40334d transparent;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
 }
 
-@keyframes popoverEnter {
-	from {
-		opacity: 0;
-		transform: translateY(-8px);
-	}
+.popover h3 {
+	margin: 0;
 
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
+	font-size: 16px;
+	font-weight: 600;
 }
-
-/* =========================================
-   PROFILE
-   ========================================= */
 
 .profile {
 	display: flex;
 	align-items: flex-start;
-	gap: 14px;
-}
-
-.avatarWrapper {
-	position: relative;
-	flex-shrink: 0;
+	gap: 16px;
 }
 
 .avatar {
-	display: block;
+	flex-shrink: 0;
 
-	width: 64px;
-	height: 64px;
+	width: 60px;
+	height: 60px;
 
 	object-fit: cover;
 
-	border: 2px solid rgba(167, 139, 250, 0.55);
-	border-radius: 50%;
-
-	box-shadow: 0 0 18px rgba(139, 92, 246, 0.15);
-}
-
-.avatarDecoration {
-	position: absolute;
-	right: -3px;
-	bottom: -3px;
-
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	width: 24px;
-	height: 24px;
-
-	color: #e9ddff;
-	background: #6d28d9;
-
-	border: 3px solid #111015;
-	border-radius: 50%;
+	border-radius: var(--radius);
 }
 
 .profileInfo {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	align-items: flex-start;
-	gap: 5px;
+	gap: 2px;
 
 	min-width: 0;
 }
@@ -107,519 +54,337 @@
 .nicknameRow {
 	display: flex;
 	align-items: center;
-	gap: 7px;
-
-	width: 100%;
-	min-width: 0;
+	gap: 4px;
 }
 
 .nickname {
 	margin: 0;
+	min-width: 0;
 
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-
-	font-family: Outfit, system-ui, sans-serif;
 	font-size: 20px;
-	font-weight: 700;
-	line-height: 1.3;
-
-	color: #f3f0f7;
+	font-weight: 600;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
 }
 
-.editButton {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-
-	width: 26px;
-	height: 26px;
+.editButton,
+.closeButton,
+.monthNavigation button {
+	display: flex;
 	flex-shrink: 0;
-	padding: 0;
+	padding: 8px;
 
-	color: #918b9b;
+	color: var(--muted);
 	background: transparent;
 
 	border: none;
-	border-radius: 7px;
-
-	cursor: pointer;
-
-	transition:
-		color 180ms ease,
-		background-color 180ms ease;
+	border-radius: var(--radius);
 }
 
-.editButton:hover {
-	color: #c4b5fd;
-	background: rgba(139, 92, 246, 0.14);
-}
-
-.editButton:focus-visible {
-	outline: 2px solid #a78bfa;
-	outline-offset: 2px;
-}
-
-.email {
-	max-width: 100%;
-
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-
-	font-size: 12px;
-	color: #a49bad;
-}
-
-.profileBadge {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-
-	margin-top: 3px;
-	padding: 4px 9px;
-
-	font-family: "JetBrains Mono", monospace;
-	font-size: 10px;
-	font-weight: 600;
-
-	color: #c4b5fd;
-	background: rgba(139, 92, 246, 0.12);
-
-	border: 1px solid rgba(139, 92, 246, 0.25);
-	border-radius: 20px;
+.editButton:hover,
+.closeButton:hover,
+.monthNavigation button:hover:enabled {
+	color: var(--ink);
+	background: var(--fill-hover);
 }
 
 .closeButton {
+	margin: -8px -8px 0 0;
+}
+
+.email {
+	font-size: 14px;
+	overflow-wrap: anywhere;
+
+	color: var(--muted);
+}
+
+.badges {
 	display: flex;
-	align-items: center;
-	justify-content: center;
+	flex-wrap: wrap;
+	gap: 6px;
 
-	width: 28px;
-	height: 28px;
-	flex-shrink: 0;
-	padding: 0;
-
-	color: #918b9b;
-	background: transparent;
-
-	border: none;
-	border-radius: 8px;
-
-	cursor: pointer;
+	margin-top: 8px;
 }
 
-.closeButton:hover {
-	color: #f3f0f7;
-	background: rgba(167, 139, 250, 0.1);
+.profileBadge {
+	padding: 2px 8px;
+
+	font-size: 13px;
+	font-weight: 500;
+
+	color: var(--ink);
+	background: var(--fill-hover);
+
+	border-radius: 4px;
 }
 
-/* =========================================
-   VISUAL EDITING
-   ========================================= */
+.details {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 4px 16px;
+
+	margin: 18px 0 0;
+
+	font-size: 13px;
+}
+
+.details dt {
+	color: var(--muted);
+}
+
+.details dd {
+	margin: 0;
+
+	overflow-wrap: anywhere;
+}
+
+.editForm {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.details + .editForm {
+	margin-top: 18px;
+}
 
 .editableField {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 10px;
-
 	width: 100%;
-	min-width: 0;
-
-	padding: 7px 10px;
+	height: 40px;
+	padding: 0 12px;
 	box-sizing: border-box;
 
-	color: #e7dafa;
-	background: rgba(139, 92, 246, 0.06);
+	color: var(--ink);
+	background: var(--fill);
 
-	border: 1px solid rgba(139, 92, 246, 0.35);
-	border-radius: 8px;
-
-	font-family: Outfit, sans-serif;
-	font-size: 12px;
-
-	cursor: text;
-
-	transition:
-		background-color 180ms ease,
-		border-color 180ms ease,
-		box-shadow 180ms ease;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
 }
 
-.editableField span {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.saveError {
+	margin: 0;
+
+	font-size: 14px;
+
+	color: var(--danger);
 }
 
-.editableField svg {
-	flex-shrink: 0;
-	color: #a78bfa;
-}
-
-.editableField:hover {
-	background: rgba(139, 92, 246, 0.12);
-	border-color: #a78bfa;
-
-	box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.08);
-}
-
-.avatarEditable {
-	cursor: pointer;
-}
-
-.avatarEditable .avatar {
-	border-color: #a78bfa;
-}
-
-.avatarEditOverlay {
-	position: absolute;
-	inset: 0;
-
+.saveButton,
+.logoutButton {
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	gap: 8px;
 
-	color: #c4b5fd;
-	background: rgba(9, 9, 13, 0.65);
+	height: 40px;
+	padding: 0 14px;
 
-	border: 2px solid #8b5cf6;
-	border-radius: 50%;
+	font-weight: 600;
 
-	opacity: 0;
-	pointer-events: none;
-
-	transition: opacity 180ms ease;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
 }
 
-.avatarEditable:hover .avatarEditOverlay {
-	opacity: 1;
+.saveButton {
+	color: var(--on-action);
+	background: var(--action);
 }
 
-/* =========================================
-   DIVIDER
-   ========================================= */
+.saveButton:hover:enabled {
+	background: var(--action-hover);
+}
+
+.saveButton:disabled {
+	opacity: 0.5;
+}
+
+.accountActions {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+
+	margin: 0 -12px -8px;
+}
+
+.logoutButton {
+	justify-content: flex-start;
+
+	font-weight: 500;
+
+	color: var(--ink);
+	background: transparent;
+}
+
+.logoutButton:hover {
+	background: var(--fill-hover);
+}
 
 .divider {
 	height: 1px;
-	margin: 18px 0;
+	margin: 22px 0;
 
-	background: linear-gradient(
-		90deg,
-		transparent,
-		#302838 15%,
-		#40334d 50%,
-		#302838 85%,
-		transparent
-	);
+	background: var(--line);
 }
 
-/* =========================================
-   EXPERIENCE
-   ========================================= */
-
-.experience {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.sectionHeading {
+.sectionHeading,
+.calendarHeader,
+.calendarFooter {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 10px;
-}
-
-.levelHeading {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-
-	font-size: 14px;
-	font-weight: 600;
-
-	color: #e8dfff;
-}
-
-.levelHeading svg {
-	color: #a78bfa;
+	gap: 12px;
 }
 
 .xpValue {
-	font-family: "JetBrains Mono", monospace;
-	font-size: 11px;
-	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 
-	color: #c4b5fd;
-	white-space: nowrap;
+	color: var(--muted);
 }
 
 .xpTrack {
-	height: 10px;
-	overflow: hidden;
+	height: 4px;
+	margin: 12px 0 10px;
 
-	background: #29232f;
+	background: var(--line);
 
-	border: 1px solid rgba(167, 139, 250, 0.12);
-	border-radius: 20px;
 }
 
 .xpFill {
 	height: 100%;
 
-	background: linear-gradient(90deg, #6d28d9, #8b5cf6, #b794f6);
-
-	border-radius: inherit;
-
-	box-shadow: 0 0 14px rgba(139, 92, 246, 0.4);
-
-	transition: width 300ms ease;
+	background: var(--accent);
 }
 
 .xpFooter {
-	display: flex;
-	justify-content: space-between;
-	gap: 8px;
-
-	font-size: 11px;
-	color: #918b9b;
-}
-
-/* =========================================
-   STATISTICS
-   ========================================= */
-
-.statisticsSection {
-	display: flex;
-	flex-direction: column;
-	gap: 13px;
-}
-
-.sectionTitle {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-}
-
-.sectionTitle svg {
-	color: #a78bfa;
-}
-
-.sectionTitle h3 {
-	margin: 0;
-
 	font-size: 14px;
-	font-weight: 650;
 
-	color: #f3f0f7;
+	color: var(--muted);
 }
 
 .statisticsGrid {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 10px;
+	grid-template-columns: 1fr 1fr;
+	gap: 0 24px;
+
+	margin: 10px 0 0;
 }
 
-.statCard {
+.stat {
 	display: flex;
-	flex-direction: column;
-	gap: 12px;
+	align-items: baseline;
+	justify-content: space-between;
 
-	min-width: 0;
-	padding: 13px 14px;
-
-	background: #19151f;
-
-	border: 1px solid #302838;
-	border-radius: 12px;
+	padding: 6px 0;
 }
 
-.statHeading {
-	display: flex;
-	align-items: center;
-	gap: 8px;
+.stat dt {
+	font-size: 14px;
 
-	font-size: 11px;
-	font-weight: 500;
-
-	color: #a49bad;
+	color: var(--muted);
 }
 
-.statValue {
-	font-family: "JetBrains Mono", monospace;
-	font-size: 22px;
-	font-weight: 700;
-	line-height: 1;
+.stat dd {
+	margin: 0;
 
-	color: #f3f0f7;
-}
-
-.statKnown .statHeading svg {
-	color: #34d399;
-}
-
-.statLearning .statHeading svg {
-	color: #f87171;
-}
-
-.statFavorite .statHeading svg {
-	color: #fb7185;
-}
-
-.statStreak .statHeading svg {
-	color: #fbbf24;
-}
-
-/* =========================================
-   CALENDAR
-   ========================================= */
-
-.calendarSection {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 }
 
 .calendarHeader {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.monthLabel {
-	font-size: 13px;
-	font-weight: 600;
-
-	color: #d8d0e2;
+	margin: 8px 0;
 }
 
 .monthNavigation {
 	display: flex;
-	gap: 5px;
-}
 
-.monthNavigation button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	width: 28px;
-	height: 28px;
-	padding: 0;
-
-	color: #a49bad;
-	background: #19151f;
-
-	border: 1px solid #302838;
-	border-radius: 8px;
-
-	cursor: pointer;
-}
-
-.monthNavigation button:hover:not(:disabled) {
-	color: #c4b5fd;
-	border-color: rgba(167, 139, 250, 0.4);
+	margin-right: -8px;
 }
 
 .monthNavigation button:disabled {
-	opacity: 0.3;
-	cursor: not-allowed;
+	opacity: 0.35;
 }
 
 .calendarGrid {
 	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 6px;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 4px;
 }
 
 .weekday {
-	padding: 4px 0 6px;
-
-	font-family: "JetBrains Mono", monospace;
-	font-size: 10px;
-	font-weight: 600;
+	font-size: 13px;
 	text-align: center;
 
-	color: #918b9b;
-}
-
-.emptyDay {
-	min-height: 34px;
+	color: var(--muted);
 }
 
 .calendarDay {
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	height: 36px;
+	padding: 0;
 
-	min-width: 0;
-	height: 34px;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
 
-	font-family: "JetBrains Mono", monospace;
-	font-size: 11px;
-	font-weight: 500;
-
-	color: #a49bad;
+	color: var(--ink);
 
 	border: 1px solid transparent;
-	border-radius: 8px;
+	border-radius: 4px;
 }
 
-.intensity0 {
-	background: #1d1823;
-}
-
-.intensity1 {
-	background: #302047;
-	color: #c4b5fd;
-}
-
-.intensity2 {
-	background: #49316d;
-	color: #e4d8ff;
-}
-
-.intensity3 {
-	background: #6845a2;
-	color: #f3f0f7;
-}
-
-.intensity4 {
-	background: #8b5cf6;
-	color: #ffffff;
+.calendarDay[aria-pressed="true"] {
+	border-color: var(--ink);
 }
 
 .today {
-	border-color: #c4b5fd;
-
-	box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.2);
+	font-weight: 700;
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
 }
 
 .futureDay {
-	opacity: 0.35;
+	opacity: 0.4;
+}
+
+/* The more activity, the brighter the day. */
+
+.intensity0 {
+	background: var(--fill);
+}
+
+.intensity1 {
+	background: color-mix(in srgb, var(--accent) 20%, rgb(33, 36, 40));
+}
+
+.intensity2 {
+	background: color-mix(in srgb, var(--accent) 40%, rgb(33, 36, 40));
+}
+
+.intensity3 {
+	background: color-mix(in srgb, var(--accent) 72%, rgb(33, 36, 40));
+}
+
+.intensity4 {
+	background: var(--accent);
+}
+
+.calendarDay.intensity3,
+.calendarDay.intensity4 {
+	color: var(--on-action);
+}
+
+.dayDetails {
+	margin: 12px 0 0;
+
+	font-weight: 500;
 }
 
 .calendarFooter {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-}
+	margin-top: 12px;
 
-.calendarFooter > span {
-	display: flex;
-	align-items: center;
-	gap: 5px;
+	font-size: 13px;
 
-	font-size: 10px;
-	color: #a49bad;
-}
-
-.calendarFooter > span svg {
-	color: #fbbf24;
+	color: var(--muted);
 }
 
 .legend {
@@ -628,66 +393,21 @@
 	gap: 4px;
 }
 
-.legend > span:first-child,
-.legend > span:last-child {
-	font-size: 9px;
-	color: #918b9b;
-}
-
 .legendSquare {
-	width: 10px;
-	height: 10px;
+	width: 12px;
+	height: 12px;
 
-	border-radius: 3px;
+	border-radius: 2px;
 }
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
-
-@media (max-width: 576px) {
-	.popover {
-		width: min(390px, calc(100vw - 20px));
-		padding: 16px;
-		border-radius: 15px;
-	}
-
-	.avatar {
-		width: 54px;
-		height: 54px;
-	}
-
-	.nickname {
-		font-size: 18px;
-	}
-
-	.editableField {
-		padding: 6px 8px;
-		font-size: 11px;
-	}
-
-	.statCard {
-		padding: 12px;
-	}
-
-	.calendarGrid {
-		gap: 4px;
-	}
-
-	.calendarDay {
-		height: 32px;
-	}
+.popover {
+	transform-origin: top right;
+	animation: popoverIn 180ms var(--ease);
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.popover {
-		animation: none;
-	}
-
-	.xpFill,
-	.editButton,
-	.editableField,
-	.avatarEditOverlay {
-		transition: none;
+@keyframes popoverIn {
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.98);
 	}
 }

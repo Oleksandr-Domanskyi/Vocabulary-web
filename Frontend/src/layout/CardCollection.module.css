@@ -1,82 +1,18 @@
-.collection {
+.grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(218px, 1fr));
-	gap: 14px;
-
-	width: 100%;
-	padding: 24px 20px 48px;
-
-	background: transparent;
-	box-sizing: border-box;
-
-	align-content: start;
-	position: relative;
+	grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+	gap: 16px;
 }
 
-.listCollection {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
+.list {
+	background: var(--glass);
+	backdrop-filter: var(--blur);
 
-	width: 100%;
-	padding: 24px 20px 48px;
-
-	background: transparent;
-	box-sizing: border-box;
-
-	position: relative;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	overflow: hidden;
 }
 
-/* Motion wrappers */
-.collection > div,
-.listCollection > div {
-	min-width: 0;
-}
-
-.empty {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	grid-column: 1 / -1;
-
-	width: 100%;
-	min-height: 300px;
-	padding: 40px 20px;
-
-	box-sizing: border-box;
-
-	font-size: 14px;
-	color: #96949f;
-	text-align: center;
-}
-
-@media (max-width: 1024px) {
-	.collection {
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: 12px;
-		padding: 20px 16px 40px;
-	}
-
-	.listCollection {
-		padding: 20px 16px 40px;
-	}
-}
-
-@media (max-width: 600px) {
-	.collection {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 10px;
-		padding: 14px 10px 32px;
-	}
-
-	.listCollection {
-		padding: 14px 10px 32px;
-	}
-}
-
-@media (max-width: 420px) {
-	.collection {
-		grid-template-columns: 1fr;
-	}
+.list > * + * {
+	border-top: 1px solid var(--line);
 }

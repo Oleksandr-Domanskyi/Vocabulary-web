@@ -1,359 +1,62 @@
-/* =========================================
-   ACCOUNT
-   ========================================= */
-
-.account {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-
-	padding: 8px 12px;
-
-	border-radius: 10px;
-
-	cursor: pointer;
-
-	transition: background-color 200ms ease;
-}
-
-.account:hover {
-	background-color: rgba(167, 139, 250, 0.06);
-}
-
-/* =========================================
-   AVATAR
-   ========================================= */
-
-.accountImage {
-	width: 40px;
-	height: 40px;
-
-	flex-shrink: 0;
-
-	object-fit: cover;
-
-	border-radius: 50%;
-
-	border: 1px solid rgba(167, 139, 250, 0.3);
-}
-
-/* =========================================
-   EMAIL
-   ========================================= */
-
-.accountEmail {
-	margin: 0;
-
-	font-family: Outfit, system-ui, sans-serif;
-	font-size: 15px;
-	font-weight: 500;
-
-	color: #e7e0ee;
-
-	white-space: nowrap;
-}
-
-/* =========================================
-   LEVEL
-   ========================================= */
-
-.accountLevel {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-
-	padding: 4px 10px;
-
-	font-family: "JetBrains Mono", monospace;
-	font-size: 12px;
-	font-weight: 700;
-
-	border: 1px solid transparent;
-	border-radius: 20px;
-
-	white-space: nowrap;
-}
-
-/* 1–5 */
-
-.levelDefault {
-	color: #a49bad;
-	background: rgba(164, 155, 173, 0.08);
-	border-color: rgba(164, 155, 173, 0.2);
-}
-
-/* 6–10 */
-
-.levelGreen {
-	color: #4ade80;
-	background: rgba(74, 222, 128, 0.08);
-	border-color: rgba(74, 222, 128, 0.2);
-}
-
-/* 11–20 */
-
-.levelBlue {
-	color: #60a5fa;
-	background: rgba(96, 165, 250, 0.08);
-	border-color: rgba(96, 165, 250, 0.22);
-}
-
-/* 21–30 */
-
-.levelPurple {
-	color: #c084fc;
-	background: rgba(192, 132, 252, 0.09);
-	border-color: rgba(192, 132, 252, 0.24);
-}
-
-/* 31–50 */
-
-.levelGold {
-	color: #fbbf24;
-	background: rgba(251, 191, 36, 0.09);
-	border-color: rgba(251, 191, 36, 0.25);
-}
-
-/* 51+ */
-
-.levelLegendary {
-	color: #fb7185;
-	background: rgba(251, 113, 133, 0.1);
-	border-color: rgba(251, 113, 133, 0.28);
-
-	box-shadow: 0 0 12px rgba(251, 113, 133, 0.1);
-}
-
-/* =========================================
-   DAILY STREAK
-   ========================================= */
-
-.dailyStreak {
-	display: flex;
-	align-items: center;
-	gap: 7px;
-
-	height: 44px;
-
-	color: #f59e0b;
-}
-
-.streakIcon {
-	width: 40px;
-	height: 40px;
-
-	flex-shrink: 0;
-
-	transform-origin: 50% 90%;
-
-	animation: flameBurn 1.4s ease-in-out infinite;
-
-	filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.35))
-		drop-shadow(0 0 10px rgba(249, 115, 22, 0.15));
-}
-
-.streakInner {
-	fill: #fcd34d;
-
-	animation: flameCore 1.1s ease-in-out infinite;
-}
-
-.streakValue {
-	margin-left: 2px;
-
-	font-family: "JetBrains Mono", monospace;
-	font-size: 17px;
-	font-weight: 700;
-
-	color: #fbbf24;
-}
-
-.streakUnit {
-	font-family: "JetBrains Mono", monospace;
-	font-size: 12px;
-	font-weight: 600;
-
-	color: #a49bad;
-
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
-}
-
-/* =========================================
-   FLAME ANIMATION
-   ========================================= */
-
-@keyframes flameBurn {
-	0% {
-		transform: scaleX(1) scaleY(1) rotate(0deg);
-
-		filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.35))
-			drop-shadow(0 0 10px rgba(249, 115, 22, 0.15));
-	}
-
-	25% {
-		transform: scaleX(0.96) scaleY(1.06) rotate(-2deg);
-	}
-
-	50% {
-		transform: scaleX(1.04) scaleY(0.97) rotate(1deg);
-
-		filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.5))
-			drop-shadow(0 0 14px rgba(249, 115, 22, 0.22));
-	}
-
-	75% {
-		transform: scaleX(0.98) scaleY(1.04) rotate(2deg);
-	}
-
-	100% {
-		transform: scaleX(1) scaleY(1) rotate(0deg);
-
-		filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.35))
-			drop-shadow(0 0 10px rgba(249, 115, 22, 0.15));
-	}
-}
-
-@keyframes flameCore {
-	0%,
-	100% {
-		opacity: 0.8;
-		transform: scale(0.95);
-	}
-
-	50% {
-		opacity: 1;
-		transform: scale(1.05);
-	}
-}
-/* =========================================
-   ACCOUNT DIVIDER
-   ========================================= */
-
-.accountDivider {
-	width: 1px;
-	height: 34px;
-
-	flex-shrink: 0;
-	margin: 0 12px;
-
-	background: linear-gradient(
-		180deg,
-		transparent 0%,
-		#51445f 20%,
-		#655477 50%,
-		#51445f 80%,
-		transparent 100%
-	);
-}
-
 .accountWrapper {
 	position: relative;
-	display: flex;
-	align-items: center;
 }
 
 .account {
-	font: inherit;
-	text-align: left;
-	border: none;
-	color: inherit;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+
+	height: 48px;
+	margin-right: -10px;
+	padding: 0 10px;
+
+	color: var(--ink);
 	background: transparent;
-	cursor: pointer;
+
+	border: none;
+	border-radius: var(--radius);
 }
 
 .account:hover,
 .account[aria-expanded="true"] {
-	background: rgba(167, 139, 250, 0.06);
+	background: var(--fill-hover);
 }
 
-.account:focus-visible {
-	outline: 2px solid #a78bfa;
-	outline-offset: 3px;
+.streak {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+
+	margin-right: 8px;
+
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+
+	color: var(--muted);
 }
 
-@media (max-width: 576px) {
-	.accountDivider {
-		height: 26px;
-		margin: 0 6px;
-	}
+.avatar {
+	width: 34px;
+	height: 34px;
+
+	object-fit: cover;
+
+	border-radius: var(--radius);
 }
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+.name {
+	max-width: 180px;
 
-@media (max-width: 768px) {
-	.account {
-		gap: 9px;
-		padding: 6px 8px;
-	}
+	font-weight: 500;
 
-	.accountImage {
-		width: 36px;
-		height: 36px;
-	}
-
-	.accountEmail {
-		font-size: 13px;
-	}
-
-	.streakIcon {
-		width: 34px;
-		height: 34px;
-	}
-
-	.streakValue {
-		font-size: 15px;
-	}
-
-	.streakUnit {
-		font-size: 10px;
-	}
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-@media (max-width: 576px) {
-	.account {
-		gap: 8px;
-		padding: 4px;
-	}
-
-	.accountImage {
-		width: 32px;
-		height: 32px;
-	}
-
-	.accountEmail {
+@media (max-width: 600px) {
+	.name {
 		display: none;
-	}
-
-	.accountLevel {
-		padding: 3px 7px;
-		font-size: 10px;
-	}
-
-	.dailyStreak {
-		gap: 4px;
-	}
-
-	.streakIcon {
-		width: 28px;
-		height: 28px;
-	}
-
-	.streakValue {
-		font-size: 13px;
-	}
-
-	.streakUnit {
-		display: none;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.streakIcon,
-	.streakInner {
-		animation: none;
 	}
 }

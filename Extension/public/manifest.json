@@ -1,0 +1,57 @@
+{
+	"manifest_version": 3,
+	"name": "Vocabulary: перевод с экрана",
+	"version": "0.2.0",
+	"description": "Выделите слово на экране, получите перевод и добавьте его в свой словарь Vocabulary.",
+	"minimum_chrome_version": "138",
+	"permissions": [
+		"activeTab",
+		"scripting",
+		"storage",
+		"offscreen",
+		"contextMenus"
+	],
+	"host_permissions": [
+		"http://*/*",
+		"https://*/*",
+		"http://localhost/*",
+		"http://127.0.0.1/*",
+		"https://api.dictionaryapi.dev/*",
+		"https://api.mymemory.translated.net/*",
+		"https://api.dev.tatoeba.org/*",
+		"https://en.wiktionary.org/*",
+		"https://api.anthropic.com/*",
+		"https://api.openai.com/*",
+		"https://generativelanguage.googleapis.com/*"
+	],
+	"background": {
+		"service_worker": "background.js",
+		"type": "module"
+	},
+	"action": {
+		"default_title": "Выделить слово на экране"
+	},
+	"content_scripts": [
+		{
+			"matches": ["http://*/*", "https://*/*"],
+			"js": ["selection.js"],
+			"run_at": "document_idle",
+			"all_frames": true
+		}
+	],
+	"commands": {
+		"select-area": {
+			"suggested_key": {
+				"default": "Alt+Shift+S"
+			},
+			"description": "Выделить слово или текст и перевести"
+		}
+	},
+	"content_security_policy": {
+		"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+	},
+	"options_ui": {
+		"page": "options/index.html",
+		"open_in_tab": true
+	}
+}

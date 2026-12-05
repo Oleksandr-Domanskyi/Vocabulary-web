@@ -1,0 +1,292 @@
+.panel {
+	position: relative;
+
+	height: 100%;
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.image {
+	position: absolute;
+	inset: 0;
+
+	--letter: 240px;
+}
+
+/* The letter of an empty picture stands in the part without the text. */
+div.image {
+	padding-right: 52%;
+	box-sizing: border-box;
+}
+
+.content {
+	position: absolute;
+	inset: 0 0 0 auto;
+
+	display: flex;
+	flex-direction: column;
+
+	width: 52%;
+	padding: 20px 28px 24px;
+	box-sizing: border-box;
+
+	background: var(--glass);
+	backdrop-filter: var(--blur);
+
+	border-left: 1px solid var(--line);
+}
+
+.content p {
+	margin: 0;
+}
+
+.top {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+
+	font-weight: 500;
+}
+
+.actions {
+	display: flex;
+
+	margin: 0 -9px 0 auto;
+}
+
+.actions button,
+.speakButton {
+	display: flex;
+	padding: 9px;
+
+	color: var(--muted);
+	background: transparent;
+
+	border: none;
+	border-radius: var(--radius);
+}
+
+.actions button:hover,
+.speakButton:hover,
+.speakButton[aria-pressed="true"] {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.actions .favorite,
+.actions .favorite:hover,
+.actions .delete:hover {
+	color: var(--danger);
+}
+
+.text {
+	flex: 1;
+
+	min-height: 0;
+	margin: 18px -12px 18px 0;
+	padding-right: 12px;
+
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+.word {
+	margin: 0;
+
+	font-size: clamp(30px, 3.4vw, 44px);
+	font-weight: 600;
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
+
+.entry {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 12px;
+
+	min-height: 42px;
+
+	font-size: 18px;
+
+	color: var(--muted);
+}
+
+.entry span {
+	font-family: var(--font-phonetic);
+}
+
+.translation {
+	font-size: 24px;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.entry + .translation {
+	margin: 10px 0 16px;
+}
+
+.example {
+	font-size: 17px;
+	overflow-wrap: anywhere;
+}
+
+.example + .example {
+	margin-top: 12px;
+}
+
+.muted {
+	font-size: 16px;
+
+	color: var(--muted);
+}
+
+.section + .section,
+.muted + .section {
+	margin-top: 18px;
+}
+
+.section h3 {
+	margin: 0 0 4px;
+
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.dictionaryLink {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	width: fit-content;
+	padding: 3px 0;
+
+	text-underline-offset: 4px;
+
+	color: var(--ink);
+}
+
+.bottom {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.memoryButton {
+	height: 50px;
+
+	font-weight: 500;
+
+	background: var(--fill);
+
+	border: 1px solid currentColor;
+	border-radius: var(--radius);
+}
+
+.unknown {
+	color: var(--learning);
+}
+
+.known {
+	color: var(--known);
+}
+
+.memoryButton:hover {
+	background: var(--fill-hover);
+}
+
+.unknown[aria-pressed="true"] {
+	color: var(--on-action);
+	background: var(--learning);
+}
+
+.known[aria-pressed="true"] {
+	color: var(--on-action);
+	background: var(--known);
+}
+
+.detailsButton {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+	div.image {
+		padding: 0 0 420px;
+
+		--letter: 110px;
+	}
+
+	.content {
+		inset: auto 0 0;
+
+		width: 100%;
+		height: 440px;
+		padding: 12px 18px 18px;
+
+		border-top: 1px solid var(--line);
+		border-left: none;
+	}
+
+	.text {
+		margin-block: 8px 14px;
+	}
+
+	.translation {
+		font-size: 21px;
+	}
+}
+
+/* A new word: the picture comes up, the text slides in from the side of
+   rewinding. The frame, the actions and the buttons stay in place. */
+
+.image {
+	animation: imageIn 420ms var(--ease);
+}
+
+.text {
+	animation: textIn 320ms var(--ease);
+}
+
+@keyframes imageIn {
+	from {
+		opacity: 0;
+		transform: scale(1.03);
+	}
+}
+
+@keyframes textIn {
+	from {
+		opacity: 0;
+		transform: translateX(var(--enter-x, 0));
+	}
+}
+
+.actions button,
+.speakButton,
+.memoryButton,
+.detailsButton {
+	transition:
+		color 150ms ease,
+		background-color 150ms ease,
+		border-color 150ms ease,
+		transform 120ms ease;
+}
+
+.memoryButton:active,
+.detailsButton:active,
+.actions button:active {
+	transform: scale(0.97);
+}
+
+/* The chosen answer confirms itself. */
+.memoryButton[aria-pressed="true"] {
+	animation: confirm 260ms var(--ease);
+}
+
+@keyframes confirm {
+	50% {
+		transform: scale(1.03);
+	}
+}

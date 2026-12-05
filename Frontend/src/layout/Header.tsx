@@ -1,22 +1,14 @@
 import styles from "./Header.module.css";
 
 import wordflowLogo from "../assets/images/Logo.png";
-import Account from "../components/Account/Account";
+import Account, { type AccountProps } from "../components/Account/Account";
 
-const Header = () => {
+const Header = (props: AccountProps) => {
 	return (
-		<header className={styles.navbar}>
-			<div className={styles.header}>
-				<div className={styles.logo}>
-					<img className={styles.logoImage} src={wordflowLogo} alt="Wordflow" />
-				</div>
+		<header className={styles.header}>
+			<img className={styles.logo} src={wordflowLogo} alt="Wordflow" />
 
-				<div className={styles.headerRight}>
-					<Account />
-				</div>
-			</div>
-
-			<hr className={styles.hr} />
+			<Account {...props} />
 		</header>
 	);
 };

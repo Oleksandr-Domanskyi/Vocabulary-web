@@ -1,0 +1,13 @@
+.status {
+	font-size: 14px;
+
+	color: var(--muted);
+}
+
+.known {
+	color: var(--known);
+}
+
+.unknown {
+	color: var(--learning);
+}

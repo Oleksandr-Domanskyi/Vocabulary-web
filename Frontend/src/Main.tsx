@@ -1,12 +1,13 @@
 import { createRoot } from "react-dom/client";
-import { useMemo, useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Header from "./layout/Header";
 import Toolbar from "./layout/Toolbar";
 import CardCollection from "./layout/CardCollection";
 import type { ViewMode } from "./layout/CardCollection";
+import Deck from "./layout/Deck";
 import WordModal from "./components/WordModal/WordModal";
+import WordPanel from "./components/WordPanel/WordPanel";
 import Hero from "./layout/Hero";
 import SideBar from "./layout/SideBar";
 
@@ -16,41 +17,104 @@ import type { LevelFilter, StatusFilter } from "./layout/Toolbar";
 
 import type { SidebarPage } from "./layout/SideBar";
 
-import { WORDS } from "./data/words";
+import AuthForm from "./components/AuthForm/AuthForm";
+import ConfirmDialog from "./components/Dialog/ConfirmDialog";
+import WordForm from "./components/WordForm/WordForm";
+import CenteredCard from "./layout/CenteredCard";
 
+import { confirmEmail, logout } from "./api/auth";
+import { ApiError, hasSession, onSessionEnd } from "./api/client";
+import {
+	deleteAccount,
+	getActivity,
+	getProfile,
+	getRoles,
+	getStatistics,
+	getStreak,
+	getSubscription,
+	updateProfile,
+	type ActivityByDate,
+	type ProfileUpdate,
+	type UserProfile,
+	type UserStatistics,
+} from "./api/users";
+import { deleteWord, getWords } from "./api/vocabulary";
+import {
+	clearProgress,
+	getStreakLength,
+	mergeActivity,
+	useProgress,
+} from "./hooks/useProgress";
+import { getDateKey } from "./utils/date";
+
+import formStyles from "../styles/Form.module.css";
 import styles from "../styles/Main.module.css";
-
-type SlideDirection = "left" | "right";
 
 const root = document.getElementById("root");
 
-const Main = () => {
-	const [known, setKnown] = useState<Set<number>>(new Set());
-	const [unknown, setUnknown] = useState<Set<number>>(new Set());
-	const [favorites, setFavorites] = useState<Set<number>>(new Set());
-	const [archived, setArchived] = useState<Set<number>>(new Set());
-	const [dismissed, setDismissed] = useState<Set<number>>(new Set());
+interface UserData {
+	user: UserProfile;
+	roles: string[];
+	subscription: string | null;
+	statistics: UserStatistics;
+	streak: number;
+	activity: ActivityByDate;
+	words: Word[];
+}
+
+interface MainProps extends UserData {
+	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
+	onConfirmEmail: (token: string) => Promise<void>;
+	onWordSaved: (word: Word) => void;
+	onWordDeleted: (id: string) => void;
+}
+
+const Main = ({
+	user,
+	roles,
+	subscription,
+	statistics,
+	streak,
+	activity,
+	words,
+	onUpdateProfile,
+	onConfirmEmail,
+	onWordSaved,
+	onWordDeleted,
+}: MainProps) => {
+	const progress = useProgress(user.userId);
+	const { known, unknown, favorites, archived } = progress;
+	const { changeStatus, toggleFavorite, toggleArchive } = progress;
+
+	const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
 	const [search, setSearch] = useState("");
 	const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 	const [activePage, setActivePage] = useState<SidebarPage>("all");
 
-	const [selectedWordId, setSelectedWordId] = useState<number | null>(null);
+	const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
 
-	const [slideDirection, setSlideDirection] = useState<SlideDirection>("left");
+	// The word being edited, or null for a new one.
+	const [editor, setEditor] = useState<{ wordId: string | null } | null>(null);
+	const [wordToDelete, setWordToDelete] = useState<Word | null>(null);
 
-	const [viewMode, setViewMode] = useState<ViewMode>("grid");
+	const [viewMode, setViewMode] = useState<ViewMode>("deck");
 
-	const getWordStatus = (id: number): WordStatus => {
+	const isAdmin = roles.includes("Admin");
+
+	// The backend lets anyone change any word, so this is only a UI restriction.
+	const canManage = (word: Word) => word.userId === user.userId || isAdmin;
+
+	const getWordStatus = (id: string): WordStatus => {
 		if (known.has(id)) return "known";
 		if (unknown.has(id)) return "unknown";
 		return "unseen";
 	};
 
 	const availableWords = useMemo(
-		() => WORDS.filter((word) => !dismissed.has(word.id)),
-		[dismissed],
+		() => words.filter((word) => !dismissed.has(word.id)),
+		[words, dismissed],
 	);
 
 	const filteredWords = useMemo(() => {
@@ -66,7 +130,7 @@ const Main = () => {
 
 			switch (activePage) {
 				case "all":
-					matchesPage = !isArchived;
+					matchesPage = !isArchived || statusFilter === "archived";
 					break;
 				case "learning":
 					matchesPage = !isArchived && status === "unknown";
@@ -115,9 +179,14 @@ const Main = () => {
 
 			if (!matchesStatus) return false;
 
-			// Search through string fields of the word.
-			const searchableText = Object.values(word)
-				.filter((value): value is string => typeof value === "string")
+			const searchableText = [
+				word.word,
+				word.translation,
+				word.transcription,
+				word.partOfSpeech,
+				word.level,
+				...word.examples.flatMap(({ text, translation }) => [text, translation]),
+			]
 				.join(" ")
 				.toLocaleLowerCase();
 
@@ -142,13 +211,28 @@ const Main = () => {
 			total: activeWords.length,
 			learning: activeWords.filter((word) => unknown.has(word.id)).length,
 			known: activeWords.filter((word) => known.has(word.id)).length,
+			knownToday: activeWords.filter(
+				(word) => progress.knownDates[word.id] === getDateKey(new Date()),
+			).length,
 			favorites: activeWords.filter((word) => favorites.has(word.id)).length,
 			archived: availableWords.filter((word) => archived.has(word.id)).length,
 		};
 	}, [availableWords, known, unknown, favorites, archived]);
 
+	const fullActivity = useMemo(
+		() => mergeActivity(activity, progress.activity),
+		[activity, progress.activity],
+	);
+
+	const currentStreak = Math.max(streak, getStreakLength(fullActivity));
+
 	const selectedWord =
 		filteredWords.find((word) => word.id === selectedWordId) ?? null;
+
+	// The card must not open again when a word that has left the list returns.
+	useEffect(() => {
+		if (selectedWordId && !selectedWord) setSelectedWordId(null);
+	}, [selectedWordId, selectedWord]);
 
 	const selectedWordIndex =
 		selectedWord ?
@@ -160,81 +244,28 @@ const Main = () => {
 	const hasNext =
 		selectedWordIndex >= 0 && selectedWordIndex < filteredWords.length - 1;
 
-	const openCard = (id: number) => {
-		setSlideDirection("left");
-		setSelectedWordId(id);
+	const changeView = (mode: ViewMode) => {
+		setViewMode(mode);
+		setSelectedWordId(null);
 	};
 
 	const closeCard = () => {
 		setSelectedWordId(null);
 	};
 
-	const toggleSetValue = (
-		setter: Dispatch<SetStateAction<Set<number>>>,
-		id: number,
-	) => {
-		setter((current) => {
-			const updated = new Set(current);
-
-			if (updated.has(id)) {
-				updated.delete(id);
-			} else {
-				updated.add(id);
-			}
-
-			return updated;
-		});
-	};
-
-	const toggleFavorite = (id: number) => {
-		toggleSetValue(setFavorites, id);
-	};
-
-	const toggleArchive = (id: number) => {
-		toggleSetValue(setArchived, id);
-	};
-
-	const changeStatus = (id: number, status: WordStatus) => {
-		setKnown((current) => {
-			const updated = new Set(current);
-
-			if (status === "known") {
-				updated.add(id);
-			} else {
-				updated.delete(id);
-			}
-
-			return updated;
-		});
-
-		setUnknown((current) => {
-			const updated = new Set(current);
-
-			if (status === "unknown") {
-				updated.add(id);
-			} else {
-				updated.delete(id);
-			}
-
-			return updated;
-		});
-	};
-
 	const previousWord = () => {
 		if (!hasPrevious) return;
 
-		setSlideDirection("right");
 		setSelectedWordId(filteredWords[selectedWordIndex - 1].id);
 	};
 
 	const nextWord = () => {
 		if (!hasNext) return;
 
-		setSlideDirection("left");
 		setSelectedWordId(filteredWords[selectedWordIndex + 1].id);
 	};
 
-	const dismissWord = (id: number) => {
+	const dismissWord = (id: string) => {
 		const currentIndex = filteredWords.findIndex((word) => word.id === id);
 
 		if (currentIndex === -1) return;
@@ -248,15 +279,7 @@ const Main = () => {
 			return updated;
 		});
 
-		if (next) {
-			setSlideDirection("left");
-			setSelectedWordId(next.id);
-		} else if (previous) {
-			setSlideDirection("right");
-			setSelectedWordId(previous.id);
-		} else {
-			setSelectedWordId(null);
-		}
+		setSelectedWordId((next ?? previous)?.id ?? null);
 	};
 
 	const resetFilters = () => {
@@ -271,12 +294,40 @@ const Main = () => {
 		setSelectedWordId(null);
 	};
 
-	const selectedWordStatus: WordStatus =
-		selectedWord ? getWordStatus(selectedWord.id) : "unseen";
+	const getPanelProps = (word: Word) => ({
+		word,
+		status: getWordStatus(word.id),
+		isFavorite: favorites.has(word.id),
+		isArchived: archived.has(word.id),
+		onToggleFavorite: toggleFavorite,
+		onStatusChange: changeStatus,
+		onArchive: toggleArchive,
+		onDismiss: dismissWord,
+		onEdit:
+			canManage(word) ? () => setEditor({ wordId: word.id }) : undefined,
+		onDelete: canManage(word) ? () => setWordToDelete(word) : undefined,
+	});
 
 	return (
 		<>
-			<Header />
+			<Header
+				user={user}
+				roles={roles}
+				subscription={subscription}
+				statistics={statistics}
+				streak={currentStreak}
+				activity={fullActivity}
+				knownWords={counts.known}
+				learningWords={counts.learning}
+				favoriteWords={counts.favorites}
+				onUpdateProfile={onUpdateProfile}
+				onConfirmEmail={onConfirmEmail}
+				onDeleteAccount={async () => {
+					await deleteAccount();
+					clearProgress(user.userId);
+				}}
+				onLogout={logout}
+			/>
 
 			<div className={styles.global}>
 				<SideBar
@@ -287,12 +338,18 @@ const Main = () => {
 					knownWords={counts.known}
 					favoriteWords={counts.favorites}
 					archivedWords={counts.archived}
-					dailyProgress={counts.known}
+					dailyProgress={counts.knownToday}
 					dailyGoal={10}
 				/>
 
 				<main className={styles.content}>
-					<Hero name="Sasha" />
+					<Hero
+						page={activePage}
+						dayStreak={currentStreak}
+						totalWords={counts.total}
+						knownWords={counts.known}
+						level={statistics.level}
+					/>
 
 					<Toolbar
 						search={search}
@@ -303,46 +360,228 @@ const Main = () => {
 						onStatusChange={setStatusFilter}
 						onReset={resetFilters}
 						filteredWordsCount={filteredWords.length}
-						totalWordsCount={counts.total}
-						totalStudied={counts.known}
 						viewMode={viewMode}
-						onViewModeChange={setViewMode}
+						onViewModeChange={changeView}
+						onAddWord={() => setEditor({ wordId: null })}
 					/>
 
-					<div key={viewMode} className={styles.viewTransition}>
-						<CardCollection
+					{filteredWords.length === 0 ?
+						<p className={styles.empty}>
+							{words.length === 0 ?
+								"Словарь пуст. Добавьте первое слово."
+							:	"Здесь нет слов. Выберите другой раздел или сбросьте фильтры."}
+						</p>
+					: viewMode === "deck" ?
+						<Deck
 							words={filteredWords}
-							known={known}
-							unknown={unknown}
+							currentId={selectedWordId}
+							onSelect={setSelectedWordId}>
+							{(word) => <WordPanel {...getPanelProps(word)} />}
+						</Deck>
+					:	<CardCollection
+							words={filteredWords}
+							getStatus={getWordStatus}
 							favorites={favorites}
 							viewMode={viewMode}
-							onOpenCard={openCard}
+							onOpenCard={setSelectedWordId}
 							onToggleFavorite={toggleFavorite}
 						/>
-					</div>
+					}
 				</main>
 			</div>
 
-			{selectedWord && (
+			{selectedWord && viewMode !== "deck" && (
 				<WordModal
-					word={selectedWord}
-					status={selectedWordStatus}
-					isFavorite={favorites.has(selectedWord.id)}
-					isArchived={archived.has(selectedWord.id)}
-					slideDirection={slideDirection}
+					{...getPanelProps(selectedWord)}
 					onClose={closeCard}
-					onToggleFavorite={toggleFavorite}
-					onStatusChange={changeStatus}
 					onPrevious={previousWord}
 					onNext={nextWord}
 					hasPrevious={hasPrevious}
 					hasNext={hasNext}
-					onArchive={toggleArchive}
-					onDismiss={dismissWord}
+				/>
+			)}
+
+			{editor && (
+				<WordForm
+					wordId={editor.wordId}
+					userId={user.userId}
+					canCreateCommon={isAdmin}
+					onSaved={onWordSaved}
+					onClose={() => setEditor(null)}
+				/>
+			)}
+
+			{wordToDelete && (
+				<ConfirmDialog
+					title={`Удалить слово «${wordToDelete.word}»?`}
+					text="Слово удалится вместе с примерами и переводами. Вернуть его будет нельзя."
+					confirmLabel="Удалить"
+					onConfirm={async () => {
+						await deleteWord(wordToDelete);
+						onWordDeleted(wordToDelete.id);
+					}}
+					onClose={() => setWordToDelete(null)}
 				/>
 			)}
 		</>
 	);
 };
 
-createRoot(root!).render(<Main />);
+/** Must match the event in Extension/src/api.js. */
+const WORDS_CHANGED_EVENT = "vocabulary:words-changed";
+
+const loadUserData = async (): Promise<UserData> => {
+	const user = await getProfile();
+
+	const [roles, subscription, statistics, streak, activity, words] =
+		await Promise.all([
+			getRoles(),
+			getSubscription(),
+			getStatistics(),
+			getStreak(),
+			getActivity(),
+			getWords(user.userId),
+		]);
+
+	return { user, roles, subscription, statistics, streak, activity, words };
+};
+
+const App = () => {
+	const [signedIn, setSignedIn] = useState(hasSession);
+	const [data, setData] = useState<UserData | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [attempt, setAttempt] = useState(0);
+
+	useEffect(
+		() =>
+			onSessionEnd(() => {
+				setSignedIn(false);
+				setData(null);
+			}),
+		[],
+	);
+
+	useEffect(() => {
+		if (!signedIn) return;
+
+		let cancelled = false;
+
+		setError(null);
+
+		loadUserData().then(
+			(loaded) => {
+				if (!cancelled) setData(loaded);
+			},
+			(reason) => {
+				if (cancelled) return;
+
+				setError(
+					reason instanceof ApiError ?
+						reason.message
+					:	"Не удалось загрузить данные.",
+				);
+			},
+		);
+
+		return () => {
+			cancelled = true;
+		};
+	}, [signedIn, attempt]);
+
+	const userId = data?.user.userId;
+
+	// The browser extension adds words and announces it with this event.
+	useEffect(() => {
+		if (!userId) return;
+
+		const reloadWords = () => {
+			getWords(userId).then(
+				(words) => setData((current) => current && { ...current, words }),
+				// The list stays as it is; the next reload will show the word.
+				() => {},
+			);
+		};
+
+		window.addEventListener(WORDS_CHANGED_EVENT, reloadWords);
+
+		return () => window.removeEventListener(WORDS_CHANGED_EVENT, reloadWords);
+	}, [userId]);
+
+	const handleUpdateProfile = async (update: ProfileUpdate) => {
+		const user = await updateProfile(update);
+
+		setData((current) => current && { ...current, user });
+	};
+
+	const handleConfirmEmail = async (token: string) => {
+		if (!data) return;
+
+		await confirmEmail(data.user.userId, token);
+
+		const user = await getProfile();
+
+		setData((current) => current && { ...current, user });
+	};
+
+	const changeWords = (change: (words: Word[]) => Word[]) => {
+		setData(
+			(current) => current && { ...current, words: change(current.words) },
+		);
+	};
+
+	const handleWordSaved = (saved: Word) => {
+		changeWords((words) =>
+			words.some(({ id }) => id === saved.id) ?
+				words.map((word) => (word.id === saved.id ? saved : word))
+			:	[saved, ...words],
+		);
+	};
+
+	const handleWordDeleted = (id: string) => {
+		changeWords((words) => words.filter((word) => word.id !== id));
+	};
+
+	if (!signedIn) return <AuthForm onSuccess={() => setSignedIn(true)} />;
+
+	if (error) {
+		return (
+			<CenteredCard>
+				<p role="alert">{error}</p>
+
+				<button
+					type="button"
+					className={formStyles.primaryButton}
+					onClick={() => setAttempt((current) => current + 1)}>
+					Повторить
+				</button>
+
+				<button
+					type="button"
+					className={formStyles.linkButton}
+					onClick={logout}>
+					Выйти
+				</button>
+			</CenteredCard>
+		);
+	}
+
+	if (!data) {
+		return (
+			<CenteredCard>
+				<p role="status">Загрузка…</p>
+			</CenteredCard>
+		);
+	}
+
+	return (
+		<Main
+			{...data}
+			onUpdateProfile={handleUpdateProfile}
+			onConfirmEmail={handleConfirmEmail}
+			onWordSaved={handleWordSaved}
+			onWordDeleted={handleWordDeleted}
+		/>
+	);
+};
+
+createRoot(root!).render(<App />);

@@ -4,7 +4,6 @@ import {
 	CircleCheck,
 	Heart,
 	Archive,
-	ChevronRight,
 } from "lucide-react";
 
 import styles from "./SideBar.module.css";
@@ -91,7 +90,7 @@ const SideBar = ({
 								activePage === item.id ? styles.active : ""
 							}`}
 							onClick={() => onNavigate(item.id)}>
-							<Icon size={17} strokeWidth={1.8} className={styles.navIcon} />
+							<Icon size={18} className={styles.navIcon} />
 
 							<span className={styles.navLabel}>{item.label}</span>
 
@@ -102,26 +101,21 @@ const SideBar = ({
 			</nav>
 
 			<div className={styles.dailyCard}>
-				<span className={styles.dailyTitle}>Сегодня</span>
+				<div className={styles.dailyTitle}>
+					Сегодня
+					<span>
+						{dailyProgress} из {dailyGoal}
+					</span>
+				</div>
 
-				<div className={styles.progressContent}>
-					<div
-						className={styles.progressCircle}
-						style={{
-							background: `conic-gradient(
-                                #8b5cf6 ${progress}%,
-                                #29232f ${progress}% 100%
-                            )`,
-						}}>
-						<div className={styles.progressInner} />
-					</div>
-
-					<div className={styles.progressInfo}>
-						<strong>
-							{dailyProgress} / {dailyGoal}
-						</strong>
-						<span>слов изучено</span>
-					</div>
+				<div
+					className={styles.track}
+					role="progressbar"
+					aria-label="Слов изучено сегодня"
+					aria-valuenow={Math.min(dailyGoal, dailyProgress)}
+					aria-valuemin={0}
+					aria-valuemax={dailyGoal}>
+					<div className={styles.fill} style={{ width: `${progress}%` }} />
 				</div>
 
 				<button
@@ -129,7 +123,6 @@ const SideBar = ({
 					className={styles.continueButton}
 					onClick={() => onNavigate("learning")}>
 					Продолжить
-					<ChevronRight size={15} />
 				</button>
 			</div>
 		</aside>

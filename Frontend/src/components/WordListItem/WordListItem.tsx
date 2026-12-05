@@ -1,7 +1,8 @@
-import type { MouseEvent } from "react";
-import { Heart, ChevronRight } from "lucide-react";
+import { Heart } from "lucide-react";
 
+import StatusLabel from "../StatusLabel/StatusLabel";
 import type { Word, WordStatus } from "../WordCard/WordCard";
+import WordImage from "../WordImage/WordImage";
 
 import styles from "./WordListItem.module.css";
 
@@ -10,15 +11,11 @@ interface WordListItemProps {
 	status: WordStatus;
 	isFavorite: boolean;
 
-	onOpen: (id: number) => void;
-	onToggleFavorite: (id: number) => void;
+	onOpen: (id: string) => void;
+	onToggleFavorite: (id: string) => void;
+	/** Delay of the appearance in milliseconds. */
+	delay?: number;
 }
-
-const STATUS_LABELS: Record<WordStatus, string> = {
-	known: "Знаю",
-	unknown: "Учу",
-	unseen: "Новое",
-};
 
 const WordListItem = ({
 	word,
@@ -26,61 +23,41 @@ const WordListItem = ({
 	isFavorite,
 	onOpen,
 	onToggleFavorite,
+	delay = 0,
 }: WordListItemProps) => {
-	const handleFavoriteClick = (event: MouseEvent<HTMLButtonElement>) => {
-		event.stopPropagation();
-		onToggleFavorite(word.id);
-	};
-
 	return (
-		<article className={styles.item} onClick={() => onOpen(word.id)}>
-			<div className={styles.imageContainer}>
-				<img
-					className={styles.image}
-					src={word.image}
-					alt={word.word}
-					loading="lazy"
-				/>
-			</div>
+		<article className={styles.item} style={{ animationDelay: `${delay}ms` }}>
+			<WordImage word={word} className={styles.image} />
 
-			<div className={styles.wordInfo}>
-				<div className={styles.wordHeading}>
-					<h3 className={styles.word}>{word.word}</h3>
+			<h3 className={styles.word}>
+				<button type="button" onClick={() => onOpen(word.id)}>
+					{word.word}
+				</button>
+			</h3>
 
-					<span className={styles.partOfSpeech}>{word.partOfSpeech}</span>
-				</div>
+			<p className={styles.entry}>
+				<span>{word.transcription}</span> {word.partOfSpeech}
+			</p>
 
-				<span className={styles.transcription}>{word.transcription}</span>
-			</div>
+			<p className={styles.translation}>{word.translation}</p>
 
-			<div className={styles.translation}>{word.translation}</div>
-
-			<span className={`${styles.level} ${styles[`level${word.level}`]}`}>
+			<span className={styles.level} title={`Уровень ${word.level}`}>
 				{word.level}
 			</span>
 
-			<span className={`${styles.status} ${styles[`status${status}`]}`}>
-				<span className={styles.statusDot} />
-				{STATUS_LABELS[status]}
-			</span>
+			<StatusLabel status={status} />
 
 			<button
 				type="button"
 				className={`${styles.favoriteButton} ${
 					isFavorite ? styles.favoriteActive : ""
 				}`}
-				onClick={handleFavoriteClick}
+				onClick={() => onToggleFavorite(word.id)}
 				aria-label={
 					isFavorite ? "Удалить из избранного" : "Добавить в избранное"
 				}>
-				<Heart
-					size={18}
-					strokeWidth={1.8}
-					fill={isFavorite ? "currentColor" : "none"}
-				/>
+				<Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
 			</button>
-
-			<ChevronRight className={styles.chevron} size={18} strokeWidth={1.7} />
 		</article>
 	);
 };

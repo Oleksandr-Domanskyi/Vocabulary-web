@@ -1,0 +1,17 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	width: min(460px, 100%);
+}
+
+.form a {
+	color: var(--accent);
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}

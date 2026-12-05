@@ -1,0 +1,1160 @@
+/* Styles of the shadow root; the palette follows Frontend/styles/index.css. */
+
+:host {
+	all: initial;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+.layer {
+	--glass: rgba(27, 29, 32, 0.95);
+	--fill: rgba(255, 255, 255, 0.07);
+	--fill-hover: rgba(255, 255, 255, 0.13);
+	--line: rgba(255, 255, 255, 0.12);
+	--ink: #f2f3f5;
+	--muted: #b6bbc2;
+	--accent: #9aa2ff;
+	--action: #eceef1;
+	--on-action: #191b1e;
+	--known: #8bd3a8;
+	--danger: #f29a9a;
+	--radius: 6px;
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+	position: fixed;
+	inset: 0;
+	z-index: 2147483647;
+
+	font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+	color: var(--ink);
+}
+
+/* Selecting */
+
+.selecting {
+	cursor: crosshair;
+	background: rgba(12, 13, 15, 0.45);
+
+	animation: fadeIn 180ms ease-out;
+}
+
+.selecting.dragging {
+	background: none;
+}
+
+.frame {
+	position: fixed;
+
+	border: 1px solid var(--accent);
+	border-radius: 2px;
+	box-shadow:
+		0 0 0 100vmax rgba(12, 13, 15, 0.45),
+		0 0 0 3px rgba(154, 162, 255, 0.25);
+}
+
+.hint {
+	position: fixed;
+	top: 16px;
+	left: 50%;
+	transform: translateX(-50%);
+
+	display: flex;
+	align-items: center;
+	gap: 12px;
+
+	padding: 6px 14px 6px 6px;
+
+	white-space: nowrap;
+	color: var(--muted);
+	background: var(--glass);
+
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+	cursor: default;
+
+	animation: hintIn 260ms var(--ease);
+}
+
+/* The name of the mode at the top of a card */
+.mode-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted);
+}
+
+.mode-label svg {
+	color: var(--accent);
+}
+
+/* The panel */
+
+.passive {
+	pointer-events: none;
+}
+
+.card {
+	position: fixed;
+
+	width: 380px;
+	max-width: calc(100vw - 24px);
+	/* A very low window: the card stays inside it and its content scrolls, thinly. */
+	max-height: calc(100vh - 24px);
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+
+	padding: 14px 16px;
+
+	background: var(--glass);
+	backdrop-filter: blur(16px);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+	pointer-events: auto;
+
+	transform-origin: top left;
+	animation: cardIn 280ms var(--spring);
+}
+
+.message {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.message .status {
+	flex: 1;
+	margin: 6px 0;
+}
+
+/* Controls */
+
+button,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.icon-button {
+	display: grid;
+	place-items: center;
+	flex: none;
+
+	width: 30px;
+	height: 30px;
+	padding: 0;
+
+	font-size: 20px;
+	color: var(--muted);
+	background: none;
+
+	border: 0;
+	border-radius: var(--radius);
+
+	transition:
+		background-color 150ms ease,
+		color 150ms ease,
+		transform 150ms var(--ease);
+}
+
+.icon-button:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+	transform: rotate(90deg);
+}
+
+.icon-button.small {
+	width: 20px;
+	height: 20px;
+}
+
+/* The word card: the sentence first, then the word */
+
+.context-head {
+	align-items: flex-start;
+}
+
+.context {
+	flex: 1;
+	min-width: 0;
+}
+
+.context .picker {
+	margin-bottom: 0;
+}
+
+.head-icons {
+	display: flex;
+	flex: none;
+	gap: 2px;
+}
+
+.back-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 8px;
+	padding: 2px 0;
+
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--accent);
+	background: none;
+
+	border: 0;
+}
+
+.back-button.inline {
+	margin-bottom: 0;
+}
+
+.back-button:hover {
+	text-decoration: underline;
+}
+
+.link-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 0;
+
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--accent);
+	background: none;
+
+	border: 0;
+}
+
+.link-action:hover {
+	text-decoration: underline;
+}
+
+/* Inside the details: examples or dictionaries, one at a time */
+
+.details {
+	padding: 4px 0;
+	margin-bottom: 12px;
+
+	border-top: 1px solid var(--line);
+	border-bottom: 1px solid var(--line);
+}
+
+.details .definition {
+	margin: 6px 0 0;
+}
+
+.no-definition {
+	margin: 6px 0 0 !important;
+
+	font-size: 13px;
+	color: var(--muted);
+}
+
+.extras {
+	display: flex;
+	gap: 6px;
+	margin: 10px 0 8px;
+}
+
+.pill {
+	padding: 4px 12px;
+
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: 999px;
+
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		color 150ms ease;
+}
+
+.pill:hover {
+	color: var(--ink);
+}
+
+.pill[aria-pressed="true"] {
+	color: var(--on-action);
+	background: var(--accent);
+	border-color: var(--accent);
+}
+
+.details .examples,
+.details .sources {
+	margin-bottom: 4px;
+
+	animation: rise 240ms var(--ease);
+}
+
+/* The word card: heading, meta */
+
+.head {
+	/* Above the animated sections, which make layers of their own: the panel
+	   of the status icon opens over them. */
+	position: relative;
+	z-index: 2;
+
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 10px;
+	min-width: 0;
+	margin-bottom: 10px;
+}
+
+.title {
+	margin: 0;
+
+	font-size: 22px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.phonetic {
+	font-family: "Noto Sans", "Segoe UI", sans-serif;
+	color: var(--muted);
+
+	animation: fadeIn 300ms ease-out;
+}
+
+/* The sentence for choosing the word */
+
+.picker {
+	margin-bottom: 12px;
+}
+
+.passage {
+	margin: 0;
+	padding: 6px 8px;
+
+	font-size: 12.5px;
+	line-height: 1.6;
+	color: var(--muted);
+	background: rgba(0, 0, 0, 0.18);
+
+	border-radius: var(--radius);
+}
+
+.token {
+	padding: 1px 2px;
+	margin: 0 -2px;
+
+	color: inherit;
+	background: none;
+
+	border: 0;
+	border-radius: 3px;
+
+	transition:
+		background-color 200ms var(--ease),
+		color 200ms var(--ease);
+}
+
+.token:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.token.selected {
+	color: var(--on-action);
+	background: var(--accent);
+}
+
+.suggestion {
+	margin-top: 6px;
+	padding: 3px 10px;
+
+	font-size: 13px;
+	color: var(--muted);
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+
+	transition: border-color 150ms ease;
+	animation: rise 300ms var(--ease) both;
+}
+
+.suggestion b {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.suggestion:hover {
+	border-color: var(--accent);
+}
+
+/* Part of speech, level and the language */
+
+/* "В тексте: went · Past Simple": the form of the text under the dictionary form */
+
+.inflection {
+	margin: -4px 0 10px;
+
+	font-size: 13px;
+	color: var(--muted);
+}
+
+.inflection b {
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.inflection .tense {
+	color: var(--accent);
+	cursor: help;
+}
+
+.tense-hint {
+	font-size: 12px;
+}
+
+.meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.badges {
+	display: flex;
+	gap: 6px;
+}
+
+.badge {
+	padding: 2px 8px;
+
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+	background: var(--fill);
+
+	border-radius: var(--radius);
+}
+
+.language {
+	padding: 4px 8px;
+
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+
+	transition: border-color 150ms ease;
+}
+
+.language:hover:enabled {
+	border-color: rgba(255, 255, 255, 0.24);
+}
+
+.language option {
+	background: #26292d;
+}
+
+/* The word: shown, not edited */
+
+.content p {
+	margin: 0;
+}
+
+.translation {
+	margin-bottom: 10px !important;
+
+	font-size: 20px;
+	font-weight: 500;
+}
+
+.definition {
+	display: grid;
+	gap: 2px;
+	margin-bottom: 12px;
+}
+
+.translated {
+	color: var(--muted);
+}
+
+.examples {
+	padding: 10px 12px;
+	margin-bottom: 12px;
+
+	background: rgba(0, 0, 0, 0.18);
+
+	border-radius: var(--radius);
+}
+
+.examples-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 6px;
+
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.pager {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.dot {
+	width: 6px;
+	height: 6px;
+	padding: 0;
+
+	background: rgba(255, 255, 255, 0.25);
+
+	border: 0;
+	border-radius: 50%;
+
+	transition:
+		background-color 200ms ease,
+		transform 200ms var(--spring);
+}
+
+.dot.current {
+	background: var(--accent);
+	transform: scale(1.4);
+}
+
+/* Three lines are kept, so that the card does not jump between examples. */
+.example {
+	min-height: 0;
+}
+
+.example p:first-child {
+	color: var(--ink);
+}
+
+.example.next {
+	animation: slideFromRight 260ms var(--ease);
+}
+
+.example.previous {
+	animation: slideFromLeft 260ms var(--ease);
+}
+
+.icon-button:disabled {
+	opacity: 0.3;
+	cursor: default;
+	transform: none;
+}
+
+mark {
+	color: inherit;
+	font-weight: 600;
+	background: none;
+}
+
+/* "Open the entry in a dictionary": what the links mean is said in words */
+
+.sources {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 12px;
+
+	font-size: 12px;
+}
+
+.sources-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-right: 2px;
+
+	color: var(--muted);
+}
+
+.sources a {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+
+	padding: 3px 8px;
+
+	color: var(--ink);
+	text-decoration: none;
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: 999px;
+
+	transition:
+		border-color 150ms ease,
+		background-color 150ms ease;
+}
+
+.sources a svg {
+	color: var(--muted);
+}
+
+.sources a:hover {
+	border-color: var(--accent);
+	background: var(--fill-hover);
+}
+
+/* The text mode */
+
+.card {
+	transition: width 260ms var(--ease);
+}
+
+.card.wide {
+	width: 480px;
+}
+
+.language-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+
+	color: var(--muted);
+}
+
+.language-from {
+	padding: 4px 8px;
+
+	font-weight: 600;
+	color: var(--ink);
+	background: var(--fill);
+
+	border-radius: var(--radius);
+}
+
+.text-size {
+	font-size: 12px;
+}
+
+.view-switch {
+	display: inline-flex;
+	gap: 2px;
+	margin-bottom: 10px;
+	padding: 2px;
+
+	background: rgba(0, 0, 0, 0.25);
+
+	border-radius: 6px;
+}
+
+.view-switch button {
+	padding: 3px 10px;
+
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+	background: none;
+
+	border: 0;
+	border-radius: 4px;
+
+	transition:
+		background-color 200ms ease,
+		color 200ms ease;
+}
+
+.view-switch button[aria-pressed="true"] {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+/* Long texts scroll here, not the card. */
+.text-body {
+	display: grid;
+	gap: 12px;
+	max-height: 46vh;
+	overflow: auto;
+	margin-bottom: 12px;
+	padding-right: 4px;
+}
+
+.text-pair p {
+	margin: 0;
+}
+
+.text-translated {
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1.6;
+}
+
+.text-pair.bilingual {
+	padding: 8px 12px;
+
+	background: rgba(0, 0, 0, 0.18);
+
+	border-left: 3px solid var(--accent);
+	border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.text-original {
+	margin-bottom: 6px !important;
+
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--muted);
+}
+
+.text-failed {
+	margin: 0 0 12px;
+
+	color: var(--muted);
+}
+
+.text-body::-webkit-scrollbar {
+	width: 6px;
+}
+
+.text-body::-webkit-scrollbar-thumb {
+	background: rgba(255, 255, 255, 0.18);
+	border-radius: 3px;
+}
+
+/* A folded section: the definition of the word */
+
+.disclosure {
+	margin-bottom: 12px;
+}
+
+.disclosure-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 0;
+
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted);
+	background: none;
+
+	border: 0;
+
+	transition: color 150ms ease;
+}
+
+.disclosure-toggle:hover {
+	color: var(--ink);
+}
+
+/* Text mode: the labels of the bilingual view and the limit */
+
+.text-label {
+	display: block;
+	margin-bottom: 2px;
+
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--accent);
+	opacity: 0.8;
+}
+
+.text-original + .text-label {
+	margin-top: 4px;
+}
+
+.text-limit {
+	margin: 0 0 10px;
+	padding: 6px 10px;
+
+	font-size: 12px;
+	color: #e9d3a6;
+	background: rgba(226, 191, 125, 0.1);
+
+	border-radius: var(--radius);
+}
+
+.status-notes {
+	display: grid;
+	gap: 4px;
+	margin: 0 0 8px;
+	padding-left: 18px;
+
+	color: var(--muted);
+}
+
+.badge.unknown {
+	color: #e2bf7d;
+	background: rgba(226, 191, 125, 0.12);
+}
+
+.disclosure-toggle svg {
+	transform: rotate(-90deg);
+	transition: transform 220ms var(--ease);
+}
+
+.disclosure.open .disclosure-toggle svg {
+	transform: none;
+}
+
+.disclosure-body {
+	display: grid;
+	grid-template-rows: 0fr;
+
+	transition: grid-template-rows 260ms var(--ease);
+}
+
+.disclosure.open .disclosure-body {
+	grid-template-rows: 1fr;
+}
+
+.disclosure-body > * {
+	overflow: hidden;
+}
+
+.disclosure .definition {
+	margin: 0;
+}
+
+/* Inside the folded block: an outer padding would stay visible when closed. */
+.disclosure .definition > p:first-child {
+	margin-top: 4px;
+}
+
+/* Sections appear one after another when the word arrives. */
+.reveal {
+	animation: rise 360ms var(--ease) both;
+	animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* Placeholders while the word is prepared */
+
+.skeletons {
+	display: grid;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+.skeleton {
+	display: block;
+	height: 14px;
+
+	background: linear-gradient(90deg, var(--fill) 25%, rgba(255, 255, 255, 0.16) 50%, var(--fill) 75%);
+	background-size: 300% 100%;
+
+	border-radius: 4px;
+
+	animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeletons .skeleton:first-child {
+	height: 22px;
+}
+
+.skeleton.tall {
+	height: 22px;
+}
+
+/* Messages before the card: recognizing, no text found */
+
+.status {
+	margin: 0;
+
+	font-size: 13px;
+	color: var(--muted);
+}
+
+.status.error {
+	color: var(--danger);
+	animation: shake 320ms var(--ease);
+}
+
+/* The state of the card: an icon with a panel */
+
+.status-root {
+	position: relative;
+}
+
+.status-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+
+	width: 30px;
+	height: 30px;
+	padding: 0;
+
+	background: none;
+
+	border: 0;
+	border-radius: var(--radius);
+
+	transition: background-color 150ms ease;
+}
+
+.status-icon:hover {
+	background: var(--fill-hover);
+}
+
+.status-icon.loading {
+	color: var(--muted);
+}
+
+.status-icon.loading svg {
+	animation: spin 900ms linear infinite;
+}
+
+.status-icon.ok {
+	color: var(--known);
+	animation: pop 400ms var(--spring);
+}
+
+.status-icon.warning {
+	color: #e2bf7d;
+	animation: nudge 600ms var(--ease);
+}
+
+.status-panel {
+	position: absolute;
+	top: 36px;
+	right: -40px;
+	z-index: 1;
+
+	width: 300px;
+	padding: 12px 14px;
+
+	font-size: 13px;
+	background: #1f2225;
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+
+	transform-origin: top right;
+	animation: panelIn 180ms var(--ease);
+}
+
+.status-panel p {
+	margin: 0;
+}
+
+.status-source {
+	margin-bottom: 8px !important;
+}
+
+.status-source span {
+	color: var(--muted);
+}
+
+.status-problems {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding-left: 18px;
+
+	color: #e9d3a6;
+}
+
+.status-fine {
+	color: var(--known);
+}
+
+/* The footer: dictionaries and actions */
+
+.footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 4px;
+}
+
+.footer.end {
+	justify-content: flex-end;
+}
+
+.actions {
+	display: flex;
+	flex: none;
+	gap: 8px;
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	height: 34px;
+	padding: 0 14px;
+
+	font-weight: 500;
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+
+	transition:
+		background-color 150ms ease,
+		transform 120ms var(--ease);
+}
+
+.button:hover:not(:disabled) {
+	background: var(--fill-hover);
+}
+
+.button:active:not(:disabled) {
+	transform: scale(0.96);
+}
+
+.button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.button.primary {
+	color: var(--on-action);
+	background: var(--action);
+	border-color: var(--action);
+}
+
+.button.primary:hover:not(:disabled) {
+	background: #fff;
+}
+
+.button.added {
+	color: #10261a;
+	background: var(--known);
+	border-color: var(--known);
+
+	animation: pop 360ms var(--spring);
+}
+
+/* Motion */
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes hintIn {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -8px);
+	}
+}
+
+@keyframes cardIn {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scale(0.97);
+	}
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@keyframes shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: 0 0;
+	}
+}
+
+@keyframes slideFromRight {
+	from {
+		opacity: 0;
+		transform: translateX(14px);
+	}
+}
+
+@keyframes slideFromLeft {
+	from {
+		opacity: 0;
+		transform: translateX(-14px);
+	}
+}
+
+@keyframes panelIn {
+	from {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.97);
+	}
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes nudge {
+	20%,
+	60% {
+		transform: rotate(-12deg);
+	}
+	40%,
+	80% {
+		transform: rotate(12deg);
+	}
+}
+
+@keyframes shake {
+	25% {
+		transform: translateX(-3px);
+	}
+	75% {
+		transform: translateX(3px);
+	}
+}
+
+@keyframes pop {
+	50% {
+		transform: scale(1.06);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}

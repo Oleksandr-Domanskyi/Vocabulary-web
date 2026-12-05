@@ -1,5 +1,3 @@
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-
 import WordCard, {
 	type Word,
 	type WordStatus,
@@ -9,102 +7,43 @@ import WordListItem from "../components/WordListItem/WordListItem";
 
 import styles from "./CardCollection.module.css";
 
-export type ViewMode = "grid" | "list";
+/** A deck shows one word at a time, the others show all words. */
+export type ViewMode = "deck" | "grid" | "list";
 
 interface CardCollectionProps {
 	words: Word[];
-	known: Set<number>;
-	unknown: Set<number>;
-	favorites: Set<number>;
-	viewMode: ViewMode;
-	onOpenCard: (id: number) => void;
-	onToggleFavorite: (id: number) => void;
+	getStatus: (id: string) => WordStatus;
+	favorites: Set<string>;
+	viewMode: Exclude<ViewMode, "deck">;
+	onOpenCard: (id: string) => void;
+	onToggleFavorite: (id: string) => void;
 }
 
 const CardCollection = ({
 	words,
-	known,
-	unknown,
+	getStatus,
 	favorites,
 	viewMode,
 	onOpenCard,
 	onToggleFavorite,
 }: CardCollectionProps) => {
-	const getWordStatus = (id: number): WordStatus => {
-		if (known.has(id)) return "known";
-		if (unknown.has(id)) return "unknown";
-		return "unseen";
-	};
+	const Item = viewMode === "list" ? WordListItem : WordCard;
 
 	return (
-		<LayoutGroup>
-			<section
-				className={
-					viewMode === "list" ? styles.listCollection : styles.collection
-				}
-				style={{ position: "relative" }}>
-				<AnimatePresence initial={false} mode="popLayout">
-					{words.map((word) => {
-						const commonProps = {
-							word,
-							status: getWordStatus(word.id),
-							isFavorite: favorites.has(word.id),
-							onOpen: onOpenCard,
-							onToggleFavorite,
-						};
-
-						return (
-							<motion.div
-								key={word.id}
-								layout="position"
-								initial={{
-									opacity: 0,
-									scale: 0.94,
-								}}
-								animate={{
-									opacity: 1,
-									scale: 1,
-								}}
-								exit={{
-									opacity: 0,
-									scale: 0.94,
-								}}
-								transition={{
-									layout: {
-										type: "tween",
-										duration: 0.42,
-										ease: [0.22, 1, 0.36, 1],
-									},
-									opacity: {
-										duration: 0.22,
-									},
-									scale: {
-										duration: 0.28,
-										ease: [0.22, 1, 0.36, 1],
-									},
-								}}
-								style={{
-									minWidth: 0,
-								}}>
-								{viewMode === "list" ?
-									<WordListItem {...commonProps} />
-								:	<WordCard {...commonProps} />}
-							</motion.div>
-						);
-					})}
-				</AnimatePresence>
-
-				{words.length === 0 && (
-					<motion.div
-						className={styles.empty}
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						transition={{ duration: 0.25 }}>
-						Нет слов по выбранным фильтрам
-					</motion.div>
-				)}
-			</section>
-		</LayoutGroup>
+		<section className={viewMode === "list" ? styles.list : styles.grid}>
+			{words.map((word, index) => (
+				<Item
+					key={word.id}
+					// A short cascade, so that a long list does not wait for its end.
+					delay={Math.min(index, 12) * 30}
+					word={word}
+					status={getStatus(word.id)}
+					isFavorite={favorites.has(word.id)}
+					onOpen={onOpenCard}
+					onToggleFavorite={onToggleFavorite}
+				/>
+			))}
+		</section>
 	);
 };
 

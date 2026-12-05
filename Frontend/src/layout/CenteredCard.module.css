@@ -1,0 +1,37 @@
+.page {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	min-height: 100dvh;
+	padding: 24px 16px;
+	box-sizing: border-box;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+
+	width: 400px;
+	max-width: 100%;
+	padding: 32px;
+	box-sizing: border-box;
+
+	background: var(--glass);
+	backdrop-filter: var(--blur);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.logo {
+	align-self: flex-start;
+
+	width: 168px;
+	margin-left: -12px;
+}
+
+.card p {
+	margin: 0;
+}
