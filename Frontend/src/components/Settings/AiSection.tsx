@@ -7,16 +7,13 @@ import {
 	saveAiSettings,
 	type AiProvider,
 } from "../../api/ai";
-import Dialog from "../Dialog/Dialog";
+import { clearPictureProblem, getPictureProblem } from "../../api/pictures";
 
 import formStyles from "../../../styles/Form.module.css";
-import styles from "./AiSettingsDialog.module.css";
+import styles from "./Settings.module.css";
+import { t } from "../../i18n";
 
-interface AiSettingsDialogProps {
-	onClose: () => void;
-}
-
-const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
+const AiSection = () => {
 	const saved = getAiSettings();
 
 	const [provider, setProvider] = useState<AiProvider>(saved?.provider ?? "anthropic");
@@ -24,6 +21,8 @@ const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
 	const [apiKey, setApiKey] = useState(saved?.apiKey ?? "");
 	const [connected, setConnected] = useState(saved !== null);
 	const [message, setMessage] = useState<string | null>(null);
+	// Why the last pictures were not drawn; a new key is tried afresh.
+	const [pictureProblem, setPictureProblem] = useState(getPictureProblem);
 
 	const changeProvider = (next: AiProvider) => {
 		setProvider(next);
@@ -34,28 +33,42 @@ const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
 		event.preventDefault();
 
 		saveAiSettings({ provider, model: model.trim(), apiKey: apiKey.trim() });
+		clearPictureProblem();
+		setPictureProblem(null);
 		setConnected(true);
-		setMessage("Сохранено. Расширение возьмёт ключ при следующем слове.");
+		setMessage(t("ai.saved"));
 	};
 
 	const handleRemove = () => {
 		clearAiSettings();
 		setApiKey("");
 		setConnected(false);
-		setMessage("Ключ удалён из этого браузера.");
+		setMessage(t("ai.removed"));
 	};
 
 	return (
-		<Dialog title="Нейросеть" onClose={onClose}>
+		<section className={styles.card} aria-labelledby="ai-key">
+			<h2 id="ai-key" className={styles.cardTitle}>
+				{t("ai.title")}
+			</h2>
+
 			<form className={styles.form} onSubmit={handleSubmit}>
 				<p className={formStyles.hint}>
-					Расширение для браузера заполняет с её помощью новые слова: перевод, определение, три
-					примера и словари. Ключ хранится только в этом браузере и не уходит на сервер Vocabulary;
-					запросы к нейросети оплачиваются по вашему ключу.
+					{t("ai.hint")}
 				</p>
 
+				<p className={formStyles.hint}>
+					{t("ai.picturesHint")}
+				</p>
+
+				{pictureProblem && (
+					<p className={formStyles.error} role="alert">
+						{pictureProblem}
+					</p>
+				)}
+
 				<label className={formStyles.field}>
-					Нейросеть
+					{t("ai.provider")}
 					<select
 						className={formStyles.input}
 						value={provider}
@@ -69,7 +82,7 @@ const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
 				</label>
 
 				<label className={formStyles.field}>
-					Модель
+					{t("ai.model")}
 					<input
 						className={formStyles.input}
 						value={model}
@@ -79,7 +92,7 @@ const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
 				</label>
 
 				<label className={formStyles.field}>
-					Ключ API
+					{t("ai.key")}
 					<input
 						className={formStyles.input}
 						type="password"
@@ -91,9 +104,9 @@ const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
 				</label>
 
 				<p className={formStyles.hint}>
-					Ключ можно получить на{" "}
-					<a href={AI_PROVIDERS[provider].keyUrl} target="_blank" rel="noreferrer">
-						странице ключей {AI_PROVIDERS[provider].label}
+					{t("ai.keyWhere")}{" "}
+					<a className={styles.link} href={AI_PROVIDERS[provider].keyUrl} target="_blank" rel="noreferrer">
+						{t("ai.keyPage", { provider: AI_PROVIDERS[provider].label })}
 					</a>
 					.
 				</p>
@@ -107,16 +120,16 @@ const AiSettingsDialog = ({ onClose }: AiSettingsDialogProps) => {
 				<div className={styles.actions}>
 					{connected && (
 						<button type="button" className={formStyles.dangerButton} onClick={handleRemove}>
-							Удалить ключ
+							{t("ai.removeKey")}
 						</button>
 					)}
 					<button type="submit" className={formStyles.primaryButton}>
-						Сохранить
+						{t("common.save")}
 					</button>
 				</div>
 			</form>
-		</Dialog>
+		</section>
 	);
 };
 
-export default AiSettingsDialog;
+export default AiSection;

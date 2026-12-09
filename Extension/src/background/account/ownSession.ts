@@ -29,7 +29,7 @@ const send = async <T>(path: string, { method = "GET", body }: RequestOptions = 
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
 	} catch {
-		throw new ApiError(0, UNAVAILABLE);
+		throw new ApiError(0, UNAVAILABLE());
 	}
 
 	const isJson = response.headers.get("content-type")?.includes("json");
@@ -83,7 +83,7 @@ const refresh = (used: Tokens) => {
 	refreshing ??= (async () => {
 		const current = await getTokens();
 
-		if (!current) throw new ApiError(401, SIGN_IN);
+		if (!current) throw new ApiError(401, SIGN_IN());
 		if (current.refreshToken !== used.refreshToken) return current;
 
 		try {
@@ -98,7 +98,7 @@ const refresh = (used: Tokens) => {
 		} catch (error) {
 			if (error instanceof ApiError && (error.status === 400 || error.status === 401)) {
 				await endSession();
-				throw new ApiError(401, SIGN_IN);
+				throw new ApiError(401, SIGN_IN());
 			}
 
 			throw error;
@@ -113,7 +113,7 @@ const refresh = (used: Tokens) => {
 export const requestOwn = async <T>(path: string, options?: RequestOptions): Promise<ApiResponse<T>> => {
 	let tokens = await getTokens();
 
-	if (!tokens) throw new ApiError(401, SIGN_IN);
+	if (!tokens) throw new ApiError(401, SIGN_IN());
 
 	if (Date.parse(tokens.accessTokenExpiresAt) - Date.now() < REFRESH_BEFORE_EXPIRY_MS) {
 		tokens = await refresh(tokens);

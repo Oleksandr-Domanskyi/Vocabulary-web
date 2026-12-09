@@ -4,9 +4,24 @@ import {
 	CircleCheck,
 	Heart,
 	Archive,
+	Repeat,
+	ListChecks,
+	PencilLine,
+	Headphones,
+	MessageSquareWarning,
+	Settings,
+	Lock,
 } from "lucide-react";
 
 import styles from "./SideBar.module.css";
+import { t, type MessageKey } from "../i18n";
+
+const PRACTICE_MODES: { label: MessageKey; hint: MessageKey; icon: typeof Repeat }[] = [
+	{ label: "practice.review", hint: "practice.reviewHint", icon: Repeat },
+	{ label: "practice.quiz", hint: "practice.quizHint", icon: ListChecks },
+	{ label: "practice.spelling", hint: "practice.spellingHint", icon: PencilLine },
+	{ label: "practice.listening", hint: "practice.listeningHint", icon: Headphones },
+];
 
 export type SidebarPage =
 	| "all"
@@ -22,9 +37,10 @@ interface SideBarProps {
 	knownWords?: number;
 	favoriteWords?: number;
 	archivedWords?: number;
-	dailyProgress?: number;
-	dailyGoal?: number;
 	onNavigate: (page: SidebarPage) => void;
+	/** A report of a bug or an idea to the administrator. */
+	onReport: () => void;
+	onOpenSettings: () => void;
 }
 
 const SideBar = ({
@@ -34,51 +50,50 @@ const SideBar = ({
 	knownWords = 0,
 	favoriteWords = 0,
 	archivedWords = 0,
-	dailyProgress = 0,
-	dailyGoal = 10,
 	onNavigate,
+	onReport,
+	onOpenSettings,
 }: SideBarProps) => {
 	const navigation = [
 		{
 			id: "all",
-			label: "Все слова",
+			label: t("pages.all"),
 			icon: LayoutGrid,
 			count: totalWords,
 		},
 		{
 			id: "learning",
-			label: "В процессе",
+			label: t("pages.learning"),
 			icon: Clock3,
 			count: learningWords,
 		},
 		{
 			id: "known",
-			label: "Изученные",
+			label: t("pages.known"),
 			icon: CircleCheck,
 			count: knownWords,
 		},
 		{
 			id: "favorites",
-			label: "Избранные",
+			label: t("pages.favorites"),
 			icon: Heart,
 			count: favoriteWords,
 		},
 		{
 			id: "archive",
-			label: "Архив",
+			label: t("pages.archive"),
 			icon: Archive,
 			count: archivedWords,
 		},
 	] as const;
 
-	const progress = Math.min(
-		100,
-		Math.max(0, (dailyProgress / Math.max(1, dailyGoal)) * 100),
-	);
-
 	return (
 		<aside className={styles.SideBar}>
-			<nav className={styles.navigation}>
+			<nav className={styles.navigation} aria-labelledby="sidebar-words">
+				<h2 id="sidebar-words" className={styles.groupTitle}>
+					{t("sidebar.words")}
+				</h2>
+
 				{navigation.map((item) => {
 					const Icon = item.icon;
 
@@ -89,6 +104,7 @@ const SideBar = ({
 							className={`${styles.navItem} ${
 								activePage === item.id ? styles.active : ""
 							}`}
+							aria-current={activePage === item.id ? "page" : undefined}
 							onClick={() => onNavigate(item.id)}>
 							<Icon size={18} className={styles.navIcon} />
 
@@ -100,29 +116,35 @@ const SideBar = ({
 				})}
 			</nav>
 
-			<div className={styles.dailyCard}>
-				<div className={styles.dailyTitle}>
-					Сегодня
-					<span>
-						{dailyProgress} из {dailyGoal}
-					</span>
-				</div>
+			{/* The ways to practise the words; not made yet, so they are shown and marked, not offered. */}
+			<section className={styles.practice} aria-labelledby="sidebar-practice">
+				<h2 id="sidebar-practice" className={styles.groupTitle}>
+					{t("sidebar.practice")}
+				</h2>
 
-				<div
-					className={styles.track}
-					role="progressbar"
-					aria-label="Слов изучено сегодня"
-					aria-valuenow={Math.min(dailyGoal, dailyProgress)}
-					aria-valuemin={0}
-					aria-valuemax={dailyGoal}>
-					<div className={styles.fill} style={{ width: `${progress}%` }} />
-				</div>
+				<ul className={styles.modes}>
+					{PRACTICE_MODES.map(({ label, hint, icon: Icon }) => (
+						<li key={label} className={styles.mode} title={`${t(hint)}. ${t("common.soon")}`}>
+							<Icon size={18} className={styles.navIcon} aria-hidden="true" />
 
-				<button
-					type="button"
-					className={styles.continueButton}
-					onClick={() => onNavigate("learning")}>
-					Продолжить
+							<span className={styles.navLabel}>{t(label)}</span>
+
+							<Lock size={14} className={styles.soon} aria-label={t("common.soon")} />
+						</li>
+					))}
+				</ul>
+			</section>
+
+			{/* At the bottom, out of the way of the words: the settings, and a report when something is wrong. */}
+			<div className={styles.footer}>
+				<button type="button" className={styles.navItem} onClick={onReport}>
+					<MessageSquareWarning size={18} className={styles.navIcon} aria-hidden="true" />
+					<span className={styles.navLabel}>{t("support.short")}</span>
+				</button>
+
+				<button type="button" className={styles.navItem} onClick={onOpenSettings}>
+					<Settings size={18} className={styles.navIcon} aria-hidden="true" />
+					<span className={styles.navLabel}>{t("profile.settings")}</span>
 				</button>
 			</div>
 		</aside>

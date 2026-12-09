@@ -1,12 +1,15 @@
 import { Heart } from "lucide-react";
 
+import LanguageTag from "../LanguageTag/LanguageTag";
 import StatusLabel from "../StatusLabel/StatusLabel";
 import WordImage from "../WordImage/WordImage";
 
 import styles from "./WordCard.module.css";
+import { t } from "../../i18n";
 
 export type WordLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
-export type WordStatus = "known" | "unknown" | "unseen";
+/** "hard" is "Не знаю", "unknown" is "Учу" (the word being learnt), "unseen" is new. */
+export type WordStatus = "known" | "unknown" | "hard" | "unseen";
 
 export interface WordExample {
 	text: string;
@@ -23,6 +26,15 @@ export interface WordTranslation {
 	word: string;
 }
 
+/** One translation of a word: the word, the definition and the examples, by their order. */
+export interface WordTranslationFull {
+	language: string;
+	word: string;
+	definition: string;
+	detailedDefinition: string;
+	examples: string[];
+}
+
 export interface Word {
 	id: string;
 	/** Owner of a personal word. Words of the common catalog have no owner. */
@@ -30,8 +42,18 @@ export interface Word {
 	word: string;
 	transcription: string;
 	translation: string;
+	/** The language of the translation shown: "UK"; null when there is none. */
+	translationLanguage: string | null;
+	/** All the languages the word is translated into: ["UK", "DE"]. */
+	translationLanguages: string[];
+	translations: WordTranslationFull[];
+	/** The language chosen in the settings, when the word has no translation into it. */
+	missingLanguage: string | null;
 	definition: string;
 	translatedDefinition: string;
+	/** A fuller explanation for the details; empty until it is written. */
+	detailedDefinition: string;
+	translatedDetailedDefinition: string;
 	otherTranslations: WordTranslation[];
 	partOfSpeech: string;
 	examples: WordExample[];
@@ -65,9 +87,9 @@ const WordCard = ({
 			className={styles.card}
 			style={{ animationDelay: `${delay}ms` }}
 			onClick={() => onOpen(word.id)}>
-			<WordImage word={word} />
+			<WordImage word={word} className={styles.picture} />
 
-			<span className={styles.level} title={`Уровень ${word.level}`}>
+			<span className={styles.level} title={t("word.level", { level: word.level })}>
 				{word.level}
 			</span>
 
@@ -81,7 +103,7 @@ const WordCard = ({
 					onToggleFavorite(word.id);
 				}}
 				aria-label={
-					isFavorite ? "Удалить из избранного" : "Добавить в избранное"
+					isFavorite ? t("word.favoriteRemove") : t("word.favoriteAdd")
 				}>
 				<Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
 			</button>
@@ -100,7 +122,12 @@ const WordCard = ({
 
 				<StatusLabel status={status} />
 
-				<p className={styles.translation}>{word.translation}</p>
+				<p className={styles.translation}>
+					{word.missingLanguage && word.translationLanguage && (
+						<LanguageTag language={word.translationLanguage} />
+					)}
+					{word.translation || "—"}
+				</p>
 			</div>
 		</article>
 	);

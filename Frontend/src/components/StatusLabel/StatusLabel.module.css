@@ -11,3 +11,7 @@
 .unknown {
 	color: var(--learning);
 }
+
+.hard {
+	color: var(--danger);
+}

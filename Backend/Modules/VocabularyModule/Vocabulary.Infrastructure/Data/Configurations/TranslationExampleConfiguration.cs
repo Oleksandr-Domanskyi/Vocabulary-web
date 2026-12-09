@@ -1,3 +1,4 @@
+using Vocabulary.Core.Constants;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -25,7 +26,7 @@ public class TranslationExampleConfiguration : IEntityTypeConfiguration<Translat
 
         builder.Property(x => x.TranslatedSentences)
             .IsRequired()
-            .HasMaxLength(1000);
+            .HasMaxLength(FieldLengths.Example);
 
         builder.HasOne<Example>()
             .WithMany()

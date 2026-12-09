@@ -1,5 +1,6 @@
 import type { Word, WordLevel } from "../components/WordCard/WordCard";
 import { ApiError, request } from "./client";
+import { preferredLanguages } from "../utils/preferences";
 
 interface VocabularyResponse {
 	wordId: string;
@@ -8,6 +9,8 @@ interface VocabularyResponse {
 	wordType: number;
 	level: number;
 	definition: string;
+	/** A fuller explanation, written when the details of the card are first opened. */
+	detailedDefinition: string | null;
 	transcription: string;
 	createdAt: string;
 	imageUrl: string | null;
@@ -22,6 +25,7 @@ interface VocabularyResponse {
 		id: string;
 		translatedWord: string;
 		translatedDefinition: string;
+		translatedDetailedDefinition: string | null;
 		languageCode: number;
 		translationExamples: {
 			id: string;
@@ -50,6 +54,7 @@ export interface TranslationDraft {
 	language: string;
 	word: string;
 	definition: string;
+	detailedDefinition: string;
 	/** Translations of the examples of the word, in the same order. */
 	examples: ExampleDraft[];
 }
@@ -59,6 +64,7 @@ export interface WordDraft {
 	wordType: string;
 	level: string;
 	definition: string;
+	detailedDefinition: string;
 	transcription: string;
 	imageUrl: string;
 	examples: ExampleDraft[];
@@ -82,21 +88,23 @@ export const WORD_TYPES = [
 	{ value: "Interjections", label: "interjection" },
 ];
 
-export const LANGUAGES = ["EN", "PL", "UK", "RU"];
+// In the order of LanguagesType on the backend: the API answers with positions.
+export const LANGUAGES = ["EN", "PL", "UK", "RU", "DE", "ES", "FR", "IT", "PT"];
 
-// Languages of the translation to show, the most preferred first.
-export const PREFERRED_LANGUAGES = ["RU", "UK", "PL"];
-
+/** The translation to show: the language chosen in the settings first. */
 const getPriority = (languageCode: number) => {
-	const index = PREFERRED_LANGUAGES.indexOf(LANGUAGES[languageCode]);
+	const preferred: string[] = preferredLanguages();
+	const index = preferred.indexOf(LANGUAGES[languageCode]);
 
-	return index === -1 ? PREFERRED_LANGUAGES.length : index;
+	return index === -1 ? preferred.length : index;
 };
 
 const toWord = (response: VocabularyResponse): Word => {
 	const [translation, ...otherTranslations] = [...response.translations].sort(
 		(a, b) => getPriority(a.languageCode) - getPriority(b.languageCode),
 	);
+	const preferred = preferredLanguages()[0];
+	const translationLanguage = translation ? LANGUAGES[translation.languageCode] : null;
 
 	return {
 		id: response.wordId,
@@ -104,8 +112,25 @@ const toWord = (response: VocabularyResponse): Word => {
 		word: response.word,
 		transcription: response.transcription,
 		translation: translation?.translatedWord ?? "",
-		definition: response.definition,
-		translatedDefinition: translation?.translatedDefinition ?? "",
+		translationLanguage,
+		translationLanguages: response.translations.map((item) => LANGUAGES[item.languageCode]),
+		translations: response.translations.map((item) => ({
+			language: LANGUAGES[item.languageCode],
+			word: item.translatedWord,
+			definition: asSentence(item.translatedDefinition),
+			detailedDefinition: item.translatedDetailedDefinition ?? "",
+			examples: response.examples.map(
+				(example) =>
+					item.translationExamples.find(({ exampleId }) => exampleId === example.id)
+						?.translatedSentences ?? "",
+			),
+		})),
+		// The cards say so, and offer to add it.
+		missingLanguage: translationLanguage === preferred ? null : preferred,
+		definition: asSentence(response.definition),
+		translatedDefinition: asSentence(translation?.translatedDefinition ?? ""),
+		detailedDefinition: response.detailedDefinition ?? "",
+		translatedDetailedDefinition: translation?.translatedDetailedDefinition ?? "",
 		otherTranslations: otherTranslations.map((item) => ({
 			language: LANGUAGES[item.languageCode],
 			word: item.translatedWord,
@@ -127,11 +152,59 @@ const toWord = (response: VocabularyResponse): Word => {
 	};
 };
 
+/**
+ * A definition shown as one sentence. Words written before the extension asked
+ * for sentences may list phrases joined by ";": the fullest of them is shown,
+ * with a capital letter and a full stop. The stored text is not changed.
+ */
+const asSentence = (text: string) => {
+	if (!text.includes(";")) return text;
+
+	const parts = text
+		.split(";")
+		.map((part) => part.trim().replace(/[\s.]+$/, ""))
+		.filter(Boolean);
+	const sentence = parts.reduce(
+		(longest, part) => (part.split(/\s+/).length > longest.split(/\s+/).length ? part : longest),
+		"",
+	);
+
+	return sentence ? `${sentence[0].toLocaleUpperCase()}${sentence.slice(1)}.` : text;
+};
+
+/**
+ * The word shown with its translation into the language: the word, the
+ * definition and the examples. The word must have that translation.
+ */
+export const inLanguage = (word: Word, language: string): Word => {
+	const translation = word.translations.find((item) => item.language === language);
+
+	if (!translation || word.translationLanguage === language) return word;
+
+	return {
+		...word,
+		translation: translation.word,
+		translationLanguage: language,
+		// Chosen on purpose: no tag of another language, no "Нет перевода".
+		missingLanguage: null,
+		translatedDefinition: translation.definition,
+		translatedDetailedDefinition: translation.detailedDefinition,
+		otherTranslations: word.translations
+			.filter((item) => item.language !== language)
+			.map((item) => ({ language: item.language, word: item.word })),
+		examples: word.examples.map((example, index) => ({
+			...example,
+			translation: translation.examples[index] ?? "",
+		})),
+	};
+};
+
 const toDraft = (response: VocabularyResponse): WordDraft => ({
 	word: response.word,
 	wordType: WORD_TYPES[response.wordType].value,
 	level: LEVELS[response.level],
 	definition: response.definition,
+	detailedDefinition: response.detailedDefinition ?? "",
 	transcription: response.transcription,
 	imageUrl: response.imageUrl ?? "",
 	examples: response.examples.map(({ id, sentences }) => ({
@@ -149,6 +222,7 @@ const toDraft = (response: VocabularyResponse): WordDraft => ({
 		language: LANGUAGES[item.languageCode],
 		word: item.translatedWord,
 		definition: item.translatedDefinition,
+		detailedDefinition: item.translatedDetailedDefinition ?? "",
 		examples: response.examples.map(({ id }) => {
 			const translated = item.translationExamples.find(
 				({ exampleId }) => exampleId === id,
@@ -167,6 +241,8 @@ const toRequest = (draft: WordDraft) => ({
 	wordType: draft.wordType,
 	englishLevel: draft.level,
 	definition: draft.definition,
+	// Sent always: an update without it would erase it.
+	detailedDefinition: draft.detailedDefinition || null,
 	transcription: draft.transcription,
 	imageUrl: draft.imageUrl || null,
 	examples: draft.examples,
@@ -179,6 +255,7 @@ const toRequest = (draft: WordDraft) => ({
 		languageCode: translation.language,
 		translatedWord: translation.word,
 		translatedDefinition: translation.definition,
+		translatedDetailedDefinition: translation.detailedDefinition || null,
 		translationExamples: translation.examples.map((example, index) => ({
 			id: example.id,
 			exampleId: draft.examples[index].id,
@@ -305,15 +382,6 @@ export const deleteWord = async (word: Word) => {
 
 		// Already deleted, e.g. in another tab.
 		if (error.status === 404) return;
-
-		// A foreign key in the database does not allow deleting an example that
-		// has translations.
-		if (error.status === 500 && word.examples.length > 0 && word.translation) {
-			throw new ApiError(
-				500,
-				"Сервер пока не умеет удалять слова, у которых есть примеры с переводом.",
-			);
-		}
 
 		throw error;
 	}

@@ -14,9 +14,11 @@ import {
 import { ApiError } from "../../api/client";
 import { getPublicProfile, type PublicUserProfile } from "../../api/users";
 import Dialog from "../Dialog/Dialog";
+import TicketsSection from "./TicketsSection";
 
 import formStyles from "../../../styles/Form.module.css";
 import styles from "./AdminPanel.module.css";
+import { t } from "../../i18n";
 
 interface AdminPanelProps {
 	onClose: () => void;
@@ -94,13 +96,15 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 	};
 
 	return (
-		<Dialog title="Администрирование" onClose={onClose}>
+		<Dialog title={t("admin.title")} onClose={onClose}>
+			<TicketsSection />
+
 			<section className={styles.section}>
-				<h3 className={styles.sectionTitle}>Пользователи</h3>
+				<h3 className={styles.sectionTitle}>{t("admin.users")}</h3>
 
 				<form className={styles.row} onSubmit={handleSearch}>
 					<label className={formStyles.field}>
-						Имя или email
+						{t("admin.nameOrEmail")}
 						<input
 							className={formStyles.input}
 							type="search"
@@ -110,7 +114,7 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 					</label>
 
 					<button type="submit" className={formStyles.secondaryButton}>
-						Искать
+						{t("admin.search")}
 					</button>
 				</form>
 
@@ -137,7 +141,7 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 						</ul>
 
 						{users.items.length === 0 && (
-							<p className={formStyles.hint}>Никого не найдено.</p>
+							<p className={formStyles.hint}>{t("admin.nobody")}</p>
 						)}
 
 						<div className={styles.row}>
@@ -146,7 +150,7 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 								className={formStyles.secondaryButton}
 								onClick={() => loadUsers(users.page - 1)}
 								disabled={users.page <= 1}>
-								Назад
+								{t("admin.back")}
 							</button>
 
 							<button
@@ -154,7 +158,7 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 								className={formStyles.secondaryButton}
 								onClick={() => loadUsers(users.page + 1)}
 								disabled={users.page * users.pageSize >= users.totalCount}>
-								Вперёд
+								{t("admin.forward")}
 							</button>
 						</div>
 					</>
@@ -162,13 +166,13 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 
 				<form className={styles.row} onSubmit={handleFind}>
 					<label className={formStyles.field}>
-						ID пользователя
+						{t("admin.userId")}
 						<input
 							className={formStyles.input}
 							value={userId}
 							onChange={(event) => setUserId(event.target.value.trim())}
 							pattern={UUID}
-							title="ID вида 00000000-0000-0000-0000-000000000000"
+							title={t("admin.userIdTitle")}
 							required
 						/>
 					</label>
@@ -177,7 +181,7 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 						type="submit"
 						className={formStyles.secondaryButton}
 						disabled={pending}>
-						Найти
+						{t("admin.find")}
 					</button>
 				</form>
 			</section>
@@ -195,25 +199,25 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 			{user && (
 				<section className={styles.section}>
 					<h3 className={styles.sectionTitle}>
-						{user.userName}, уровень {user.level}
+						{t("admin.userLevel", { name: user.userName, level: user.level })}
 					</h3>
 
 					<Assignment
-						label="Роль"
+						label={t("admin.role")}
 						value={role}
 						options={ROLES}
 						pending={pending}
 						onChange={setRole}
 						onAdd={() =>
-							run(() => addRole(user.userId, role), `Роль ${role} назначена.`)
+							run(() => addRole(user.userId, role), t("admin.roleAdded", { role }))
 						}
 						onRemove={() =>
-							run(() => removeRole(user.userId, role), `Роль ${role} снята.`)
+							run(() => removeRole(user.userId, role), t("admin.roleRemoved", { role }))
 						}
 					/>
 
 					<Assignment
-						label="Подписка"
+						label={t("admin.subscription")}
 						value={subscription}
 						options={SUBSCRIPTIONS}
 						pending={pending}
@@ -221,30 +225,29 @@ const AdminPanel = ({ onClose }: AdminPanelProps) => {
 						onAdd={() =>
 							run(
 								() => addSubscription(user.userId, subscription),
-								`Подписка ${subscription} назначена.`,
+								t("admin.subscriptionAdded", { subscription }),
 							)
 						}
 						onRemove={() =>
 							run(
 								() => removeSubscription(user.userId, subscription),
-								`Подписка ${subscription} снята.`,
+								t("admin.subscriptionRemoved", { subscription }),
 							)
 						}
 					/>
 
 					<p className={formStyles.hint}>
-						Подписка у пользователя одна: перед назначением новой снимите текущую.
-						Изменения действуют после обновления его токена.
+						{t("admin.subscriptionHint")}
 					</p>
 
 					<button
 						type="button"
 						className={formStyles.dangerButton}
 						onClick={() =>
-							run(() => revokeSessions(user.userId), "Сессии завершены.")
+							run(() => revokeSessions(user.userId), t("admin.sessionsEnded"))
 						}
 						disabled={pending}>
-						Завершить все сессии
+						{t("admin.endSessions")}
 					</button>
 				</section>
 			)}
@@ -289,7 +292,7 @@ const Assignment = ({
 			className={formStyles.secondaryButton}
 			onClick={onAdd}
 			disabled={pending}>
-			Назначить
+			{t("admin.assign")}
 		</button>
 
 		<button
@@ -297,7 +300,7 @@ const Assignment = ({
 			className={formStyles.secondaryButton}
 			onClick={onRemove}
 			disabled={pending}>
-			Снять
+			{t("admin.remove")}
 		</button>
 	</div>
 );

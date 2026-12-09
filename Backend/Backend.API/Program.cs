@@ -17,11 +17,17 @@ builder.Services.AddSwaggerExtension();
 var app = builder.Build();
 
 app.UseCorsExtension();
+// The pictures of words: files of the server at /pictures.
+app.UsePictureFiles();
+// After CORS, so that a refused request still carries its headers.
+app.UseRateLimiter();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 //Seeder
 var userId = await app.SeedUserAsync();
-await app.SeedUserVocabularyAsync(userId!);
+
+if (userId is not null)
+    await app.SeedUserVocabularyAsync(userId);
 
 if (app.Environment.IsDevelopment())
 {

@@ -9,13 +9,66 @@
 
 .empty {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
+	gap: 10px;
 
+	color: var(--placeholder-ink);
+	background: var(--placeholder);
+
+	container-type: inline-size;
+}
+
+.letter {
 	font-size: var(--letter, 96px);
 	font-weight: 600;
 	line-height: 1;
+}
 
-	color: rgba(255, 255, 255, 0.14);
-	background: rgba(46, 49, 54, 0.82);
+/* A painting being drawn: a soft light passes over its place. */
+.drawing {
+	position: relative;
+	overflow: hidden;
+}
+
+.drawing::after {
+	content: "";
+
+	position: absolute;
+	inset: 0;
+
+	background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.07) 50%, transparent 70%);
+	transform: translateX(-100%);
+
+	animation: drawing 1.8s ease-in-out infinite;
+}
+
+.caption {
+	padding: 0 12px;
+
+	font-size: 13px;
+	line-height: 1.3;
+	text-align: center;
+
+	color: var(--muted);
+}
+
+/* Small places, as the rows of the list, keep only the letter. */
+@container (max-width: 150px) {
+	.caption {
+		display: none;
+	}
+}
+
+@keyframes drawing {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.drawing::after {
+		animation: none;
+	}
 }

@@ -17,4 +17,9 @@
     <ProjectReference Include="..\..\..\Shared\Backend.Shared\Backend.Shared.csproj" />
   </ItemGroup>
 
+  <!-- The prompts shared with the site (Prompts/ at the root), read by PromptFiles. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\..\Prompts\*.txt;..\..\..\..\Prompts\*.json" LogicalName="Prompts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

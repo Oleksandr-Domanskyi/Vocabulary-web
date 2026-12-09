@@ -1,3 +1,4 @@
+using Vocabulary.Core.Constants;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,15 +22,18 @@ public class TranslationModelConfiguration : IEntityTypeConfiguration<Translatio
 
         builder.Property(x => x.TranslatedWord)
             .IsRequired()
-            .HasMaxLength(500);
+            .HasMaxLength(FieldLengths.TranslatedWord);
 
         builder.Property(x => x.TranslatedDefinition)
             .IsRequired()
-            .HasMaxLength(2000);
+            .HasMaxLength(FieldLengths.Definition);
+
+        builder.Property(x => x.TranslatedDetailedDefinition)
+            .HasMaxLength(FieldLengths.DetailedDefinition);
 
         builder.Property(x => x.LanguageCode)
             .HasConversion<string>()
-            .HasMaxLength(5)
+            .HasMaxLength(FieldLengths.EnumCode)
             .IsRequired();
 
         builder.HasIndex(x => new

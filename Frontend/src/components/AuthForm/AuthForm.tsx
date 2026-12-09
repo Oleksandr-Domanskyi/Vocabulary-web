@@ -6,6 +6,7 @@ import CenteredCard from "../../layout/CenteredCard";
 
 import formStyles from "../../../styles/Form.module.css";
 import styles from "./AuthForm.module.css";
+import { t, type MessageKey } from "../../i18n";
 
 interface AuthFormProps {
 	onSuccess: () => void;
@@ -13,11 +14,11 @@ interface AuthFormProps {
 
 type Mode = "login" | "register" | "forgot" | "reset";
 
-const TEXTS: Record<Mode, { title: string; submit: string }> = {
-	login: { title: "Вход", submit: "Войти" },
-	register: { title: "Регистрация", submit: "Создать аккаунт" },
-	forgot: { title: "Восстановление пароля", submit: "Отправить код" },
-	reset: { title: "Новый пароль", submit: "Сменить пароль" },
+const TEXTS: Record<Mode, { title: MessageKey; submit: MessageKey }> = {
+	login: { title: "auth.loginTitle", submit: "auth.loginSubmit" },
+	register: { title: "auth.registerTitle", submit: "auth.registerSubmit" },
+	forgot: { title: "auth.forgotTitle", submit: "auth.forgotSubmit" },
+	reset: { title: "auth.resetTitle", submit: "auth.resetSubmit" },
 };
 
 const AuthForm = ({ onSuccess }: AuthFormProps) => {
@@ -51,11 +52,11 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 				break;
 			case "forgot":
 				await forgotPassword(email);
-				switchMode("reset", "Если такой аккаунт есть, код отправлен на email.");
+				switchMode("reset", t("auth.codeSent"));
 				break;
 			case "reset":
 				await resetPassword(email, token, password);
-				switchMode("login", "Пароль изменён. Войдите с новым паролем.");
+				switchMode("login", t("auth.passwordChanged"));
 				break;
 		}
 	};
@@ -72,7 +73,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
 			setError(
 				error.status === 400 && mode === "login" ?
-					"Не удалось войти. Проверьте email и пароль."
+					t("auth.loginFailed")
 				:	error.message,
 			);
 		} finally {
@@ -83,7 +84,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 	return (
 		<CenteredCard>
 			<form className={styles.form} onSubmit={handleSubmit}>
-				<h1 className={styles.title}>{TEXTS[mode].title}</h1>
+				<h1 className={styles.title}>{t(TEXTS[mode].title)}</h1>
 
 				{notice && (
 					<p className={formStyles.success} role="status">
@@ -93,7 +94,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
 				{mode === "register" && (
 					<label className={formStyles.field}>
-						Никнейм
+						{t("auth.userName")}
 						<input
 							className={formStyles.input}
 							value={userName}
@@ -120,7 +121,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
 				{mode === "reset" && (
 					<label className={formStyles.field}>
-						Код из письма
+						{t("auth.code")}
 						<input
 							className={formStyles.input}
 							value={token}
@@ -133,7 +134,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
 				{mode !== "forgot" && (
 					<label className={formStyles.field}>
-						{mode === "reset" ? "Новый пароль" : "Пароль"}
+						{mode === "reset" ? t("auth.newPassword") : t("auth.password")}
 						<input
 							className={formStyles.input}
 							type="password"
@@ -147,8 +148,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
 				{hasNewPassword && (
 					<p className={formStyles.hint}>
-						От 8 символов: заглавная и строчная латинские буквы, цифра и
-						специальный символ.
+						{t("auth.passwordRules")}
 					</p>
 				)}
 
@@ -162,7 +162,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 					type="submit"
 					className={formStyles.primaryButton}
 					disabled={submitting}>
-					{TEXTS[mode].submit}
+					{t(TEXTS[mode].submit)}
 				</button>
 			</form>
 
@@ -172,21 +172,21 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 						type="button"
 						className={formStyles.linkButton}
 						onClick={() => switchMode("register")}>
-						Нет аккаунта? Зарегистрироваться
+						{t("auth.toRegister")}
 					</button>
 
 					<button
 						type="button"
 						className={formStyles.linkButton}
 						onClick={() => switchMode("forgot")}>
-						Забыли пароль?
+						{t("auth.forgot")}
 					</button>
 				</>
 			:	<button
 					type="button"
 					className={formStyles.linkButton}
 					onClick={() => switchMode("login")}>
-					{mode === "register" ? "Уже есть аккаунт? Войти" : "Вернуться ко входу"}
+					{mode === "register" ? t("auth.toLogin") : t("auth.backToLogin")}
 				</button>
 			}
 
@@ -195,7 +195,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 					type="button"
 					className={formStyles.linkButton}
 					onClick={() => switchMode("reset")}>
-					У меня уже есть код
+					{t("auth.haveCode")}
 				</button>
 			)}
 		</CenteredCard>

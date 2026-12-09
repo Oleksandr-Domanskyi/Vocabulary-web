@@ -16,6 +16,7 @@ public class VocabularyResponse
     public List<Dictionary> Dictionaries { get; set; } = [];
     public List<TranslationModel> Translations { get; set; } = [];
     public string Definition { get; set; } = default!;
+    public string? DetailedDefinition { get; set; }
     public string Transcription { get; set; } = default!;
     public DateTime CreatedAt { get; set; }
     public string? ImageUrl { get; set; }

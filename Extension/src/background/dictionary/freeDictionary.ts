@@ -2,6 +2,7 @@
 
 import { toWordType, type WordType } from "../../shared/vocabulary";
 import { pickMeaning, toPlainDefinition, type Found } from "./meaning";
+import { t } from "../../shared/i18n";
 
 interface DictionaryResponse {
 	phonetic?: string;
@@ -16,11 +17,11 @@ const fetchEntries = async (word: string): Promise<DictionaryResponse[] | null> 
 	try {
 		response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
 	} catch {
-		throw new Error("Словарь недоступен. Проверьте подключение к интернету.");
+		throw new Error(t("bg.dictionaryUnreachable"));
 	}
 
 	if (response.status === 404) return null;
-	if (!response.ok) throw new Error(`Словарь ответил ошибкой (${response.status}).`);
+	if (!response.ok) throw new Error(t("bg.dictionaryStatus", { status: response.status }));
 
 	return response.json();
 };
@@ -46,8 +47,11 @@ export const fromFreeDictionary = async (headword: string, lower: string, usual:
 	// Examples of the chosen meaning first.
 	const examples = [meaning, ...meanings]
 		.flatMap((item) => item?.definitions ?? [])
-		.map((item) => item.example)
-		.filter((example): example is string => Boolean(example));
+		// One example field often holds several sentences split by two spaces:
+		// "He wears glasses.  She wears her hair in braids."
+		.flatMap((item) => item.example?.split(/\s{2,}/) ?? [])
+		.map((example) => example.trim())
+		.filter(Boolean);
 
 	return {
 		transcription,

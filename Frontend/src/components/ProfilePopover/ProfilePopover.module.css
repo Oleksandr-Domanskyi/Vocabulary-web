@@ -12,7 +12,7 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	background: rgb(33, 36, 40);
+	background: var(--popover);
 
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
@@ -353,15 +353,15 @@
 }
 
 .intensity1 {
-	background: color-mix(in srgb, var(--accent) 20%, rgb(33, 36, 40));
+	background: color-mix(in srgb, var(--accent) 20%, var(--popover));
 }
 
 .intensity2 {
-	background: color-mix(in srgb, var(--accent) 40%, rgb(33, 36, 40));
+	background: color-mix(in srgb, var(--accent) 40%, var(--popover));
 }
 
 .intensity3 {
-	background: color-mix(in srgb, var(--accent) 72%, rgb(33, 36, 40));
+	background: color-mix(in srgb, var(--accent) 72%, var(--popover));
 }
 
 .intensity4 {
@@ -409,5 +409,13 @@
 	from {
 		opacity: 0;
 		transform: translateY(-6px) scale(0.98);
+	}
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+	.editButton,
+	.closeButton,
+	.monthNavigation button {
+		padding: 11px;
 	}
 }

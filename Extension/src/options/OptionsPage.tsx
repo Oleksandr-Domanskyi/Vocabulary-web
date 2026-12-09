@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { AI_PROVIDER_NAMES } from "../shared/aiKey";
-import { downloadModel, getModelStatus, STATUS_TEXT, type ModelStatus } from "../shared/languageModel";
+import { downloadModel, getModelStatus, statusText, type ModelStatus } from "../shared/languageModel";
 import { background, type Session } from "../shared/messages";
 import { getSettings, isLocalhost, saveSettings, type Settings } from "../shared/settings";
 import { LANGUAGES, type Language } from "../shared/vocabulary";
+import { t } from "../shared/i18n";
 
 type Status = { text: string; kind?: "done" | "error" } | null;
 
@@ -34,7 +35,7 @@ const Account = () => {
 		const data = new FormData(form);
 
 		setBusy(true);
-		setStatus({ text: "Вхожу…" });
+		setStatus({ text: t("options.signingIn") });
 
 		try {
 			await background.call("login", {
@@ -42,7 +43,7 @@ const Account = () => {
 				password: String(data.get("password")),
 			});
 			form.reset();
-			setStatus({ text: "Готово. Теперь слова можно добавлять прямо со страницы.", kind: "done" });
+			setStatus({ text: t("options.signedIn"), kind: "done" });
 			await refresh();
 		} catch (error) {
 			setStatus({ text: messageOf(error), kind: "error" });
@@ -53,31 +54,30 @@ const Account = () => {
 
 	const handleLogout = async () => {
 		await background.call("logout", {});
-		setStatus({ text: "Вы вышли." });
+		setStatus({ text: t("options.signedOut") });
 		await refresh();
 	};
 
 	return (
 		<section aria-labelledby="account-title">
-			<h2 id="account-title">Аккаунт</h2>
+			<h2 id="account-title">{t("options.account")}</h2>
 			<p>
-				Если сайт Vocabulary открыт во вкладке и вы на нём вошли, расширение работает с этой сессией.
-				Отдельный вход ниже нужен, только когда сайт закрыт.
+				{t("options.accountHint")}
 			</p>
 
 			{session?.viaSite && (
 				<p id="site-session">
-					<b>Сейчас используется вход с сайта.</b>
+					<b>{t("options.viaSite")}</b>
 				</p>
 			)}
 
 			{session?.ownSignedIn ? (
 				<div id="signed-in">
 					<p>
-						Вы вошли как <b>{session.email}</b>.
+						{t("options.signedInAs")} <b>{session.email}</b>.
 					</p>
 					<button type="button" onClick={handleLogout}>
-						Выйти
+						{t("options.signOut")}
 					</button>
 				</div>
 			) : (
@@ -86,10 +86,10 @@ const Account = () => {
 						Email <input name="email" type="email" autoComplete="username" required />
 					</label>
 					<label>
-						Пароль <input name="password" type="password" autoComplete="current-password" required />
+						{t("options.password")} <input name="password" type="password" autoComplete="current-password" required />
 					</label>
 					<button className="primary" type="submit" disabled={busy}>
-						Войти
+						{t("options.signIn")}
 					</button>
 				</form>
 			)}
@@ -120,7 +120,7 @@ const SettingsForm = () => {
 		const granted = origins.length === 0 || (await chrome.permissions.request({ origins }));
 
 		if (!granted) {
-			setStatus({ text: "Без доступа к этим адресам расширение не сможет добавлять слова.", kind: "error" });
+			setStatus({ text: t("options.noAccess"), kind: "error" });
 			return;
 		}
 
@@ -128,7 +128,7 @@ const SettingsForm = () => {
 
 		await saveSettings(saved);
 		setSettings(saved);
-		setStatus({ text: "Сохранено.", kind: "done" });
+		setStatus({ text: t("options.saved"), kind: "done" });
 	};
 
 	const change = (field: keyof Settings) => (event: { target: { value: string } }) =>
@@ -136,19 +136,19 @@ const SettingsForm = () => {
 
 	return (
 		<section aria-labelledby="settings-title">
-			<h2 id="settings-title">Настройки</h2>
+			<h2 id="settings-title">{t("options.settings")}</h2>
 
 			<form onSubmit={handleSubmit}>
 				<label>
-					Адрес сайта Vocabulary
+					{t("options.siteUrl")}
 					<input name="siteUrl" type="url" required value={settings.siteUrl} onChange={change("siteUrl")} />
 				</label>
 				<label>
-					Адрес бэкенда (для входа в расширении)
+					{t("options.apiUrl")}
 					<input name="apiUrl" type="url" required value={settings.apiUrl} onChange={change("apiUrl")} />
 				</label>
 				<label>
-					Язык перевода по умолчанию
+					{t("options.language")}
 					<select name="language" value={settings.language} onChange={change("language")}>
 						{(Object.keys(LANGUAGES) as Language[]).map((code) => (
 							<option key={code} value={code}>
@@ -157,7 +157,8 @@ const SettingsForm = () => {
 						))}
 					</select>
 				</label>
-				<button type="submit">Сохранить</button>
+				<p>{t("options.languageNote")}</p>
+				<button type="submit">{t("options.save")}</button>
 			</form>
 
 			<StatusLine status={status} />
@@ -176,8 +177,8 @@ const NeuralNetwork = () => {
 		setModelStatus(current);
 		setStatus(
 			current === "available"
-				? { text: "Нейросеть готова к работе.", kind: "done" }
-				: { text: STATUS_TEXT[current] },
+				? { text: t("options.modelReady"), kind: "done" }
+				: { text: statusText(current) },
 		);
 	};
 
@@ -187,13 +188,13 @@ const NeuralNetwork = () => {
 
 	const handleDownload = async () => {
 		setDownloading(true);
-		setStatus({ text: "Скачиваю нейросеть…" });
+		setStatus({ text: t("options.downloading") });
 
 		try {
-			await downloadModel((loaded) => setStatus({ text: `Скачиваю нейросеть: ${Math.round(loaded * 100)}%` }));
+			await downloadModel((loaded) => setStatus({ text: t("options.downloadingPercent", { percent: Math.round(loaded * 100) }) }));
 			await refresh();
 		} catch (error) {
-			setStatus({ text: `Не удалось скачать нейросеть: ${messageOf(error)}`, kind: "error" });
+			setStatus({ text: t("options.downloadFailed", { error: messageOf(error) }), kind: "error" });
 		} finally {
 			setDownloading(false);
 		}
@@ -201,18 +202,16 @@ const NeuralNetwork = () => {
 
 	return (
 		<section aria-labelledby="model-title">
-			<h2 id="model-title">Нейросеть Chrome</h2>
+			<h2 id="model-title">{t("options.chromeModel")}</h2>
 			<p>
-				Встроенная в Chrome нейросеть Gemini Nano пишет определение, уровень и три примера в стиле словаря
-				приложения. Она работает на этом компьютере, бесплатно. Перед первым использованием Chrome скачивает
-				её, это несколько гигабайт.
+				{t("options.chromeModelHint")}
 			</p>
 
 			<StatusLine status={status} />
 
 			{modelStatus === "downloadable" && (
 				<button type="button" onClick={handleDownload} disabled={downloading}>
-					Скачать нейросеть
+					{t("options.download")}
 				</button>
 			)}
 		</section>
@@ -228,17 +227,15 @@ const KeyedNetwork = () => {
 
 	return (
 		<section aria-labelledby="key-title">
-			<h2 id="key-title">Нейросеть по ключу</h2>
+			<h2 id="key-title">{t("options.keyedModel")}</h2>
 
 			{ai ? (
 				<p id="key-status">
-					Подключена <b>{AI_PROVIDER_NAMES[ai.provider]}</b>, модель <b>{ai.model}</b>. Она заполняет все поля
-					слова: перевод, определение, три примера.
+					{t("options.keyConnected", { name: AI_PROVIDER_NAMES[ai.provider], model: ai.model })}
 				</p>
 			) : (
 				<p id="key-status">
-					Ключ не подключён. Добавьте его на сайте Vocabulary: профиль → «Нейросеть». Расширение возьмёт ключ с
-					открытой вкладки сайта; без ключа работает нейросеть Chrome или бесплатные словари.
+					{t("options.keyMissing")}
 				</p>
 			)}
 		</section>
@@ -246,9 +243,7 @@ const KeyedNetwork = () => {
 };
 
 /** One hotkey: what was selected tells a word from a text. */
-const MODES = [
-	{ command: "select-area", name: "Перевод", hint: "клик по слову — карточка слова, выделенный текст — перевод текста" },
-];
+const modes = () => [{ command: "select-area", name: t("options.translate"), hint: t("options.translateHint") }];
 
 const Shortcut = () => {
 	const [shortcuts, setShortcuts] = useState<Record<string, string>>({});
@@ -263,20 +258,19 @@ const Shortcut = () => {
 
 	return (
 		<section aria-labelledby="shortcut-title">
-			<h2 id="shortcut-title">Горячая клавиша</h2>
+			<h2 id="shortcut-title">{t("options.shortcut")}</h2>
 			<ul className="shortcuts">
-				{MODES.map(({ command, name, hint }) => (
+				{modes().map(({ command, name, hint }) => (
 					<li key={command}>
-						<b data-command={command}>{shortcuts[command] || "не назначена"}</b> — {name}: {hint}
+						<b data-command={command}>{shortcuts[command] || t("options.notAssigned")}</b> — {name}: {hint}
 					</li>
 				))}
 			</ul>
 			<p>
-				Ещё можно нажать на значок расширения или выделить текст и выбрать «Vocabulary: перевести» в меню правой
-				кнопки мыши.
+				{t("options.otherWays")}
 			</p>
 			<button type="button" onClick={() => chrome.tabs.create({ url: "chrome://extensions/shortcuts" })}>
-				Изменить сочетания
+				{t("options.changeShortcuts")}
 			</button>
 		</section>
 	);
@@ -284,7 +278,7 @@ const Shortcut = () => {
 
 const OptionsPage = () => (
 	<main>
-		<h1>Vocabulary: перевод с экрана</h1>
+		<h1>{t("options.heading")}</h1>
 		<Account />
 		<SettingsForm />
 		<KeyedNetwork />

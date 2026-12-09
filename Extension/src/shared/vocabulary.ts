@@ -30,6 +30,11 @@ export const LANGUAGES = {
 	UK: "Українська",
 	RU: "Русский",
 	PL: "Polski",
+	DE: "Deutsch",
+	ES: "Español",
+	FR: "Français",
+	IT: "Italiano",
+	PT: "Português",
 } as const;
 
 export type Language = keyof typeof LANGUAGES;

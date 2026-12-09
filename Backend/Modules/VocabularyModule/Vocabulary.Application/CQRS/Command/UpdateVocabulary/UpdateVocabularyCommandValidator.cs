@@ -21,6 +21,7 @@ public sealed class UpdateVocabularyCommandValidator : AbstractValidator<UpdateV
                 word.RuleFor(x => x.WordType).EnumName<UpdateVocabularyRequest, WordType>();
                 word.RuleFor(x => x.EnglishLevel).EnumName<UpdateVocabularyRequest, Level>();
                 word.RuleFor(x => x.Definition).Definition();
+                word.RuleFor(x => x.DetailedDefinition).DetailedDefinition();
                 word.RuleFor(x => x.Transcription).Transcription();
                 word.RuleFor(x => x.ImageUrl).ImageUrl();
 

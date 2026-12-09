@@ -1,61 +1,41 @@
 // Runs on every page. Text selected with the mouse gets buttons next to it:
 // "Слово" and "Абзац" for a few words, "Перевести текст" for more. A button
 // asks the service worker to start the card (content.js) with that choice.
-// Plain DOM, and only type imports: a declared content script is a classic script.
+// Plain DOM. A declared content script is a classic script: it imports only
+// files no other entry uses (texts.json, styles.css, icons.ts), which the build
+// puts inside selection.js, and types.
 
 import type { Choice } from "../shared/choice";
+import { ICONS } from "./icons";
+import STYLES from "./styles.css?inline";
+import TEXTS from "./texts.json";
 
 /** Selecting this many words means a text; the card counts the same way. */
 const TEXT_FROM_WORDS = 5;
 
-const STYLES = `
-:host { all: initial; }
-.bubble {
-	position: fixed;
-	z-index: 2147483647;
-	display: flex;
-	gap: 2px;
-	padding: 3px;
-	font: 500 13px/1 "Segoe UI", system-ui, sans-serif;
-	background: rgba(27, 29, 32, 0.95);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	border-radius: 8px;
-	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-	animation: appear 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-button {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	height: 28px;
-	padding: 0 10px;
-	font: inherit;
-	color: #f2f3f5;
-	background: none;
-	border: 0;
-	border-radius: 5px;
-	cursor: pointer;
-}
-button:hover { background: rgba(255, 255, 255, 0.13); }
-button:active { transform: scale(0.96); }
-button:focus-visible { outline: 2px solid #9aa2ff; outline-offset: 1px; }
-svg { width: 15px; height: 15px; flex: none; }
-.note { margin: 0; padding: 7px 10px; color: #f2f3f5; }
-@keyframes appear {
-	from { opacity: 0; transform: translateY(4px); }
-}
-`;
+type Texts = Record<Choice, { label: string; title: string }> & { updated: string };
 
-const ICON_WORD =
-	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>';
-const ICON_TEXT =
-	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>';
+// The texts of the buttons in the languages of the interface (shared/i18n), by language.
+const BY_LANGUAGE: Record<string, Texts> = TEXTS;
 
-const BUTTONS: Record<Choice, { label: string; title: string; icon: string }> = {
-	word: { label: "Слово", title: "Перевести слово и добавить в словарь", icon: ICON_WORD },
-	paragraph: { label: "Абзац", title: "Перевести весь абзац", icon: ICON_TEXT },
-	text: { label: "Перевести текст", title: "Перевести выделенный текст", icon: ICON_TEXT },
+const browserTexts = () =>
+	BY_LANGUAGE[(navigator.languages ?? [navigator.language]).map((tag) => tag.toLowerCase().split("-")[0]).find((code) => code in BY_LANGUAGE) ?? "en"];
+
+// The language chosen on the site, kept by the service worker (shared/i18n).
+let texts = browserTexts();
+
+const takeLanguage = (code: unknown) => {
+	texts = typeof code === "string" && code in BY_LANGUAGE ? BY_LANGUAGE[code] : browserTexts();
 };
+
+try {
+	chrome.storage.local.get("uiLanguage").then((stored) => takeLanguage(stored.uiLanguage), () => {});
+	chrome.storage.onChanged.addListener((changes, area) => {
+		if (area === "local" && "uiLanguage" in changes) takeLanguage(changes.uiLanguage.newValue);
+	});
+} catch {
+	// The extension was reloaded: its storage is gone for this copy of the script.
+}
 
 let host: HTMLElement | null = null;
 
@@ -79,6 +59,12 @@ const show = (choices: Choice[], rect: DOMRect | null, note?: string) => {
 	host = document.createElement("vocabulary-selection");
 	host.style.all = "initial";
 	host.setAttribute(OWNER, id);
+	// Presses on the buttons are not the page's business. Other extensions
+	// take one for a press elsewhere and drop the selection the card needs
+	// (Gemini Nano AI Assistant does), which also takes these buttons away.
+	for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+		host.addEventListener(type, (event) => event.stopPropagation());
+	}
 
 	const shadow = host.attachShadow({ mode: "open" });
 	const bubble = document.createElement("div");
@@ -88,7 +74,8 @@ const show = (choices: Choice[], rect: DOMRect | null, note?: string) => {
 	bubble.setAttribute("aria-label", "Vocabulary");
 
 	for (const choice of choices) {
-		const { label, title, icon } = BUTTONS[choice];
+		const { label, title } = texts[choice];
+		const icon = ICONS[choice];
 		const button = document.createElement("button");
 
 		button.type = "button";
@@ -190,46 +177,110 @@ const cutOff = () => {
 
 	if (isReplaced()) return;
 
-	show([], null, "Vocabulary обновился: перезагрузите страницу.");
+	show([], null, texts.updated);
 	setTimeout(hide, 4000);
+};
+
+// Other extensions (AI assistants, translators) often stop mouseup or
+// mousedown before it reaches this script, to show their own button at a
+// selection. So the buttons follow selectionchange, which they leave alone;
+// the release of the mouse only shows them sooner.
+let pressed = false;
+let byKeyboard = false;
+let pending: ReturnType<typeof setTimeout> | undefined;
+
+/** Selection is still being made with a held mouse, or settles after `delay`. */
+const schedule = (delay: number) => {
+	clearTimeout(pending);
+	pending = setTimeout(() => {
+		if (isReplaced()) return stop();
+		if (isCutOff()) return cutOff();
+		if (!pressed && !byKeyboard) update();
+	}, delay);
+};
+
+const isOwn = (event: Event) => Boolean(host && event.composedPath().includes(host));
+
+const release = (event: MouseEvent) => {
+	if (event.button !== 0 || isOwn(event)) return;
+
+	pressed = false;
+	// After the click that ends the selection, the selection is final.
+	schedule(0);
 };
 
 const listeners: [EventTarget, string, (event: never) => void, AddEventListenerOptions?][] = [
 	[
-		document,
-		"mouseup",
-		(event: MouseEvent) => {
-			if (event.button !== 0 || (host && event.composedPath().includes(host))) return;
-			if (isReplaced()) return stop();
-			if (isCutOff()) return cutOff();
+		window,
+		"pointerdown",
+		(event: PointerEvent) => {
+			if (isOwn(event)) return;
 
-			// After the click that ends the selection, the selection is final.
-			setTimeout(update, 0);
+			hide();
+			byKeyboard = false;
+			pressed = event.button === 0;
 		},
+		{ capture: true },
 	],
+	[window, "pointerup", release, { capture: true }],
+	[window, "mouseup", release, { capture: true }],
 	[
-		document,
-		"mousedown",
-		(event: MouseEvent) => {
-			if (host && !event.composedPath().includes(host)) hide();
+		window,
+		"pointermove",
+		(event: PointerEvent) => {
+			// A release that never reached this script.
+			if (pressed && event.buttons === 0) {
+				pressed = false;
+				schedule(0);
+			}
 		},
+		{ capture: true, passive: true },
 	],
 	[
 		document,
 		"keydown",
 		(event: KeyboardEvent) => {
 			if (event.key === "Escape") hide();
+			// Selecting with the keyboard does not bring the buttons.
+			else if (event.shiftKey || event.ctrlKey || event.metaKey) byKeyboard = true;
 		},
 	],
 	[
 		document,
 		"selectionchange",
 		() => {
-			if (host && window.getSelection()?.isCollapsed) hide();
+			if (window.getSelection()?.isCollapsed) {
+				clearTimeout(pending);
+				hide();
+				return;
+			}
+
+			// While the mouse is held, its release shows the buttons.
+			if (!pressed) schedule(250);
 		},
 	],
 	[window, "scroll", hide, { capture: true, passive: true }],
 	[window, "resize", hide],
+	// The site of Vocabulary asks for the shortcuts of the extension
+	// (background/siteBridge.ts); other sites get no answer from there.
+	[
+		window,
+		"vocabulary:extension-info-request",
+		() => {
+			if (isReplaced() || isCutOff()) return;
+
+			chrome.runtime.sendMessage({ target: "vocabulary-extension-info" }).then(
+				(info: unknown) => {
+					if (!info) return;
+
+					// Attributes are seen by the page; data of events between worlds is not.
+					document.documentElement.setAttribute("data-vocabulary-extension", JSON.stringify(info));
+					window.dispatchEvent(new Event("vocabulary:extension-info"));
+				},
+				() => {},
+			);
+		},
+	],
 ];
 
 // Copies of the first versions know nothing of the mark: they keep showing

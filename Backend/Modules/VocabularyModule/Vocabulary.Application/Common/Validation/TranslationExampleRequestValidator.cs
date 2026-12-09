@@ -7,6 +7,6 @@ public sealed class TranslationExampleRequestValidator : AbstractValidator<Trans
 {
     public TranslationExampleRequestValidator()
     {
-        RuleFor(x => x.TranslatedSentence).NotEmpty().MaximumLength(1000);
+        RuleFor(x => x.TranslatedSentence).Sentence();
     }
 }

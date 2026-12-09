@@ -19,6 +19,7 @@ public static partial class VocabularyRelationsMapper
             VocabularyId = vocabularyId,
             TranslatedWord = request.TranslatedWord,
             TranslatedDefinition = request.TranslatedDefinition,
+            TranslatedDetailedDefinition = request.TranslatedDetailedDefinition,
             LanguageCode = GenericEnumMapper.DefineType<LanguagesType>(request.LanguageCode)
         };
         MapUpdateTranslationExamples(translation, request.TranslationExamples);
@@ -49,6 +50,7 @@ public static partial class VocabularyRelationsMapper
 
             translation.TranslatedWord = request.TranslatedWord;
             translation.TranslatedDefinition = request.TranslatedDefinition;
+            translation.TranslatedDetailedDefinition = request.TranslatedDetailedDefinition;
             translation.LanguageCode = GenericEnumMapper.DefineType<LanguagesType>(request.LanguageCode);
 
             MapUpdateTranslationExamples(

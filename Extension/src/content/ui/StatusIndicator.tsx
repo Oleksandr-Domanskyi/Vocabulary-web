@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { LoaderCircle, PlugZap, TriangleAlert } from "lucide-react";
 
 import type { Source } from "../word/entry";
+import { t } from "../../shared/i18n";
 
 interface StatusIndicatorProps {
 	loading: boolean;
@@ -39,7 +40,7 @@ const StatusIndicator = ({ loading, source, problems, notes = [], texts, open, o
 
 	if (loading) {
 		return (
-			<span className="status-icon loading" role="status" aria-label="Готовлю слово">
+			<span className="status-icon loading" role="status" aria-label={t("status.preparing")}>
 				<LoaderCircle size={18} aria-hidden="true" />
 			</span>
 		);
@@ -47,7 +48,7 @@ const StatusIndicator = ({ loading, source, problems, notes = [], texts, open, o
 
 	// Only a problem warns: a free dictionary that gave the whole word is fine.
 	const healthy = problems.length === 0;
-	const label = healthy ? "Всё в порядке: подробности" : "Есть замечания: подробности";
+	const label = healthy ? t("status.fine") : t("status.problems");
 
 	return (
 		<div ref={rootRef} className="status-root">
@@ -61,7 +62,7 @@ const StatusIndicator = ({ loading, source, problems, notes = [], texts, open, o
 			</button>
 
 			{open && (
-				<div className="status-panel" role="dialog" aria-label="Состояние слова">
+				<div className="status-panel" role="dialog" aria-label={t("status.panel")}>
 					{source && (
 						<p className="status-source">
 							<span>{texts.source}</span> {source.label}

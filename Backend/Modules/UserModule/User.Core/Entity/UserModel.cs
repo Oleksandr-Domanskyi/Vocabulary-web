@@ -15,4 +15,6 @@ public class UserModel : IdentityUser<Guid>
     public List<UserActivity> Activities { get; set; } = [];
 
     public List<RefreshToken> RefreshTokens { get; set; } = [];
+
+    public List<SupportTicket> SupportTickets { get; set; } = [];
 }

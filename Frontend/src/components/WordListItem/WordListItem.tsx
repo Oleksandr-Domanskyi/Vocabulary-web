@@ -1,10 +1,12 @@
 import { Heart } from "lucide-react";
 
+import LanguageTag from "../LanguageTag/LanguageTag";
 import StatusLabel from "../StatusLabel/StatusLabel";
 import type { Word, WordStatus } from "../WordCard/WordCard";
 import WordImage from "../WordImage/WordImage";
 
 import styles from "./WordListItem.module.css";
+import { t } from "../../i18n";
 
 interface WordListItemProps {
 	word: Word;
@@ -39,9 +41,14 @@ const WordListItem = ({
 				<span>{word.transcription}</span> {word.partOfSpeech}
 			</p>
 
-			<p className={styles.translation}>{word.translation}</p>
+			<p className={styles.translation}>
+				{word.missingLanguage && word.translationLanguage && (
+					<LanguageTag language={word.translationLanguage} />
+				)}
+				{word.translation || "—"}
+			</p>
 
-			<span className={styles.level} title={`Уровень ${word.level}`}>
+			<span className={styles.level} title={t("word.level", { level: word.level })}>
 				{word.level}
 			</span>
 
@@ -54,7 +61,7 @@ const WordListItem = ({
 				}`}
 				onClick={() => onToggleFavorite(word.id)}
 				aria-label={
-					isFavorite ? "Удалить из избранного" : "Добавить в избранное"
+					isFavorite ? t("word.favoriteRemove") : t("word.favoriteAdd")
 				}>
 				<Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
 			</button>

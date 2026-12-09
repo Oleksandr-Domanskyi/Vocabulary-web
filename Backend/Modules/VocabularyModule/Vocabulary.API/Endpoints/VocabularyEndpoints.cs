@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Vocabulary.Infrastructure.Pictures;
 using Vocabulary.API.Routes;
 using Vocabulary.Application.CQRS.Command.CreateVocabulary;
 using Vocabulary.Application.CQRS.Command.DeleteVocabulary;
@@ -15,8 +17,11 @@ public static class VocabularyEndpoints
 {
     public static void MapVocabularyEndpoints(this WebApplication app)
     {
+        // Every request needs a signed-in user: the words are personal, and
+        // only an administrator changes the common catalog.
         var group = app.MapGroup(VocabularyRoutes.BaseRoute)
-            .WithTags(RouteNames.Base);
+            .WithTags(RouteNames.Base)
+            .RequireAuthorization();
 
         group.MapGet(VocabularyRoutes.GetAllRoute, GetAllVocabulary)
             .WithName(RouteNames.GetAllVocabulary)
@@ -67,24 +72,63 @@ public static class VocabularyEndpoints
             .Produces(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> GetAllVocabulary(IMediator mediator)
+    // The caller, from the access token: "sub" is the user ID, "role" the roles
+    // (the modules do not reference each other, so the claims are read here).
+
+    private const string AdminRole = "Admin";
+
+    private static Guid? CallerId(ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirstValue("sub"), out var id) ? id : null;
+
+    private static bool IsAdmin(ClaimsPrincipal user) => user.IsInRole(AdminRole);
+
+    // A picture is in the folder of the user who drew it: the owner of the
+    // word, or the administrator for a word of the common catalog.
+    private static Guid PictureOwner(ClaimsPrincipal user, Guid? ownerId) =>
+        ownerId ?? CallerId(user) ?? Guid.Empty;
+
+    // A word of the common catalog, or the caller's own.
+    private static bool CanRead(ClaimsPrincipal user, Guid? ownerId) =>
+        ownerId is null || ownerId == CallerId(user) || IsAdmin(user);
+
+    // The caller's own word; the common catalog and other users' words only for an administrator.
+    private static bool CanChange(ClaimsPrincipal user, Guid? ownerId) =>
+        IsAdmin(user) || (ownerId is not null && ownerId == CallerId(user));
+
+    private static IResult Forbidden(string detail) =>
+        Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: detail);
+
+    private static async Task<IResult> GetAllVocabulary(ClaimsPrincipal user, IMediator mediator)
     {
         var result = await mediator.Send(new GetAllVocabularyQuery());
-        return Results.Ok(result);
+
+        // The common catalog and the caller's words: other users' words are private.
+        return Results.Ok(result.Where(word => CanRead(user, word.UserId)));
     }
 
     private static async Task<IResult> GetVocabularyById(
         Guid id,
+        ClaimsPrincipal user,
         IMediator mediator)
     {
         var result = await mediator.Send(new GetVocabularyByIdQuery(id));
-        return result != null ? Results.Ok(result) : Results.NotFound();
+
+        // A word of another user is answered as missing, so that its existence is not told.
+        return result != null && CanRead(user, result.UserId) ? Results.Ok(result) : Results.NotFound();
     }
 
     private static async Task<IResult> CreateVocabulary(
         CreateVocabularyRequest request,
+        ClaimsPrincipal user,
         IMediator mediator)
     {
+        if (!CanChange(user, request.UserId))
+        {
+            return Forbidden(request.UserId is null
+                ? "Only an administrator can add words to the common catalog."
+                : "Words can be added only to your own dictionary.");
+        }
+
         var result = await mediator.Send(
             new CreateVocabularyCommand(request));
 
@@ -94,19 +138,45 @@ public static class VocabularyEndpoints
     private static async Task<IResult> UpdateVocabulary(
         Guid id,
         UpdateVocabularyRequest request,
-        IMediator mediator)
+        ClaimsPrincipal user,
+        IMediator mediator,
+        PictureStorage pictures)
     {
+        var existing = await mediator.Send(new GetVocabularyByIdQuery(id));
+
+        if (existing is null || !CanRead(user, existing.UserId))
+            return Results.NotFound();
+
+        if (!CanChange(user, existing.UserId))
+            return Forbidden("Only an administrator can change the words of the common catalog.");
+
         var command = new UpdateVocabularyCommand(id, request);
         var result = await mediator.Send(command);
+
+        // A replaced picture is not needed any more.
+        if (existing.ImageUrl != request.ImageUrl) pictures.Delete(existing.ImageUrl, PictureOwner(user, existing.UserId));
 
         return Results.Ok(result);
     }
 
     private static async Task<IResult> DeleteVocabulary(
         Guid id,
-        IMediator mediator)
+        ClaimsPrincipal user,
+        IMediator mediator,
+        PictureStorage pictures)
     {
+        var existing = await mediator.Send(new GetVocabularyByIdQuery(id));
+
+        if (existing is null || !CanRead(user, existing.UserId))
+            return Results.NotFound();
+
+        if (!CanChange(user, existing.UserId))
+            return Forbidden("Only an administrator can delete the words of the common catalog.");
+
         var result = await mediator.Send(new DeleteVocabularyCommand(id));
+
+        if (result) pictures.Delete(existing.ImageUrl, PictureOwner(user, existing.UserId));
+
         return result ? Results.NoContent() : Results.NotFound();
     }
 }

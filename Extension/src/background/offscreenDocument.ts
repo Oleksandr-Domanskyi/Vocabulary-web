@@ -19,7 +19,8 @@ export const ensureOffscreenDocument = async () => {
 		.createDocument({
 			url,
 			reasons: [chrome.offscreen.Reason.WORKERS],
-			justification: "Распознавание текста на экране и подготовка слова встроенной нейросетью",
+			// For Chrome, not shown to the user.
+			justification: "Text recognition on the screen and preparing a word with the built-in model",
 		})
 		.finally(() => {
 			creating = null;

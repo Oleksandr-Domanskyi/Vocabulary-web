@@ -148,3 +148,34 @@
 		transform: translateY(6px);
 	}
 }
+
+@media (max-width: 600px) {
+	.item {
+		grid-template-columns: 48px 1fr auto 36px;
+		gap: 0 12px;
+
+		padding-block: 8px;
+	}
+
+	.image {
+		height: 48px;
+
+		--letter: 20px;
+	}
+
+	.word {
+		font-size: 17px;
+	}
+
+	.entry {
+		font-size: 14px;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		overflow: hidden;
+	}
+
+	/* "Новое", "Изучено": the level is enough on a phone. */
+	.item > :nth-child(6) {
+		display: none;
+	}
+}

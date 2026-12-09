@@ -18,6 +18,7 @@ import {
 	type WordType,
 } from "../../shared/vocabulary";
 import { translate, type Translation } from "../translator";
+import { t } from "../../shared/i18n";
 
 interface EnglishPart {
 	word: string;
@@ -86,7 +87,7 @@ const fromDictionaries = async (
 	};
 };
 
-export const ONLINE_NOTE = "Перевод сделан онлайн-сервисом MyMemory, он может быть неточным.";
+export const onlineNote = () => t("entry.online");
 
 /**
  * Translates the word, the definition and the examples. With onlyMissing,
@@ -165,14 +166,14 @@ export const loadEntry = async (
 		try {
 			return {
 				draft: await fromKey(word, context, language),
-				source: { connected: true, label: `Нейросеть ${name}, модель ${ai.model}` },
+				source: { connected: true, label: t("entry.byAi", { name, model: ai.model }) },
 				warnings,
 				notes,
 				properName: false,
 				inflection,
 			};
 		} catch (error) {
-			warnings.push(`${name} не помог: ${messageOf(error)}`);
+			warnings.push(t("entry.aiFailed", { name, error: messageOf(error) }));
 		}
 	}
 
@@ -182,15 +183,15 @@ export const loadEntry = async (
 
 	try {
 		english = await fromGeminiNano(word, context);
-		source = { connected: true, label: "Нейросеть Chrome (Gemini Nano)" };
+		source = { connected: true, label: t("entry.byChrome") };
 	} catch (error) {
 		// Not a problem by itself: the dictionaries may give the whole word.
-		notes.push(`Нейросеть Chrome не использована: ${messageOf(error)}`);
+		notes.push(t("entry.chromeFailed", { error: messageOf(error) }));
 
 		const fromDictionary = await fromDictionaries(word, language, inflection ? "Verbs" : undefined);
 
 		english = fromDictionary;
-		source = { connected: false, label: "Бесплатные словари" };
+		source = { connected: false, label: t("entry.dictionaries") };
 		properName = !fromDictionary.known && /^\p{Lu}/u.test(phrase);
 	}
 
@@ -215,7 +216,7 @@ export const loadEntry = async (
 		const { draft, by } = await translateDraft(untranslated, language, false, true);
 
 		// What is missing is told by the card, which does not let such a word in.
-		if (by === "online") notes.push(ONLINE_NOTE);
+		if (by === "online") notes.push(onlineNote());
 
 		return { draft, source, warnings, notes, properName, inflection };
 	} catch (error) {

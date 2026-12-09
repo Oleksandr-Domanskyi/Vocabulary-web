@@ -1,0 +1,126 @@
+/*
+ * Themes of the site: each one replaces the palette of :root in index.css.
+ * "Графит" is :root itself. The theme is set on <html data-theme="...">
+ * by src/utils/theme.ts, and before the first paint by index.html.
+ */
+
+:root[data-theme="light"] {
+	color-scheme: light;
+
+	--bg: #f3f4f6;
+	--surface: #ffffff;
+	--glass: rgba(255, 255, 255, 0.84);
+	--fill: rgba(22, 26, 33, 0.05);
+	--fill-hover: rgba(22, 26, 33, 0.09);
+	--line: rgba(22, 26, 33, 0.12);
+
+	--ink: #1b1e23;
+	--muted: #5b616b;
+
+	--accent: #5660e0;
+	--action: #1b1e23;
+	--action-hover: #000000;
+	--on-action: #ffffff;
+
+	--known: #23885a;
+	--learning: #a86f1c;
+	--danger: #c93c3c;
+
+	--backdrop: rgba(22, 26, 33, 0.42);
+
+	--popover: #ffffff;
+	--popover-glass: rgba(255, 255, 255, 0.96);
+	--shadow: rgba(22, 26, 33, 0.16);
+	--line-strong: rgba(22, 26, 33, 0.24);
+	--line-hover: rgba(22, 26, 33, 0.38);
+
+	--placeholder: rgba(226, 229, 235, 0.9);
+	--placeholder-ink: rgba(22, 26, 33, 0.12);
+
+	--picture-opacity: 0.07;
+	--picture-filter: grayscale(1);
+}
+
+:root[data-theme="midnight"] {
+	--bg: #0e1524;
+	--surface: #18223a;
+	--glass: rgba(14, 21, 36, 0.84);
+	--fill: rgba(170, 196, 255, 0.07);
+	--fill-hover: rgba(170, 196, 255, 0.13);
+	--line: rgba(170, 196, 255, 0.14);
+
+	--ink: #edf2fc;
+	--muted: #a0b0cb;
+
+	--accent: #6ec8ff;
+	--action: #e4eeff;
+	--action-hover: #ffffff;
+	--on-action: #0e1524;
+
+	--known: #7fd9b0;
+	--learning: #f0c97c;
+	--danger: #ff9b9b;
+
+	--backdrop: rgba(6, 10, 20, 0.78);
+
+	--popover: #152036;
+	--popover-glass: rgba(21, 32, 54, 0.95);
+	--shadow: rgba(0, 0, 0, 0.5);
+	--line-strong: rgba(170, 196, 255, 0.26);
+	--line-hover: rgba(170, 196, 255, 0.42);
+
+	--placeholder: rgba(28, 40, 66, 0.85);
+	--placeholder-ink: rgba(170, 196, 255, 0.16);
+
+	--picture-opacity: 0.18;
+	--picture-filter: grayscale(1) sepia(0.4) hue-rotate(185deg) saturate(1.6);
+}
+
+:root[data-theme="coffee"] {
+	--bg: #1b1714;
+	--surface: #29231e;
+	--glass: rgba(27, 23, 20, 0.86);
+	--fill: rgba(255, 236, 214, 0.07);
+	--fill-hover: rgba(255, 236, 214, 0.13);
+	--line: rgba(255, 236, 214, 0.12);
+
+	--ink: #f5eee5;
+	--muted: #c4b8a8;
+
+	--accent: #e8a86a;
+	--action: #f2e8db;
+	--action-hover: #fffaf3;
+	--on-action: #1b1714;
+
+	--known: #9cd3a0;
+	--learning: #e9c36f;
+	--danger: #f2a08f;
+
+	--backdrop: rgba(14, 11, 9, 0.78);
+
+	--popover: #241e19;
+	--popover-glass: rgba(36, 30, 25, 0.95);
+	--shadow: rgba(0, 0, 0, 0.48);
+	--line-strong: rgba(255, 236, 214, 0.24);
+	--line-hover: rgba(255, 236, 214, 0.4);
+
+	--placeholder: rgba(52, 44, 37, 0.85);
+	--placeholder-ink: rgba(255, 236, 214, 0.14);
+
+	--picture-opacity: 0.16;
+	--picture-filter: grayscale(1) sepia(0.7);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	:root[data-theme="light"] {
+		--glass: #ffffff;
+	}
+
+	:root[data-theme="midnight"] {
+		--glass: #121b2e;
+	}
+
+	:root[data-theme="coffee"] {
+		--glass: #211c18;
+	}
+}

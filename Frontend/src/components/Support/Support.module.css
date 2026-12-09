@@ -1,0 +1,559 @@
+/* The reports: a list of tickets and the chat of one, in the style of the site's cards. */
+
+.view {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.back {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	padding: 6px 8px;
+	margin-left: -8px;
+
+	font-weight: 600;
+
+	color: var(--muted);
+	background: transparent;
+
+	border: none;
+	border-radius: var(--radius);
+}
+
+.back:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+/* The list */
+.tickets {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+
+	max-height: min(460px, 60dvh);
+	margin: 0;
+	padding: 0;
+
+	overflow-y: auto;
+
+	list-style: none;
+}
+
+.ticket {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 6px 12px;
+
+	width: 100%;
+	padding: 12px 14px;
+
+	text-align: left;
+
+	color: var(--ink);
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease;
+}
+
+.ticket:hover {
+	background: var(--fill-hover);
+	border-color: var(--line-strong);
+}
+
+.ticket:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.subject {
+	font-weight: 600;
+
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	grid-column: 1 / -1;
+
+	font-size: 13px;
+
+	color: var(--muted);
+}
+
+/* The last word was the other side's: a reply waits. */
+.reply {
+	color: var(--accent);
+	font-weight: 600;
+}
+
+.empty {
+	margin: 4px 0;
+
+	color: var(--muted);
+}
+
+/* The type and the status */
+.type,
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	padding: 1px 9px;
+
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+
+	color: var(--tone);
+	background: color-mix(in srgb, var(--tone) 12%, transparent);
+
+	border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+	border-radius: 999px;
+
+	--tone: var(--muted);
+}
+
+.type[data-type="Bug"] {
+	--tone: var(--danger);
+}
+
+.type[data-type="Idea"] {
+	--tone: var(--accent);
+}
+
+.status::before {
+	content: "";
+
+	width: 6px;
+	height: 6px;
+
+	background: currentColor;
+	border-radius: 50%;
+}
+
+.status[data-status="Open"] {
+	--tone: var(--accent);
+}
+
+.status[data-status="InReview"] {
+	--tone: var(--learning);
+}
+
+.status[data-status="Approved"] {
+	--tone: var(--known);
+}
+
+.status[data-status="Rejected"] {
+	--tone: var(--danger);
+}
+
+/* The chat */
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
+.where {
+	font-size: 13px;
+
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.messages {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+
+	height: min(420px, 52dvh);
+	padding: 14px;
+
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.message {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+
+	max-width: min(78%, 460px);
+}
+
+.message[data-mine] {
+	align-self: flex-end;
+	align-items: flex-end;
+}
+
+.author {
+	font-size: 12.5px;
+
+	color: var(--muted);
+}
+
+.bubble {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+
+	padding: 9px 12px;
+
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+
+	background: var(--popover);
+
+	border: 1px solid var(--line);
+	border-radius: 12px 12px 12px 4px;
+}
+
+.message[data-mine] .bubble {
+	background: color-mix(in srgb, var(--accent) 16%, var(--popover));
+	border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+	border-radius: 12px 12px 4px 12px;
+}
+
+.notice {
+	align-self: center;
+
+	font-size: 13px;
+
+	color: var(--known);
+}
+
+/* A card in a message or in the composer */
+.card {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+
+	padding: 4px 10px;
+
+	font-weight: 600;
+	white-space: nowrap;
+
+	color: var(--ink);
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+
+.card svg {
+	color: var(--accent);
+}
+
+.picture {
+	display: block;
+
+	max-width: 100%;
+	max-height: 240px;
+
+	border-radius: 8px;
+
+	cursor: zoom-in;
+}
+
+.picturePending {
+	width: 160px;
+	height: 100px;
+
+	background: var(--fill-hover);
+	border-radius: 8px;
+}
+
+/* The composer */
+.composer {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.attached {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.attachedItem {
+	position: relative;
+
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.thumb {
+	width: 56px;
+	height: 42px;
+
+	object-fit: cover;
+
+	border: 1px solid var(--line);
+	border-radius: 6px;
+}
+
+.removeAttached {
+	display: flex;
+	padding: 4px;
+
+	color: var(--muted);
+	background: transparent;
+
+	border: none;
+	border-radius: 6px;
+}
+
+.removeAttached:hover {
+	color: var(--danger);
+	background: var(--fill-hover);
+}
+
+.row {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.text {
+	flex: 1;
+
+	min-height: 44px;
+	max-height: 160px;
+
+	resize: none;
+}
+
+.tool {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+
+	width: 44px;
+	height: 44px;
+
+	color: var(--muted);
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.tool:hover,
+.tool[aria-expanded="true"] {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.tool:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.fileInput {
+	position: absolute;
+
+	width: 1px;
+	height: 1px;
+
+	opacity: 0;
+	pointer-events: none;
+}
+
+.send {
+	flex: none;
+
+	height: 44px;
+}
+
+/* A new report: the text on its own line, the tools and the button under it. */
+.composer[data-layout="form"] .row {
+	flex-wrap: wrap;
+}
+
+.composer[data-layout="form"] .text {
+	flex-basis: 100%;
+}
+
+.composer[data-layout="form"] .send {
+	margin-left: auto;
+}
+
+/* The words of the user, to attach one */
+.picker {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+
+	padding: 8px;
+
+	background: var(--popover);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.pickerList {
+	display: flex;
+	flex-direction: column;
+
+	max-height: 180px;
+	margin: 0;
+	padding: 0;
+
+	overflow-y: auto;
+
+	list-style: none;
+}
+
+.pickerItem {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+
+	width: 100%;
+	padding: 7px 8px;
+
+	text-align: left;
+
+	color: var(--ink);
+	background: transparent;
+
+	border: none;
+	border-radius: 6px;
+}
+
+.pickerItem:hover,
+.pickerItem:focus-visible {
+	background: var(--fill-hover);
+	outline: none;
+}
+
+.pickerItem span {
+	font-size: 13px;
+
+	color: var(--muted);
+}
+
+/* A bug or an idea: two halves of one control */
+.group {
+	margin: 0;
+	padding: 0;
+
+	border: none;
+}
+
+.legend {
+	margin-bottom: 6px;
+	padding: 0;
+
+	font-size: 14px;
+
+	color: var(--muted);
+}
+
+.types {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+
+	padding: 4px;
+
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.typeOption {
+	position: relative;
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+
+	height: 40px;
+
+	font-weight: 600;
+
+	color: var(--muted);
+
+	border-radius: calc(var(--radius) - 3px);
+
+	cursor: pointer;
+}
+
+.typeOption:hover {
+	color: var(--ink);
+}
+
+.typeOption input {
+	position: absolute;
+
+	opacity: 0;
+	pointer-events: none;
+}
+
+.typeOption:has(input:checked) {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.typeOption:has(input:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.hint {
+	margin: 0;
+
+	font-size: 13px;
+
+	color: var(--muted);
+}
+
+@media (max-width: 600px) {
+	.message {
+		max-width: 88%;
+	}
+
+	.messages {
+		height: 48dvh;
+		padding: 10px;
+	}
+}

@@ -7,6 +7,6 @@ public sealed class ExampleRequestValidator : AbstractValidator<ExampleRequest>
 {
     public ExampleRequestValidator()
     {
-        RuleFor(x => x.Sentence).NotEmpty().MaximumLength(1000);
+        RuleFor(x => x.Sentence).Sentence();
     }
 }

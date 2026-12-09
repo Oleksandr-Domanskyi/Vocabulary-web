@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { Example } from "../../shared/vocabulary";
+import { t } from "../../shared/i18n";
 
 interface ExamplePagerProps {
 	examples: Example[];
@@ -38,17 +39,17 @@ const ExamplePager = ({ examples, word }: ExamplePagerProps) => {
 	const example = examples[index];
 
 	return (
-		<section className="examples" aria-label="Примеры">
+		<section className="examples" aria-label={t("examples.label")}>
 			<div className="examples-head">
 				<span>
-					Пример {index + 1} из {examples.length}
+					{t("examples.position", { index: index + 1, total: examples.length })}
 				</span>
 
 				<div className="pager">
 					<button
 						className="icon-button small"
 						type="button"
-						aria-label="Предыдущий пример"
+						aria-label={t("examples.previous")}
 						disabled={index === 0}
 						onClick={() => go(index - 1)}>
 						<ChevronLeft size={16} aria-hidden="true" />
@@ -59,7 +60,7 @@ const ExamplePager = ({ examples, word }: ExamplePagerProps) => {
 							key={dot}
 							className={dot === index ? "dot current" : "dot"}
 							type="button"
-							aria-label={`Пример ${dot + 1}`}
+							aria-label={t("examples.dot", { number: dot + 1 })}
 							aria-current={dot === index}
 							onClick={() => go(dot)}
 						/>
@@ -68,7 +69,7 @@ const ExamplePager = ({ examples, word }: ExamplePagerProps) => {
 					<button
 						className="icon-button small"
 						type="button"
-						aria-label="Следующий пример"
+						aria-label={t("examples.next")}
 						disabled={index === examples.length - 1}
 						onClick={() => go(index + 1)}>
 						<ChevronRight size={16} aria-hidden="true" />

@@ -73,13 +73,20 @@ public class ExceptionHandlingMiddleware(RequestDelegate next,ILogger<ExceptionH
             ErrorType.Forbidden => StatusCodes.Status403Forbidden,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.TooLarge => StatusCodes.Status413PayloadTooLarge,
+            ErrorType.Unavailable => StatusCodes.Status503ServiceUnavailable,
+            ErrorType.BadGateway => StatusCodes.Status502BadGateway,
             _ => StatusCodes.Status500InternalServerError
         };
 
         if (statusCode == StatusCodes.Status500InternalServerError)
             logger.LogError(exception, "Application error {Code}.", error.Code);
 
-        return Results.Problem(detail: error.Message, statusCode: statusCode);
+        // The code lets a client tell errors of one status apart, as a busy painter from one done for the day.
+        return Results.Problem(
+            detail: error.Message,
+            statusCode: statusCode,
+            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
     }
 
     // "Translations[0].TranslatedWord" -> "translations[0].translatedWord"

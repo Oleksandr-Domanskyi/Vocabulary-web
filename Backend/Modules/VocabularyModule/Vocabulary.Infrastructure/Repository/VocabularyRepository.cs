@@ -1,6 +1,7 @@
 using Ardalis.Specification.EntityFrameworkCore;
 using Backend.Shared.Errors;
 using Microsoft.EntityFrameworkCore;
+using Vocabulary.Core.Entity.Translation;
 using Vocabulary.Core.Entity.Vocabulary;
 using Vocabulary.Core.Specifications;
 using Vocabulary.Infrastructure.Common.Errors;
@@ -71,9 +72,7 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
         var item = await _context.VocabularyModels.FindAsync(id) ??
              throw new InfrastructureException(CommonErrors.NotFound(nameof(VocabularyModel), id));
 
-        _context.VocabularyModels.Remove(item);
-
-        await _context.SaveChangesAsync();
+        await RemoveAsync(item);
         return true;
     }
 
@@ -83,9 +82,31 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
             .FirstOrDefaultAsync(x => x.Word == word) ??
                 throw new InfrastructureException(CommonErrors.NotFound(nameof(VocabularyModel), word));
 
-        _context.VocabularyModels.Remove(item);
-
-        await _context.SaveChangesAsync();
+        await RemoveAsync(item);
         return true;
+    }
+
+    /// <summary>
+    /// Deletes the word with all its children. The translations of its examples
+    /// go first: they point to the examples without a cascade
+    /// (TranslationExampleConfiguration), so the cascade from the word to its
+    /// examples alone is refused by the database.
+    /// </summary>
+    private async Task RemoveAsync(VocabularyModel item)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        var translationIds = _context.Set<TranslationModel>()
+            .Where(translation => translation.VocabularyId == item.Id)
+            .Select(translation => translation.Id);
+
+        await _context.Set<TranslationExample>()
+            .Where(example => translationIds.Contains(example.TranslationId))
+            .ExecuteDeleteAsync();
+
+        _context.VocabularyModels.Remove(item);
+        await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
     }
 }

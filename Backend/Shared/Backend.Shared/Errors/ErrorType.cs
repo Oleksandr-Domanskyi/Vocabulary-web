@@ -7,5 +7,8 @@ public enum ErrorType
     Conflict,
     Forbidden,
     Unauthorized,
+    TooLarge,
+    Unavailable,
+    BadGateway,
     Unexpected
 }

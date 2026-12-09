@@ -19,6 +19,8 @@ public class UpdateVocabularyRequest
     public string WordType { get; set; } = default!;
     public string EnglishLevel { get; set; } = default!;
     public string Definition { get; set; } = default!;
+    // A fuller explanation for the details of a card: the meaning, its shade, its use.
+    public string? DetailedDefinition { get; set; }
     public string Transcription { get; set; } = default!;
     public List<ExampleRequest> Examples { get; set; } = [];
     public List<DictionaryRequest> Dictionaries { get; set; } = [];

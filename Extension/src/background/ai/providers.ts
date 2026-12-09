@@ -5,6 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 import { AI_PROVIDER_NAMES, type AiSettings } from "../../shared/aiKey";
+import { t } from "../../shared/i18n";
 
 export interface StructuredRequest {
 	system: string;
@@ -14,22 +15,26 @@ export interface StructuredRequest {
 }
 
 const keyRejected = (settings: AiSettings) =>
-	new Error(`Ключ ${AI_PROVIDER_NAMES[settings.provider]} не подошёл. Проверьте его на сайте: профиль → «Нейросеть».`);
+	new Error(t("bg.keyRejected", { name: AI_PROVIDER_NAMES[settings.provider] }));
 
 const unreachable = (settings: AiSettings) =>
-	new Error(`${AI_PROVIDER_NAMES[settings.provider]} недоступен. Проверьте подключение к интернету.`);
+	new Error(t("bg.unreachable", { name: AI_PROVIDER_NAMES[settings.provider] }));
 
 const providerError = (settings: AiSettings, status: number, detail?: string) => {
 	if (status === 401 || status === 403) return keyRejected(settings);
 	if (status === 429) {
-		return new Error(`${AI_PROVIDER_NAMES[settings.provider]}: превышен лимит запросов или закончились средства на счёте.`);
+		return new Error(t("bg.limit", { name: AI_PROVIDER_NAMES[settings.provider] }));
 	}
 
-	return new Error(`${AI_PROVIDER_NAMES[settings.provider]} ответил ошибкой ${status}${detail ? `: ${detail}` : ""}.`);
+	return new Error(
+		detail
+			? t("bg.providerStatusDetail", { name: AI_PROVIDER_NAMES[settings.provider], status, detail })
+			: t("bg.providerStatus", { name: AI_PROVIDER_NAMES[settings.provider], status }),
+	);
 };
 
 const parseJson = (settings: AiSettings, text: string | undefined) => {
-	if (!text) throw new Error(`${AI_PROVIDER_NAMES[settings.provider]} вернул пустой ответ.`);
+	if (!text) throw new Error(t("bg.empty", { name: AI_PROVIDER_NAMES[settings.provider] }));
 
 	return JSON.parse(text) as unknown;
 };
@@ -60,10 +65,10 @@ const askClaude = async (settings: AiSettings, request: StructuredRequest) => {
 		});
 
 		if (response.stop_reason === "refusal") {
-			throw new Error("Claude отказался готовить это слово. Заполните его вручную.");
+			throw new Error(t("bg.claudeRefused"));
 		}
 
-		if (response.stop_reason === "max_tokens") throw new Error("Ответ Claude оборвался. Попробуйте ещё раз.");
+		if (response.stop_reason === "max_tokens") throw new Error(t("bg.claudeCut"));
 
 		const text = response.content.find((block) => block.type === "text");
 

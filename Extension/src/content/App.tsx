@@ -21,6 +21,7 @@ import PhrasePicker from "./word/PhrasePicker";
 import SelectionLayer from "./select/SelectionLayer";
 import TextCard from "./text/TextCard";
 import WordCard from "./word/WordCard";
+import { t } from "../shared/i18n";
 
 /** A word for the dictionary, or a text to translate whole. */
 export type Mode = "word" | "text";
@@ -47,7 +48,7 @@ interface AppProps {
 	onClose: () => void;
 }
 
-const NO_TEXT = "В выделенной области не найден текст. Выделите слово крупнее.";
+const NO_TEXT = () => t("card.noText");
 
 /** Selecting this many words means a text, fewer mean a word. */
 const TEXT_FROM_WORDS = 5;
@@ -159,12 +160,12 @@ const App = ({ host, choice, onClose }: AppProps) => {
 			return;
 		}
 
-		setState({ phase: "message", area, text: "Распознаю текст на изображении…", error: false });
+		setState({ phase: "message", area, text: t("card.recognizing"), error: false });
 
 		try {
 			const recognized = readPassageFromText(await recognizeArea(area, host));
 
-			setState(recognized ? toCard(area, recognized) : { phase: "message", area, text: NO_TEXT, error: true });
+			setState(recognized ? toCard(area, recognized) : { phase: "message", area, text: NO_TEXT(), error: true });
 		} catch (error) {
 			setState({ phase: "message", area, text: (error as Error).message, error: true });
 		}
@@ -175,14 +176,14 @@ const App = ({ host, choice, onClose }: AppProps) => {
 	}
 
 	if (state.phase === "message" || !session || !language) {
-		const message = state.phase === "message" ? state : { text: "Загрузка…", error: false };
+		const message = state.phase === "message" ? state : { text: t("card.loading"), error: false };
 
 		return (
 			<div className="layer passive">
 				<Floating area={state.area} label="Vocabulary">
 					<div className="message">
 						<p className={message.error ? "status error" : "status"}>{message.text}</p>
-						<button className="icon-button" type="button" aria-label="Закрыть" onClick={onClose}>
+						<button className="icon-button" type="button" aria-label={t("card.close")} onClick={onClose}>
 							×
 						</button>
 					</div>
@@ -211,7 +212,7 @@ const App = ({ host, choice, onClose }: AppProps) => {
 		<div className="layer passive">
 			<Floating
 				area={card.area}
-				label={card.mode === "word" ? "Перевод слова" : "Перевод текста"}
+				label={card.mode === "word" ? t("card.wordTranslation") : t("card.textTranslation")}
 				wide={card.mode === "text"}>
 				{/* The view this one came from stays, hidden, so that going back does
 				    not ask the neural network again. */}

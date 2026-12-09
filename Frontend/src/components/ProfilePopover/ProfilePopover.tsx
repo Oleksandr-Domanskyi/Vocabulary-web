@@ -3,11 +3,11 @@ import { useState, type FormEvent } from "react";
 import {
 	ChevronLeft,
 	ChevronRight,
-	KeyRound,
 	LogOut,
 	Pencil,
+	MessageSquareWarning,
+	Settings,
 	Shield,
-	Trash2,
 	X,
 } from "lucide-react";
 
@@ -15,11 +15,11 @@ import { ApiError } from "../../api/client";
 import {
 	getDayActivity,
 	type DayActivity,
-	type ProfileUpdate,
 	type UserProfile,
 } from "../../api/users";
 import { getDateKey } from "../../utils/date";
 import styles from "./ProfilePopover.module.css";
+import { locale, t } from "../../i18n";
 
 interface ProfilePopoverProps {
 	user: UserProfile;
@@ -35,11 +35,10 @@ interface ProfilePopoverProps {
 	streak: number;
 	totalExperience: number;
 	activity: Record<string, number>;
-	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
 	onConfirmEmail: (token: string) => Promise<void>;
 	onOpenAdmin: () => void;
-	onOpenAi: () => void;
-	onDeleteAccount: () => void;
+	onOpenSettings: () => void;
+	onReport: () => void;
 	onLogout: () => void;
 	onClose: () => void;
 }
@@ -50,25 +49,20 @@ interface SelectedDay {
 	error?: string;
 }
 
-const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+// The names of days and months come from the browser, in the language of the interface.
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
 
-const MONTHS = [
-	"Январь",
-	"Февраль",
-	"Март",
-	"Апрель",
-	"Май",
-	"Июнь",
-	"Июль",
-	"Август",
-	"Сентябрь",
-	"Октябрь",
-	"Ноябрь",
-	"Декабрь",
-];
+/** Monday to Sunday: 1 January 2024 was a Monday. */
+const weekdays = () =>
+	Array.from({ length: 7 }, (_, index) =>
+		capitalize(new Date(2024, 0, 1 + index).toLocaleDateString(locale(), { weekday: "short" })),
+	);
+
+const monthName = (month: number) =>
+	capitalize(new Date(2024, month, 1).toLocaleDateString(locale(), { month: "long" }));
 
 const formatDate = (date: string, year?: "numeric") =>
-	new Date(date).toLocaleDateString("ru-RU", {
+	new Date(date).toLocaleDateString(locale(), {
 		day: "numeric",
 		month: "long",
 		year,
@@ -97,21 +91,14 @@ const ProfilePopover = ({
 	streak,
 	totalExperience,
 	activity,
-	onUpdateProfile,
 	onConfirmEmail,
 	onOpenAdmin,
-	onOpenAi,
-	onDeleteAccount,
+	onOpenSettings,
+	onReport,
 	onLogout,
 	onClose,
 }: ProfilePopoverProps) => {
-	const { userName: nickname, email, avatarUrl } = user;
-
-	const [isEditing, setIsEditing] = useState(false);
-	const [newNickname, setNewNickname] = useState(nickname);
-	const [newAvatarUrl, setNewAvatarUrl] = useState(avatarUrl ?? "");
-	const [saving, setSaving] = useState(false);
-	const [saveError, setSaveError] = useState<string | null>(null);
+	const { userName: nickname, email } = user;
 
 	const [emailToken, setEmailToken] = useState("");
 	const [confirming, setConfirming] = useState(false);
@@ -157,15 +144,15 @@ const ProfilePopover = ({
 	const activeDays = monthActivity.filter((count) => count > 0).length;
 
 	const statistics = [
-		{ label: "Изучено", value: knownWords },
-		{ label: "В процессе", value: learningWords },
-		{ label: "Избранное", value: favoriteWords },
-		{ label: "Серия дней", value: streak },
+		{ label: t("profile.known"), value: knownWords },
+		{ label: t("profile.learning"), value: learningWords },
+		{ label: t("profile.favorites"), value: favoriteWords },
+		{ label: t("profile.streak"), value: streak },
 		{
-			label: "Всего действий",
+			label: t("profile.actions"),
 			value: Object.values(activity).reduce((sum, count) => sum + count, 0),
 		},
-		{ label: "Заработано XP", value: totalExperience },
+		{ label: t("profile.experience"), value: totalExperience },
 	];
 
 	const selectDay = async (date: string) => {
@@ -193,34 +180,6 @@ const ProfilePopover = ({
 		});
 	};
 
-	const startEditing = () => {
-		setNewNickname(nickname);
-		setNewAvatarUrl(avatarUrl ?? "");
-		setSaveError(null);
-		setIsEditing(true);
-	};
-
-	const handleSave = async (event: FormEvent) => {
-		event.preventDefault();
-		setSaveError(null);
-		setSaving(true);
-
-		try {
-			await onUpdateProfile({
-				userName: newNickname,
-				avatarUrl: newAvatarUrl || null,
-			});
-
-			setIsEditing(false);
-		} catch (error) {
-			if (!(error instanceof ApiError)) throw error;
-
-			setSaveError(error.message);
-		} finally {
-			setSaving(false);
-		}
-	};
-
 	const handleConfirmEmail = async (event: FormEvent) => {
 		event.preventDefault();
 		setConfirmError(null);
@@ -237,76 +196,28 @@ const ProfilePopover = ({
 		}
 	};
 
-	const handleClose = () => {
-		if (isEditing) {
-			setIsEditing(false);
-			return;
-		}
-
-		onClose();
-	};
-
 	return (
-		<section className={styles.popover} aria-label="Профиль пользователя">
+		<section className={styles.popover} aria-label={t("profile.label")}>
 			{/* PROFILE */}
 
 			<div className={styles.profile}>
-				<img className={styles.avatar} src={avatar} alt="Аватар пользователя" />
+				<img className={styles.avatar} src={avatar} alt={t("profile.avatar")} />
 
 				<div className={styles.profileInfo}>
-					{isEditing ?
-						<form className={styles.editForm} onSubmit={handleSave}>
-							<input
-								className={styles.editableField}
-								value={newNickname}
-								onChange={(event) => setNewNickname(event.target.value)}
-								placeholder="Никнейм"
-								aria-label="Никнейм"
-								maxLength={256}
-								required
-								autoFocus
-							/>
+					<div className={styles.nicknameRow}>
+						<h2 className={styles.nickname}>{nickname}</h2>
 
-							<input
-								className={styles.editableField}
-								type="url"
-								value={newAvatarUrl}
-								onChange={(event) => setNewAvatarUrl(event.target.value)}
-								placeholder="Ссылка на аватар"
-								aria-label="Ссылка на аватар"
-								maxLength={2048}
-							/>
+						<button
+							type="button"
+							className={styles.editButton}
+							title={t("profile.editInSettings")}
+							aria-label={t("profile.editInSettings")}
+							onClick={onOpenSettings}>
+							<Pencil size={15} strokeWidth={1.8} />
+						</button>
+					</div>
 
-							{saveError && (
-								<p className={styles.saveError} role="alert">
-									{saveError}
-								</p>
-							)}
-
-							<button
-								type="submit"
-								className={styles.saveButton}
-								disabled={saving}>
-								Сохранить
-							</button>
-						</form>
-					:	<>
-							<div className={styles.nicknameRow}>
-								<h2 className={styles.nickname}>{nickname}</h2>
-
-								<button
-									type="button"
-									className={styles.editButton}
-									title="Редактировать профиль"
-									aria-label="Редактировать профиль"
-									onClick={startEditing}>
-									<Pencil size={15} strokeWidth={1.8} />
-								</button>
-							</div>
-
-							<span className={styles.email}>{email}</span>
-						</>
-					}
+					<span className={styles.email}>{email}</span>
 
 					<div className={styles.badges}>
 						{subscription && (
@@ -324,27 +235,30 @@ const ProfilePopover = ({
 				<button
 					type="button"
 					className={styles.closeButton}
-					onClick={handleClose}
-					title={isEditing ? "Выйти из редактирования" : "Закрыть профиль"}
-					aria-label={
-						isEditing ? "Выйти из редактирования" : "Закрыть профиль"
-					}>
+					onClick={onClose}
+					title={t("profile.close")}
+					aria-label={t("profile.close")}>
 					<X size={17} />
 				</button>
 			</div>
 
 			<dl className={styles.details}>
-				<dt>ID</dt>
-				<dd>{user.userId}</dd>
+				{/* The ID is for administration, not for the user. */}
+				{roles.includes("Admin") && (
+					<>
+						<dt>ID</dt>
+						<dd>{user.userId}</dd>
+					</>
+				)}
 
-				<dt>С нами с</dt>
+				<dt>{t("profile.since")}</dt>
 				<dd>{formatDate(user.createdAt, "numeric")}</dd>
 			</dl>
 
 			{!user.emailConfirmed && (
 				<form className={styles.editForm} onSubmit={handleConfirmEmail}>
 					<label className={styles.email} htmlFor="email-token">
-						Email не подтверждён
+						{t("profile.emailNotConfirmed")}
 					</label>
 
 					<input
@@ -352,7 +266,7 @@ const ProfilePopover = ({
 						className={styles.editableField}
 						value={emailToken}
 						onChange={(event) => setEmailToken(event.target.value)}
-						placeholder="Код из письма"
+						placeholder={t("profile.code")}
 						autoComplete="one-time-code"
 						required
 					/>
@@ -367,7 +281,7 @@ const ProfilePopover = ({
 						type="submit"
 						className={styles.saveButton}
 						disabled={confirming}>
-						Подтвердить email
+						{t("profile.confirmEmail")}
 					</button>
 				</form>
 			)}
@@ -378,7 +292,7 @@ const ProfilePopover = ({
 
 			<div className={styles.experience}>
 				<div className={styles.sectionHeading}>
-					<h3>Уровень {level}</h3>
+					<h3>{t("profile.level", { level })}</h3>
 
 					<span className={styles.xpValue}>
 						{currentXp} / {requiredXp} XP
@@ -388,7 +302,7 @@ const ProfilePopover = ({
 				<div
 					className={styles.xpTrack}
 					role="progressbar"
-					aria-label="Прогресс уровня"
+					aria-label={t("profile.levelProgress")}
 					aria-valuenow={Math.min(requiredXp, Math.max(0, currentXp))}
 					aria-valuemin={0}
 					aria-valuemax={requiredXp}>
@@ -401,7 +315,7 @@ const ProfilePopover = ({
 				</div>
 
 				<div className={styles.xpFooter}>
-					До уровня {level + 1} осталось {Math.max(0, requiredXp - currentXp)} XP
+					{t("profile.toNextLevel", { level: level + 1, xp: Math.max(0, requiredXp - currentXp) })}
 				</div>
 			</div>
 
@@ -410,7 +324,7 @@ const ProfilePopover = ({
 			{/* STATISTICS */}
 
 			<div className={styles.statisticsSection}>
-				<h3>Статистика</h3>
+				<h3>{t("profile.statistics")}</h3>
 
 				<dl className={styles.statisticsGrid}>
 					{statistics.map(({ label, value }) => (
@@ -427,18 +341,18 @@ const ProfilePopover = ({
 			{/* CALENDAR */}
 
 			<div className={styles.calendarSection}>
-				<h3>Календарь активности</h3>
+				<h3>{t("profile.calendar")}</h3>
 
 				<div className={styles.calendarHeader}>
 					<span className={styles.monthLabel}>
-						{MONTHS[month]} {year}
+						{monthName(month)} {year}
 					</span>
 
 					<div className={styles.monthNavigation}>
 						<button
 							type="button"
 							onClick={() => changeMonth(-1)}
-							aria-label="Предыдущий месяц">
+							aria-label={t("profile.previousMonth")}>
 							<ChevronLeft size={17} />
 						</button>
 
@@ -446,14 +360,14 @@ const ProfilePopover = ({
 							type="button"
 							onClick={() => changeMonth(1)}
 							disabled={currentMonth}
-							aria-label="Следующий месяц">
+							aria-label={t("profile.nextMonth")}>
 							<ChevronRight size={17} />
 						</button>
 					</div>
 				</div>
 
 				<div className={styles.calendarGrid}>
-					{WEEKDAYS.map((day) => (
+					{weekdays().map((day) => (
 						<span key={day} className={styles.weekday}>
 							{day}
 						</span>
@@ -498,8 +412,8 @@ const ProfilePopover = ({
 								]
 									.filter(Boolean)
 									.join(" ")}
-								title={`${day} ${MONTHS[month].toLowerCase()}: ${count} действий`}
-								aria-label={`${day} ${MONTHS[month]}: ${count} действий`}>
+								title={t("profile.dayActions", { date: formatDate(getDateKey(new Date(year, month, day))), count })}
+								aria-label={t("profile.dayActions", { date: formatDate(getDateKey(new Date(year, month, day))), count })}>
 								{day}
 							</button>
 						);
@@ -511,16 +425,16 @@ const ProfilePopover = ({
 						{formatDate(selectedDay.date)}:{" "}
 						{selectedDay.error ??
 							(selectedDay.activity ?
-								`действий ${activity[selectedDay.date] ?? 0}, опыт ${selectedDay.activity.earnedExperience} XP`
-							:	"загрузка…")}
+								t("profile.dayDetails", { count: activity[selectedDay.date] ?? 0, xp: selectedDay.activity.earnedExperience })
+							:	t("profile.loadingLower"))}
 					</p>
 				)}
 
 				<div className={styles.calendarFooter}>
-					<span>Активных дней: {activeDays}</span>
+					<span>{t("profile.activeDays", { count: activeDays })}</span>
 
 					<div className={styles.legend}>
-						<span>Меньше</span>
+						<span>{t("profile.less")}</span>
 
 						{[0, 1, 2, 3, 4].map((value) => (
 							<span
@@ -531,7 +445,7 @@ const ProfilePopover = ({
 							/>
 						))}
 
-						<span>Больше</span>
+						<span>{t("profile.more")}</span>
 					</div>
 				</div>
 			</div>
@@ -545,16 +459,24 @@ const ProfilePopover = ({
 						className={styles.logoutButton}
 						onClick={onOpenAdmin}>
 						<Shield size={15} />
-						Администрирование
+						{t("profile.admin")}
 					</button>
 				)}
 
 				<button
 					type="button"
 					className={styles.logoutButton}
-					onClick={onOpenAi}>
-					<KeyRound size={15} />
-					Нейросеть
+					onClick={onReport}>
+					<MessageSquareWarning size={15} />
+					{t("support.report")}
+				</button>
+
+				<button
+					type="button"
+					className={styles.logoutButton}
+					onClick={onOpenSettings}>
+					<Settings size={15} />
+					{t("profile.settings")}
 				</button>
 
 				<button
@@ -562,15 +484,7 @@ const ProfilePopover = ({
 					className={styles.logoutButton}
 					onClick={onLogout}>
 					<LogOut size={15} />
-					Выйти
-				</button>
-
-				<button
-					type="button"
-					className={styles.logoutButton}
-					onClick={onDeleteAccount}>
-					<Trash2 size={15} />
-					Удалить аккаунт
+					{t("common.signOut")}
 				</button>
 			</div>
 		</section>

@@ -9,14 +9,15 @@
 	overscroll-behavior: contain;
 
 	color: var(--ink);
-	background: rgba(33, 36, 40, 0.94);
+	background: var(--popover-glass);
 	backdrop-filter: var(--blur);
 
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 }
 
-.dialog:has(form) {
+.dialog:has(form),
+.dialog[data-wide] {
 	width: 660px;
 }
 
@@ -98,5 +99,15 @@
 @keyframes backdropIn {
 	from {
 		opacity: 0;
+	}
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+	.closeButton {
+		align-items: center;
+		justify-content: center;
+
+		min-width: 44px;
+		min-height: 44px;
 	}
 }

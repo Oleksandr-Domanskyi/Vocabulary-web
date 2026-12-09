@@ -28,8 +28,7 @@
 .logo {
 	align-self: flex-start;
 
-	width: 168px;
-	margin-left: -12px;
+	margin-bottom: 6px;
 }
 
 .card p {

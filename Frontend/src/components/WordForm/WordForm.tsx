@@ -7,7 +7,6 @@ import {
 	getWordDraft,
 	LANGUAGES,
 	LEVELS,
-	PREFERRED_LANGUAGES,
 	updateWord,
 	WORD_TYPES,
 	type DictionaryDraft,
@@ -18,9 +17,11 @@ import {
 import Dialog from "../Dialog/Dialog";
 import dialogStyles from "../Dialog/Dialog.module.css";
 import type { Word } from "../WordCard/WordCard";
+import { preferredLanguages } from "../../utils/preferences";
 
 import formStyles from "../../../styles/Form.module.css";
 import styles from "./WordForm.module.css";
+import { t } from "../../i18n";
 
 interface WordFormProps {
 	/** ID of the word to edit. A new word is created without it. */
@@ -36,15 +37,17 @@ const NEW_WORD: WordDraft = {
 	wordType: "Nouns",
 	level: "A1",
 	definition: "",
+	detailedDefinition: "",
 	transcription: "",
 	imageUrl: "",
 	examples: [{ sentence: "" }],
 	dictionaries: [],
 	translations: [
 		{
-			language: PREFERRED_LANGUAGES[0],
+			language: preferredLanguages()[0],
 			word: "",
 			definition: "",
+			detailedDefinition: "",
 			examples: [{ sentence: "" }],
 		},
 	],
@@ -66,6 +69,8 @@ const WordForm = ({
 	const [draft, setDraft] = useState<WordDraft | null>(
 		wordId ? null : NEW_WORD,
 	);
+	// The word as loaded: its picture is drawn again when the word changes.
+	const [savedWord, setSavedWord] = useState<string | null>(null);
 	const [isCommon, setIsCommon] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -73,7 +78,10 @@ const WordForm = ({
 	useEffect(() => {
 		if (!wordId) return;
 
-		getWordDraft(wordId).then(setDraft, (reason) => {
+		getWordDraft(wordId).then((loaded) => {
+			setDraft(loaded);
+			setSavedWord(loaded.word);
+		}, (reason) => {
 			if (!(reason instanceof ApiError)) throw reason;
 
 			setError(reason.message);
@@ -89,10 +97,14 @@ const WordForm = ({
 		setSaving(true);
 
 		try {
+			// The picture is drawn by the app after saving, not chosen by the user.
+			const keepsPicture = draft.word.trim() === savedWord?.trim();
+			const toSave = { ...draft, imageUrl: keepsPicture ? draft.imageUrl : "" };
+
 			onSaved(
 				wordId ?
-					await updateWord(wordId, draft, setDraft)
-				:	await createWord(draft, isCommon ? null : userId),
+					await updateWord(wordId, toSave, setDraft)
+				:	await createWord(toSave, isCommon ? null : userId),
 			);
 
 			onClose();
@@ -106,7 +118,7 @@ const WordForm = ({
 	};
 
 	return (
-		<Dialog title={wordId ? "Изменить слово" : "Новое слово"} onClose={onClose}>
+		<Dialog title={wordId ? t("form.editTitle") : t("form.newTitle")} onClose={onClose}>
 			<form className={styles.form} onSubmit={handleSubmit}>
 				{draft && (
 					<DraftFields
@@ -118,7 +130,7 @@ const WordForm = ({
 
 				{!draft && !error && (
 					<p className={formStyles.hint} role="status">
-						Загрузка…
+						{t("common.loading")}
 					</p>
 				)}
 
@@ -129,7 +141,7 @@ const WordForm = ({
 							checked={isCommon}
 							onChange={(event) => setIsCommon(event.target.checked)}
 						/>
-						Общее слово, видно всем пользователям
+						{t("form.common")}
 					</label>
 				)}
 
@@ -144,14 +156,14 @@ const WordForm = ({
 						type="button"
 						className={formStyles.secondaryButton}
 						onClick={onClose}>
-						Отмена
+						{t("common.cancel")}
 					</button>
 
 					<button
 						type="submit"
 						className={formStyles.primaryButton}
 						disabled={!draft || saving}>
-						Сохранить
+						{t("common.save")}
 					</button>
 				</div>
 			</form>
@@ -168,7 +180,7 @@ interface DraftFieldsProps {
 const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 	const { examples, translations, dictionaries } = draft;
 
-	const freeLanguages = PREFERRED_LANGUAGES.filter(
+	const freeLanguages = preferredLanguages().filter(
 		(language) => !translations.some((item) => item.language === language),
 	);
 
@@ -196,14 +208,14 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 		<>
 			<div className={styles.row}>
 				<Field
-					label="Слово"
+					label={t("form.word")}
 					value={draft.word}
 					onChange={(word) => onChange({ word })}
 					maxLength={100}
 				/>
 
 				<Field
-					label="Транскрипция"
+					label={t("form.transcription")}
 					value={draft.transcription}
 					onChange={(transcription) => onChange({ transcription })}
 					maxLength={150}
@@ -212,14 +224,14 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 
 			<div className={styles.row}>
 				<Select
-					label="Часть речи"
+					label={t("form.partOfSpeech")}
 					value={draft.wordType}
 					options={WORD_TYPES}
 					onChange={(wordType) => onChange({ wordType })}
 				/>
 
 				<Select
-					label="Уровень"
+					label={t("form.level")}
 					value={draft.level}
 					options={toOptions(LEVELS)}
 					onChange={(level) => onChange({ level })}
@@ -227,38 +239,28 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 			</div>
 
 			<Field
-				label="Определение"
+				label={t("form.definition")}
 				value={draft.definition}
 				onChange={(definition) => onChange({ definition })}
 				maxLength={2000}
 				multiline
 			/>
 
-			<Field
-				label="Ссылка на изображение"
-				type="url"
-				value={draft.imageUrl}
-				onChange={(imageUrl) => onChange({ imageUrl })}
-				maxLength={2048}
-				optional
-			/>
-
 			{/* The backend ignores the removal of saved items. */}
 			{!isNew && (
 				<p className={formStyles.hint}>
-					Сохранённые примеры, переводы и словари можно изменить или дополнить.
-					Удалять их сервер пока не умеет.
+					{t("form.savedHint")}
 				</p>
 			)}
 
 			<Section
-				title="Примеры"
-				addLabel="Добавить пример"
+				title={t("form.examples")}
+				addLabel={t("form.addExample")}
 				onAdd={() => setExamples((items) => [...items, { sentence: "" }])}>
 				{examples.map((example, index) => (
 					<div key={index} className={styles.row}>
 						<Field
-							label={`Пример ${index + 1}`}
+							label={t("form.example", { number: index + 1 })}
 							value={example.sentence}
 							onChange={(sentence) =>
 								onChange({ examples: replaceAt(examples, index, { sentence }) })
@@ -268,7 +270,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 
 						{!example.id && (
 							<RemoveButton
-								label={`Убрать пример ${index + 1}`}
+								label={t("form.removeExample", { number: index + 1 })}
 								onClick={() => setExamples((items) => removeAt(items, index))}
 							/>
 						)}
@@ -277,8 +279,8 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 			</Section>
 
 			<Section
-				title="Переводы"
-				addLabel="Добавить перевод"
+				title={t("form.translations")}
+				addLabel={t("form.addTranslation")}
 				onAdd={
 					freeLanguages.length > 0 ?
 						() =>
@@ -289,6 +291,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 										language: freeLanguages[0],
 										word: "",
 										definition: "",
+										detailedDefinition: "",
 										examples: examples.map(() => ({ sentence: "" })),
 									},
 								],
@@ -300,11 +303,11 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 
 					return (
 						<fieldset key={index} className={styles.translation}>
-							<legend className={styles.legend}>Перевод: {language}</legend>
+							<legend className={styles.legend}>{t("form.translationLegend", { language })}</legend>
 
 							<div className={styles.row}>
 								<Select
-									label="Язык"
+									label={t("form.language")}
 									value={language}
 									options={toOptions(
 										translation.id ? [language] : [language, ...freeLanguages],
@@ -316,7 +319,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 								/>
 
 								<Field
-									label="Перевод слова"
+									label={t("form.translatedWord")}
 									value={translation.word}
 									onChange={(word) => changeTranslation(index, { word })}
 									maxLength={500}
@@ -324,7 +327,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 
 								{!translation.id && (
 									<RemoveButton
-										label={`Убрать перевод ${language}`}
+										label={t("form.removeTranslation", { language })}
 										onClick={() =>
 											onChange({ translations: removeAt(translations, index) })
 										}
@@ -333,7 +336,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 							</div>
 
 							<Field
-								label="Перевод определения"
+								label={t("form.translatedDefinition")}
 								value={translation.definition}
 								onChange={(definition) =>
 									changeTranslation(index, { definition })
@@ -345,7 +348,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 							{translation.examples.map((example, exampleIndex) => (
 								<Field
 									key={exampleIndex}
-									label={`Перевод примера ${exampleIndex + 1}`}
+									label={t("form.translatedExample", { number: exampleIndex + 1 })}
 									value={example.sentence}
 									onChange={(sentence) =>
 										changeTranslation(index, {
@@ -363,8 +366,8 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 			</Section>
 
 			<Section
-				title="Словари"
-				addLabel="Добавить словарь"
+				title={t("form.dictionaries")}
+				addLabel={t("form.addDictionary")}
 				onAdd={() =>
 					onChange({
 						dictionaries: [
@@ -376,14 +379,14 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 				{dictionaries.map((dictionary, index) => (
 					<div key={index} className={styles.row}>
 						<Field
-							label="Название"
+							label={t("form.dictionaryName")}
 							value={dictionary.name}
 							onChange={(name) => changeDictionary(index, { name })}
 							maxLength={150}
 						/>
 
 						<Field
-							label="Ссылка"
+							label={t("form.dictionaryUrl")}
 							type="url"
 							value={dictionary.url}
 							onChange={(url) => changeDictionary(index, { url })}
@@ -391,7 +394,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 						/>
 
 						<Select
-							label="Язык"
+							label={t("form.language")}
 							value={dictionary.language}
 							options={toOptions(LANGUAGES)}
 							onChange={(language) => changeDictionary(index, { language })}
@@ -399,7 +402,7 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 
 						{!dictionary.id && (
 							<RemoveButton
-								label={`Убрать словарь ${index + 1}`}
+								label={t("form.removeDictionary", { number: index + 1 })}
 								onClick={() =>
 									onChange({ dictionaries: removeAt(dictionaries, index) })
 								}

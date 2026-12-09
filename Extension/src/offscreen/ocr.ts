@@ -1,6 +1,7 @@
 // Text recognition with Tesseract, loaded by a script tag from public/vendor.
 
 import type { Rect } from "../shared/messages";
+import { t } from "../shared/i18n";
 
 declare const Tesseract: typeof import("tesseract.js");
 
@@ -30,7 +31,7 @@ const withTimeout = <T>(promise: Promise<T>) =>
 	Promise.race([
 		promise,
 		new Promise<never>((_, reject) =>
-			setTimeout(() => reject(new Error("распознавание не ответило за минуту")), TIMEOUT_MS),
+			setTimeout(() => reject(new Error(t("ocr.timeout"))), TIMEOUT_MS),
 		),
 	]);
 
@@ -78,6 +79,6 @@ export const recognize = async (image: string, rect: Rect, viewportWidth: number
 	} catch (error) {
 		// The next attempt starts a new worker.
 		workerPromise = null;
-		throw new Error(`Не удалось распознать текст: ${error instanceof Error ? error.message : error}`);
+		throw new Error(t("ocr.failed", { error: error instanceof Error ? error.message : String(error) }));
 	}
 };

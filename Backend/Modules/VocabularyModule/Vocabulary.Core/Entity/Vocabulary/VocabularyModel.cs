@@ -14,6 +14,8 @@ public class VocabularyModel : BaseEntity<VocabularyModel>
     public List<Dictionary> Dictionaries { get; set; } = [];
     public List<TranslationModel> Translations { get; set; } = [];
     public string Definition { get; set; } = default!;
+    // A fuller explanation for the details of a card: the meaning, its shade, its use.
+    public string? DetailedDefinition { get; set; }
     public string Transcription { get; set; } = default!;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

@@ -3,6 +3,7 @@
 // translations are made by the translator built into Chrome.
 
 import { LEVELS, toWordType, WORD_TYPES, type GeneratedEntry, type Level } from "./vocabulary";
+import { t, type MessageKey } from "./i18n";
 
 export type ModelStatus = AiAvailability | "unsupported";
 
@@ -33,12 +34,15 @@ interface Answer {
 	examples: string[];
 }
 
-export const STATUS_TEXT: Record<Exclude<ModelStatus, "available">, string> = {
-	unsupported: "Этот браузер не поддерживает нейросеть Chrome: нужен Chrome 138 или новее.",
-	unavailable: "Нейросеть Chrome недоступна на этом компьютере.",
-	downloadable: "Нейросеть ещё не скачана: нажмите «Скачать нейросеть» в настройках расширения.",
-	downloading: "Нейросеть скачивается. Попробуйте через несколько минут.",
+const STATUS_KEYS: Record<Exclude<ModelStatus, "available">, MessageKey> = {
+	unsupported: "model.unsupported",
+	unavailable: "model.unavailable",
+	downloadable: "model.downloadable",
+	downloading: "model.downloading",
 };
+
+/** Why the model of Chrome cannot work now, in the language of the interface. */
+export const statusText = (status: Exclude<ModelStatus, "available">) => t(STATUS_KEYS[status]);
 
 export const getModelStatus = async (): Promise<ModelStatus> => {
 	const model = globalThis.LanguageModel;
@@ -56,7 +60,7 @@ export const getModelStatus = async (): Promise<ModelStatus> => {
 export const downloadModel = async (onProgress: (loaded: number) => void) => {
 	const model = globalThis.LanguageModel;
 
-	if (!model) throw new Error(STATUS_TEXT.unsupported);
+	if (!model) throw new Error(statusText("unsupported"));
 
 	const session = await model.create({
 		...OPTIONS,
@@ -85,7 +89,7 @@ const withTimeout = <T>(promise: Promise<T>) =>
 	Promise.race([
 		promise,
 		new Promise<never>((_, reject) =>
-			setTimeout(() => reject(new Error("Нейросеть не ответила за полторы минуты.")), TIMEOUT_MS),
+			setTimeout(() => reject(new Error(t("model.timeout"))), TIMEOUT_MS),
 		),
 	]);
 
@@ -94,7 +98,7 @@ let basePromise: Promise<AiLanguageModel> | null = null;
 export const generateEntry = async (word: string, context: string): Promise<GeneratedEntry> => {
 	const status = await getModelStatus();
 
-	if (status !== "available") throw new Error(STATUS_TEXT[status]);
+	if (status !== "available") throw new Error(statusText(status));
 
 	basePromise ??= globalThis.LanguageModel!.create(OPTIONS);
 

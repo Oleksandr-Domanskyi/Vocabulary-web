@@ -5,20 +5,20 @@ import { LEVELS } from "../api/vocabulary";
 import Select from "../components/Select/Select";
 import type { WordLevel } from "../components/WordCard/WordCard";
 import type { ViewMode } from "./CardCollection";
-import { plural } from "../utils/plural";
+import {
+	LANGUAGE_SHORT_NAMES,
+	TRANSLATION_LANGUAGES,
+	type TranslationLanguage,
+} from "../utils/preferences";
 
 import formStyles from "../../styles/Form.module.css";
 import styles from "./Toolbar.module.css";
+import { t } from "../i18n";
 
 export type LevelFilter = "all" | WordLevel;
 
-export type StatusFilter =
-	| "all"
-	| "unseen"
-	| "known"
-	| "unknown"
-	| "favorites"
-	| "archived";
+/** Words with a translation into a language, which the cards then show. */
+export type TranslationFilter = "all" | TranslationLanguage;
 
 interface ToolbarProps {
 	search: string;
@@ -27,37 +27,24 @@ interface ToolbarProps {
 	levelFilter: LevelFilter;
 	onLevelChange: (value: LevelFilter) => void;
 
-	statusFilter: StatusFilter;
-	onStatusChange: (value: StatusFilter) => void;
+	translationFilter: TranslationFilter;
+	onTranslationChange: (value: TranslationFilter) => void;
 
 	onReset: () => void;
 
 	filteredWordsCount: number;
-
-	viewMode: ViewMode;
-	onViewModeChange: (mode: ViewMode) => void;
-
-	onAddWord: () => void;
 }
 
-const LEVEL_OPTIONS: { value: LevelFilter; label: string }[] = [
-	{ value: "all", label: "Любой" },
+// Functions, so that the texts follow the language of the interface.
+const levelOptions = (): { value: LevelFilter; label: string; buttonLabel?: string }[] => [
+	{ value: "all", label: t("toolbar.any"), buttonLabel: t("toolbar.all") },
 	...LEVELS.map((level) => ({ value: level, label: level })),
 ];
 
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-	{ value: "all", label: "Все слова" },
-	{ value: "unseen", label: "Новые" },
-	{ value: "known", label: "Знаю" },
-	{ value: "unknown", label: "Учу" },
-	{ value: "favorites", label: "Избранное" },
-	{ value: "archived", label: "Архив" },
-];
-
-const VIEWS: { mode: ViewMode; title: string; label: string; icon: typeof List }[] = [
-	{ mode: "deck", title: "Перемотка", label: "Перемотка карточек", icon: GalleryHorizontal },
-	{ mode: "grid", title: "Карточки", label: "Отображение карточками", icon: LayoutGrid },
-	{ mode: "list", title: "Список", label: "Отображение списком", icon: List },
+const views = (): { mode: ViewMode; title: string; label: string; icon: typeof List }[] => [
+	{ mode: "deck", title: t("toolbar.deckTitle"), label: t("deck.label"), icon: GalleryHorizontal },
+	{ mode: "grid", title: t("toolbar.gridTitle"), label: t("toolbar.gridLabel"), icon: LayoutGrid },
+	{ mode: "list", title: t("toolbar.listTitle"), label: t("toolbar.listLabel"), icon: List },
 ];
 
 const Toolbar = ({
@@ -65,18 +52,24 @@ const Toolbar = ({
 	onSearchChange,
 	levelFilter,
 	onLevelChange,
-	statusFilter,
-	onStatusChange,
+	translationFilter,
+	onTranslationChange,
 	onReset,
 	filteredWordsCount,
-	viewMode,
-	onViewModeChange,
-	onAddWord,
 }: ToolbarProps) => {
 	const filtersActive =
-		search.length > 0 || levelFilter !== "all" || statusFilter !== "all";
+		search.length > 0 ||
+		levelFilter !== "all" ||
+		translationFilter !== "all";
 
-	const viewIndex = VIEWS.findIndex(({ mode }) => mode === viewMode);
+	const translationOptions: { value: TranslationFilter; label: string; short?: string; buttonLabel?: string }[] = [
+		{ value: "all", label: t("toolbar.any"), buttonLabel: t("toolbar.all") },
+		...(Object.keys(TRANSLATION_LANGUAGES) as TranslationLanguage[]).map((code) => ({
+			value: code,
+			label: TRANSLATION_LANGUAGES[code],
+			short: LANGUAGE_SHORT_NAMES[code],
+		})),
+	];
 
 	return (
 		<div className={styles.toolbar}>
@@ -87,8 +80,8 @@ const Toolbar = ({
 					type="search"
 					value={search}
 					onChange={(event) => onSearchChange(event.target.value)}
-					placeholder="Найти слово или перевод"
-					aria-label="Поиск слов"
+					placeholder={t("toolbar.searchPlaceholder")}
+					aria-label={t("toolbar.search")}
 				/>
 
 				{search && (
@@ -96,32 +89,65 @@ const Toolbar = ({
 						type="button"
 						className={styles.clear}
 						onClick={() => onSearchChange("")}
-						aria-label="Очистить поиск">
+						aria-label={t("toolbar.clearSearch")}>
 						<X size={16} />
 					</button>
 				)}
 			</label>
 
 			<Select
-				label="Уровень"
+				label={t("toolbar.level")}
 				value={levelFilter}
 				defaultValue="all"
-				options={LEVEL_OPTIONS}
+				keepLabel
+				options={levelOptions()}
 				onChange={onLevelChange}
 			/>
 
 			<Select
-				label="Коллекция"
-				value={statusFilter}
+				label={t("toolbar.translation")}
+				value={translationFilter}
 				defaultValue="all"
-				options={STATUS_OPTIONS}
-				onChange={onStatusChange}
+				keepLabel
+				options={translationOptions}
+				onChange={onTranslationChange}
 			/>
 
+			{/* The line keeps its place, so that the cards do not move. */}
+			<p className={styles.result} role="status">
+				{filtersActive && (
+					<>
+						{t("toolbar.found", { count: filteredWordsCount })}
+						<button
+							type="button"
+							className={formStyles.linkButton}
+							onClick={onReset}>
+							{t("toolbar.resetFilters")}
+						</button>
+					</>
+				)}
+			</p>
+		</div>
+	);
+};
+
+interface PageActionsProps {
+	viewMode: ViewMode;
+	onViewModeChange: (mode: ViewMode) => void;
+	onAddWord: () => void;
+}
+
+/** How the words are shown, and adding a word: beside the name of the page. */
+export const PageActions = ({ viewMode, onViewModeChange, onAddWord }: PageActionsProps) => {
+	const VIEWS = views();
+	const viewIndex = VIEWS.findIndex(({ mode }) => mode === viewMode);
+
+	return (
+		<div className={styles.actions}>
 			<div
 				className={styles.views}
 				role="group"
-				aria-label="Режим отображения слов"
+				aria-label={t("toolbar.views")}
 				style={{ "--view": viewIndex } as CSSProperties}>
 				<span className={styles.indicator} aria-hidden="true" />
 
@@ -144,23 +170,8 @@ const Toolbar = ({
 				className={`${formStyles.primaryButton} ${styles.addButton}`}
 				onClick={onAddWord}>
 				<Plus size={19} aria-hidden="true" />
-				Добавить слово
+				<span className={styles.addLabel}>{t("toolbar.addWord")}</span>
 			</button>
-
-			{/* The line keeps its place, so that the cards do not move. */}
-			<p className={styles.result} role="status">
-				{filtersActive && (
-					<>
-						Найдено {plural(filteredWordsCount, "слово", "слова", "слов")}
-						<button
-							type="button"
-							className={formStyles.linkButton}
-							onClick={onReset}>
-							Сбросить фильтры
-						</button>
-					</>
-				)}
-			</p>
 		</div>
 	);
 };

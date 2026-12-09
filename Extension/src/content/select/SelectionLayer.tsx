@@ -3,6 +3,7 @@ import { useState, type PointerEvent } from "react";
 import type { Language } from "../../shared/vocabulary";
 import type { Area } from "./passage";
 import { prepareTranslator } from "../translator";
+import { t } from "../../shared/i18n";
 
 interface SelectionLayerProps {
 	language: Language | null;
@@ -62,7 +63,8 @@ const SelectionLayer = ({ language, onSelect }: SelectionLayerProps) => {
 
 			{/* A word or a text: the size of the selection tells which. */}
 			<div className="hint">
-				<b>Слово</b> — кликните по нему · <b>Текст</b> — обведите его · <b>Esc</b> — отмена
+				{/* The parts in bold are marked in the text of the dictionary. */}
+				<span dangerouslySetInnerHTML={{ __html: t("select.hint") }} />
 			</div>
 		</div>
 	);

@@ -15,10 +15,12 @@ export interface Inflection {
 	ownWord: boolean;
 }
 
+import type { MessageKey } from "../shared/i18n";
+
 export interface Tense {
 	name: string;
-	/** In Russian, for the hint. */
-	hint: string;
+	/** The key of the hint in the dictionaries of the interface (shared/i18n). */
+	hint: MessageKey;
 }
 
 // "hadn't" is "had", "they'd" is "had" before V3; "'s" is "is" or "has" and
@@ -58,22 +60,22 @@ const auxiliariesOf = (before: string[]): string[] | null => {
 };
 
 const TENSES = {
-	pastSimple: { name: "Past Simple", hint: "прошедшее простое время" },
-	pastParticiple: { name: "Past Participle (V3)", hint: "причастие прошедшего времени" },
-	presentPerfect: { name: "Present Perfect", hint: "настоящее совершённое время" },
-	pastPerfect: { name: "Past Perfect", hint: "прошедшее совершённое время" },
-	futurePerfect: { name: "Future Perfect", hint: "будущее совершённое время" },
-	pastPassive: { name: "Past Simple Passive", hint: "прошедшее время, страдательный залог" },
-	presentPassive: { name: "Present Simple Passive", hint: "настоящее время, страдательный залог" },
-	futurePassive: { name: "Future Simple Passive", hint: "будущее время, страдательный залог" },
-	presentPerfectPassive: { name: "Present Perfect Passive", hint: "настоящее совершённое, страдательный залог" },
-	pastPerfectPassive: { name: "Past Perfect Passive", hint: "прошедшее совершённое, страдательный залог" },
-	pastContinuous: { name: "Past Continuous", hint: "прошедшее длительное время" },
-	presentContinuous: { name: "Present Continuous", hint: "настоящее длительное время" },
-	futureContinuous: { name: "Future Continuous", hint: "будущее длительное время" },
-	presentPerfectContinuous: { name: "Present Perfect Continuous", hint: "настоящее совершённое длительное" },
-	pastPerfectContinuous: { name: "Past Perfect Continuous", hint: "прошедшее совершённое длительное" },
-	ingForm: { name: "-ing форма", hint: "герундий или причастие настоящего времени" },
+	pastSimple: { name: "Past Simple", hint: "tense.pastSimple" },
+	pastParticiple: { name: "Past Participle (V3)", hint: "tense.pastParticiple" },
+	presentPerfect: { name: "Present Perfect", hint: "tense.presentPerfect" },
+	pastPerfect: { name: "Past Perfect", hint: "tense.pastPerfect" },
+	futurePerfect: { name: "Future Perfect", hint: "tense.futurePerfect" },
+	pastPassive: { name: "Past Simple Passive", hint: "tense.pastPassive" },
+	presentPassive: { name: "Present Simple Passive", hint: "tense.presentPassive" },
+	futurePassive: { name: "Future Simple Passive", hint: "tense.futurePassive" },
+	presentPerfectPassive: { name: "Present Perfect Passive", hint: "tense.presentPerfectPassive" },
+	pastPerfectPassive: { name: "Past Perfect Passive", hint: "tense.pastPerfectPassive" },
+	pastContinuous: { name: "Past Continuous", hint: "tense.pastContinuous" },
+	presentContinuous: { name: "Present Continuous", hint: "tense.presentContinuous" },
+	futureContinuous: { name: "Future Continuous", hint: "tense.futureContinuous" },
+	presentPerfectContinuous: { name: "Present Perfect Continuous", hint: "tense.presentPerfectContinuous" },
+	pastPerfectContinuous: { name: "Past Perfect Continuous", hint: "tense.pastPerfectContinuous" },
+	ingForm: { name: "-ing", hint: "tense.ingForm" },
 } satisfies Record<string, Tense>;
 
 /** Tenses told by the form alone, without an auxiliary before it. */

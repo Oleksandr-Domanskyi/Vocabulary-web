@@ -10,6 +10,9 @@ public class UserDbContext(DbContextOptions<UserDbContext> options) : GlobalVoca
 
     public DbSet<RefreshToken> RefreshTokens { get; set; } = default!;
     public DbSet<UserActivity> UserActivities { get; set; } = default!;
+    public DbSet<SupportTicket> SupportTickets { get; set; } = default!;
+    public DbSet<SupportMessage> SupportMessages { get; set; } = default!;
+    public DbSet<SupportAttachment> SupportAttachments { get; set; } = default!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,6 +21,9 @@ public class UserDbContext(DbContextOptions<UserDbContext> options) : GlobalVoca
         modelBuilder.ApplyConfiguration(new Configuration.UserModelConfiguration());
         modelBuilder.ApplyConfiguration(new Configuration.RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new Configuration.UserActivityConfiguration());
+        modelBuilder.ApplyConfiguration(new Configuration.SupportTicketConfiguration());
+        modelBuilder.ApplyConfiguration(new Configuration.SupportMessageConfiguration());
+        modelBuilder.ApplyConfiguration(new Configuration.SupportAttachmentConfiguration());
     }
 
 }

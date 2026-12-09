@@ -1,3 +1,4 @@
+using Vocabulary.Core.Constants;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,15 +22,15 @@ public class DictionaryConfiguration : IEntityTypeConfiguration<VocabularyDictio
 
         builder.Property(x => x.Name)
             .IsRequired()
-            .HasMaxLength(150);
+            .HasMaxLength(FieldLengths.DictionaryName);
 
         builder.Property(x => x.DictionaryUrl)
             .IsRequired()
-            .HasMaxLength(2048);
+            .HasMaxLength(FieldLengths.Url);
 
         builder.Property(x => x.Language)
             .HasConversion<string>()
-            .HasMaxLength(5)
+            .HasMaxLength(FieldLengths.EnumCode)
             .IsRequired();
 
         builder.HasIndex(x => new { x.VocabularyId, x.Name, x.Language }).IsUnique();

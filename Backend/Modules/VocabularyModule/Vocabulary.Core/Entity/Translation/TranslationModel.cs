@@ -13,6 +13,7 @@ public class TranslationModel : BaseEntity<TranslationModel>
     public Guid VocabularyId { get; set; }
     public string TranslatedWord { get; set; } = default!;
     public string TranslatedDefinition { get; set; } = default!;
+    public string? TranslatedDetailedDefinition { get; set; }
     public LanguagesType LanguageCode { get; set; } = default!;
     public List<TranslationExample> TranslationExamples { get; set; } = [];
 }

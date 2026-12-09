@@ -13,10 +13,66 @@
 	backdrop-filter: blur(6px);
 }
 
+/* Room at both sides for the arrows. */
 .window {
+	position: relative;
+
 	width: 100%;
-	max-width: 1040px;
+	max-width: min(1040px, calc(100vw - 160px));
 	margin: auto;
+}
+
+.side {
+	position: absolute;
+	/* The middle of the card, under the bar of 54 px. */
+	top: calc(50% + 27px);
+	z-index: 1;
+
+	display: grid;
+	place-items: center;
+
+	width: 48px;
+	height: 48px;
+	padding: 0;
+
+	color: var(--ink);
+	background: var(--glass);
+	backdrop-filter: var(--blur);
+
+	border: 1px solid var(--line);
+	border-radius: 50%;
+
+	transform: translateY(-50%);
+
+	transition:
+		background-color 150ms ease,
+		transform 120ms ease,
+		opacity 150ms ease;
+}
+
+.side[data-side="previous"] {
+	left: -64px;
+}
+
+.side[data-side="next"] {
+	right: -64px;
+}
+
+.side:hover:enabled {
+	background: var(--surface);
+}
+
+.side:active:enabled {
+	transform: translateY(-50%) scale(0.94);
+}
+
+.side:disabled {
+	opacity: 0.3;
+}
+
+.side:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 .bar {
@@ -50,13 +106,145 @@
 }
 
 .stage {
+	position: relative;
+
 	height: clamp(430px, calc(100dvh - 120px), 600px);
+
+	/* The card follows a finger sideways; up and down stays the scroll. */
+	touch-action: pan-y;
+
+	transition: transform 180ms var(--ease);
 }
 
+.stage[data-dragging] {
+	transition: none;
+}
+
+/* Shown only on a phone. */
+.handle {
+	display: none;
+}
+
+/* What letting go of the card does, at the edge it goes to: the next or the previous word,
+   or closing. It lights up when letting go does it, and is dim where there is no word. */
+.hint {
+	position: fixed;
+	top: 50%;
+	z-index: 2;
+
+	display: flex;
+	align-items: center;
+	gap: 4px;
+
+	padding: 10px 14px;
+
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+
+	color: var(--ink);
+	background: var(--glass);
+	backdrop-filter: var(--blur);
+
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+
+	transform: translateY(-50%);
+	pointer-events: none;
+
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		transform 150ms var(--ease);
+}
+
+.hint[data-side="previous"] {
+	left: 12px;
+	padding-left: 8px;
+}
+
+.hint[data-side="next"] {
+	right: 12px;
+	padding-right: 8px;
+}
+
+.hint[data-side="close"] {
+	top: calc(24px + env(safe-area-inset-top));
+	left: 50%;
+
+	transform: translateX(-50%);
+}
+
+.hint[data-ready] {
+	color: #fff;
+	background: var(--accent);
+	border-color: transparent;
+}
+
+.hint[data-ready]:not([data-side="close"]) {
+	transform: translateY(-50%) scale(1.05);
+}
+
+.hint[data-ready][data-side="close"] {
+	transform: translateX(-50%) scale(1.05);
+}
+
+.hint[data-blocked] {
+	color: var(--muted);
+}
+
+/* A phone: the card takes the whole screen, like a sheet of the phone itself. It has no
+   buttons around it: a finger swipes it sideways to the next word and down to close it,
+   and the back gesture closes it too. */
 @media (max-width: 760px) {
-	.stage {
-		height: 620px;
+	.overlay {
+		padding: 0;
+		overflow: hidden;
 	}
+
+	.window {
+		max-width: none;
+		height: 100%;
+		margin: 0;
+	}
+
+	.side,
+	.bar {
+		display: none;
+	}
+
+	.stage {
+		height: 100%;
+
+		/* Every move of a finger is the card's; the explanation keeps its own scroll. */
+		touch-action: none;
+	}
+
+	.stage > article {
+		border: 0;
+		border-radius: 0;
+	}
+
+	.handle {
+		position: absolute;
+		top: calc(6px + env(safe-area-inset-top));
+		left: 50%;
+		z-index: 2;
+
+		display: block;
+
+		width: 38px;
+		height: 5px;
+
+		background: rgb(255 255 255 / 0.55);
+		border-radius: 3px;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+
+		transform: translateX(-50%);
+		pointer-events: none;
+	}
+
 }
 
 .overlay {
@@ -89,3 +277,4 @@
 		transform: translateY(12px) scale(0.98);
 	}
 }
+

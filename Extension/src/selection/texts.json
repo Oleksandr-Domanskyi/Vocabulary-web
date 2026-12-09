@@ -1,0 +1,137 @@
+{
+	"ru": {
+		"word": {
+			"label": "Слово",
+			"title": "Перевести слово и добавить в словарь"
+		},
+		"paragraph": {
+			"label": "Абзац",
+			"title": "Перевести весь абзац"
+		},
+		"text": {
+			"label": "Перевести текст",
+			"title": "Перевести выделенный текст"
+		},
+		"updated": "Vocabulary обновился: перезагрузите страницу."
+	},
+	"uk": {
+		"word": {
+			"label": "Слово",
+			"title": "Перекласти слово й додати до словника"
+		},
+		"paragraph": {
+			"label": "Абзац",
+			"title": "Перекласти весь абзац"
+		},
+		"text": {
+			"label": "Перекласти текст",
+			"title": "Перекласти виділений текст"
+		},
+		"updated": "Vocabulary оновився: перезавантажте сторінку."
+	},
+	"en": {
+		"word": {
+			"label": "Word",
+			"title": "Translate the word and add it to the dictionary"
+		},
+		"paragraph": {
+			"label": "Paragraph",
+			"title": "Translate the whole paragraph"
+		},
+		"text": {
+			"label": "Translate text",
+			"title": "Translate the selected text"
+		},
+		"updated": "Vocabulary was updated: reload the page."
+	},
+	"pl": {
+		"word": {
+			"label": "Słowo",
+			"title": "Przetłumacz słowo i dodaj je do słownika"
+		},
+		"paragraph": {
+			"label": "Akapit",
+			"title": "Przetłumacz cały akapit"
+		},
+		"text": {
+			"label": "Przetłumacz tekst",
+			"title": "Przetłumacz zaznaczony tekst"
+		},
+		"updated": "Vocabulary zostało zaktualizowane: odśwież stronę."
+	},
+	"de": {
+		"word": {
+			"label": "Wort",
+			"title": "Wort übersetzen und zum Wörterbuch hinzufügen"
+		},
+		"paragraph": {
+			"label": "Absatz",
+			"title": "Den ganzen Absatz übersetzen"
+		},
+		"text": {
+			"label": "Text übersetzen",
+			"title": "Den markierten Text übersetzen"
+		},
+		"updated": "Vocabulary wurde aktualisiert: Lade die Seite neu."
+	},
+	"es": {
+		"word": {
+			"label": "Palabra",
+			"title": "Traducir la palabra y añadirla al diccionario"
+		},
+		"paragraph": {
+			"label": "Párrafo",
+			"title": "Traducir todo el párrafo"
+		},
+		"text": {
+			"label": "Traducir texto",
+			"title": "Traducir el texto seleccionado"
+		},
+		"updated": "Vocabulary se ha actualizado: recarga la página."
+	},
+	"fr": {
+		"word": {
+			"label": "Mot",
+			"title": "Traduire le mot et l'ajouter au dictionnaire"
+		},
+		"paragraph": {
+			"label": "Paragraphe",
+			"title": "Traduire tout le paragraphe"
+		},
+		"text": {
+			"label": "Traduire le texte",
+			"title": "Traduire le texte sélectionné"
+		},
+		"updated": "Vocabulary a été mis à jour : rechargez la page."
+	},
+	"it": {
+		"word": {
+			"label": "Parola",
+			"title": "Traduci la parola e aggiungila al dizionario"
+		},
+		"paragraph": {
+			"label": "Paragrafo",
+			"title": "Traduci tutto il paragrafo"
+		},
+		"text": {
+			"label": "Traduci testo",
+			"title": "Traduci il testo selezionato"
+		},
+		"updated": "Vocabulary è stato aggiornato: ricarica la pagina."
+	},
+	"pt": {
+		"word": {
+			"label": "Palavra",
+			"title": "Traduzir a palavra e adicioná-la ao dicionário"
+		},
+		"paragraph": {
+			"label": "Parágrafo",
+			"title": "Traduzir o parágrafo inteiro"
+		},
+		"text": {
+			"label": "Traduzir texto",
+			"title": "Traduzir o texto selecionado"
+		},
+		"updated": "O Vocabulary foi atualizado: recarregue a página."
+	}
+}

@@ -5,6 +5,7 @@
 import type { AiConnection } from "./aiKey";
 import type { Inflection } from "../language/tense";
 import type { DictionaryEntry, Example, GeneratedEntry, Language, WordDraft, WordType, WrittenEntry } from "./vocabulary";
+import { t } from "./i18n";
 
 export interface Rect {
 	left: number;
@@ -78,7 +79,7 @@ const createChannel = <R extends RequestMap<R>>(target: string) => ({
 		const envelope: Envelope = { target, type, args };
 		const reply: Reply | undefined = await chrome.runtime.sendMessage(envelope);
 
-		if (!reply) throw new Error("Расширение не ответило. Обновите страницу.");
+		if (!reply) throw new Error(t("bg.noAnswer"));
 		if (!reply.ok) throw new Error(reply.error);
 
 		return reply.result as R[K]["result"];

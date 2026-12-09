@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export interface Tokens {
 	accessToken: string;
 	refreshToken: string;
@@ -28,10 +29,13 @@ const STORAGE_KEY = "vocabulary.tokens";
 const REFRESH_LOCK = "vocabulary.refresh";
 const REFRESH_BEFORE_EXPIRY_MS = 30_000;
 
-const UNAVAILABLE = "Сервер недоступен. Проверьте, что бэкенд запущен.";
-const SESSION_ENDED = "Сессия завершена. Войдите снова.";
-const NOT_IMPLEMENTED = "Сервер пока не поддерживает эту функцию.";
-const FORBIDDEN = "Недостаточно прав для этого действия.";
+// Functions, so that the messages follow the language of the interface.
+const UNAVAILABLE = () => t("errors.serverUnavailable");
+const SESSION_ENDED = () => t("errors.sessionEnded");
+const NOT_IMPLEMENTED = () => t("errors.notImplemented");
+const FORBIDDEN = () => t("errors.forbidden");
+// The backend limits sign-in and the other auth requests per address.
+const TOO_MANY_REQUESTS = () => t("errors.tooMany");
 
 // Session
 
@@ -78,13 +82,14 @@ window.addEventListener("storage", (event) => {
 const toApiError = async (response: Response): Promise<ApiError> => {
 	const isJson = response.headers.get("content-type")?.includes("json");
 
-	if (response.status === 403) return new ApiError(403, FORBIDDEN);
-	if (response.status === 501) return new ApiError(501, NOT_IMPLEMENTED);
+	if (response.status === 403) return new ApiError(403, FORBIDDEN());
+	if (response.status === 501) return new ApiError(501, NOT_IMPLEMENTED());
+	if (response.status === 429) return new ApiError(429, TOO_MANY_REQUESTS());
 
 	if (response.status >= 500) {
 		return new ApiError(
 			response.status,
-			isJson ? `Ошибка сервера (${response.status}).` : UNAVAILABLE,
+			isJson ? t("errors.server", { status: response.status }) : UNAVAILABLE(),
 		);
 	}
 
@@ -97,7 +102,7 @@ const toApiError = async (response: Response): Promise<ApiError> => {
 
 	return new ApiError(
 		response.status,
-		message ?? `Ошибка запроса (${response.status}).`,
+		message ?? t("errors.request", { status: response.status }),
 	);
 };
 
@@ -109,7 +114,10 @@ export const send = async <T>(
 ): Promise<T> => {
 	const headers: Record<string, string> = {};
 
-	if (body !== undefined) headers["Content-Type"] = "application/json";
+	// A file (the picture of a word) goes as it is; anything else as JSON.
+	const isFile = body instanceof Blob;
+
+	if (body !== undefined) headers["Content-Type"] = isFile ? body.type : "application/json";
 	if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
 	let response: Response;
@@ -118,10 +126,13 @@ export const send = async <T>(
 		response = await fetch(path, {
 			method,
 			headers,
-			body: body === undefined ? undefined : JSON.stringify(body),
+			body:
+				body === undefined ? undefined
+				: isFile ? body
+				: JSON.stringify(body),
 		});
 	} catch {
-		throw new ApiError(0, UNAVAILABLE);
+		throw new ApiError(0, UNAVAILABLE());
 	}
 
 	if (!response.ok) throw await toApiError(response);
@@ -136,7 +147,7 @@ let refreshing: Promise<Tokens> | null = null;
 const rotateTokens = async (used: Tokens): Promise<Tokens> => {
 	const current = getTokens();
 
-	if (!current) throw new ApiError(401, SESSION_ENDED);
+	if (!current) throw new ApiError(401, SESSION_ENDED());
 
 	// Another tab has already refreshed the tokens.
 	if (current.refreshToken !== used.refreshToken) return current;
@@ -175,7 +186,7 @@ export const getFreshTokens = async (): Promise<Tokens> => {
 
 	if (!tokens) {
 		notifySessionEnd();
-		throw new ApiError(401, SESSION_ENDED);
+		throw new ApiError(401, SESSION_ENDED());
 	}
 
 	const expiresIn = Date.parse(tokens.accessTokenExpiresAt) - Date.now();

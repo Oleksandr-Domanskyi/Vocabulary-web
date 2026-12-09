@@ -111,3 +111,6 @@ Thumbs.db
 
 # VS Code
 .vscodecsdt/Runners/
+
+# Pictures of words uploaded to a local backend (Pictures:Path)
+Backend/Backend.API/pictures/

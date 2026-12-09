@@ -4,6 +4,7 @@ import {
 	useRef,
 	useState,
 	type KeyboardEvent,
+	type ReactNode,
 } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -12,6 +13,10 @@ import styles from "./Select.module.css";
 export interface SelectOption<T extends string> {
 	value: T;
 	label: string;
+	/** A short form for the button, such as "UA"; the list shows it before the label. */
+	short?: string;
+	/** A shorter text for the button only, such as "Все" for "Все слова". */
+	buttonLabel?: string;
 }
 
 interface SelectProps<T extends string> {
@@ -20,6 +25,10 @@ interface SelectProps<T extends string> {
 	options: SelectOption<T>[];
 	/** The option that means "no filter"; the others are highlighted. */
 	defaultValue?: T;
+	/** Shown instead of the label, which is then read only by screen readers. */
+	icon?: ReactNode;
+	/** The label stays in sight on a phone too: two selects of one kind cannot be told apart by their values. */
+	keepLabel?: boolean;
 	onChange: (value: T) => void;
 }
 
@@ -29,6 +38,8 @@ const Select = <T extends string>({
 	value,
 	options,
 	defaultValue,
+	icon,
+	keepLabel = false,
 	onChange,
 }: SelectProps<T>) => {
 	const [open, setOpen] = useState(false);
@@ -117,9 +128,14 @@ const Select = <T extends string>({
 				}}
 				aria-haspopup="listbox"
 				aria-expanded={open}
-				aria-controls={open ? id : undefined}>
-				<span className={styles.label}>{label}</span>
-				<span className={styles.value}>{options[selectedIndex].label}</span>
+				aria-controls={open ? id : undefined}
+				aria-label={icon ? `${label}: ${options[selectedIndex].label}` : undefined}>
+				{icon ?? <span className={styles.label} data-keep={keepLabel || undefined}>{label}</span>}
+				<span className={styles.value}>
+					{options[selectedIndex].buttonLabel ??
+						options[selectedIndex].short ??
+						options[selectedIndex].label}
+				</span>
 				<ChevronDown className={styles.chevron} size={17} aria-hidden="true" />
 			</button>
 
@@ -144,7 +160,12 @@ const Select = <T extends string>({
 							aria-selected={index === selectedIndex}
 							onMouseEnter={() => setActive(index)}
 							onClick={() => choose(index)}>
-							{option.label}
+							{option.short ?
+								<span className={styles.optionText}>
+									<span className={styles.short}>{option.short}</span>
+									{option.label}
+								</span>
+							:	option.label}
 
 							{index === selectedIndex && <Check size={16} aria-hidden="true" />}
 						</li>

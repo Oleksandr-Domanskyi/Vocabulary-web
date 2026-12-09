@@ -1,6 +1,7 @@
 // MyMemory: translation without a key, when the translator of Chrome cannot be used.
 
 import type { Language } from "../../shared/vocabulary";
+import { t } from "../../shared/i18n";
 
 interface MyMemoryResponse {
 	responseStatus: number | string;
@@ -48,16 +49,16 @@ const translateChunks = (texts: string[], language: Language) =>
 			try {
 				data = await (await fetch(url)).json();
 			} catch {
-				throw new Error("Переводчик недоступен. Проверьте подключение к интернету.");
+				throw new Error(t("bg.translatorUnreachable"));
 			}
 
 			// The free limit is counted per IP address and per day.
 			if (Number(data.responseStatus) === 429 || /USED ALL AVAILABLE FREE/i.test(data.responseDetails ?? "")) {
-				throw new Error("Бесплатный дневной лимит переводчика MyMemory исчерпан: он снова заработает завтра.");
+				throw new Error(t("bg.translatorLimit"));
 			}
 
 			if (Number(data.responseStatus) !== 200) {
-				throw new Error(`Переводчик MyMemory отказал (${data.responseStatus}).`);
+				throw new Error(t("bg.translatorRefused", { status: data.responseStatus }));
 			}
 
 			// The best match is sometimes the source text itself; the other

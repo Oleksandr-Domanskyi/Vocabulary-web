@@ -1,11 +1,10 @@
 .hero {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 16px 32px;
+	gap: 16px;
 
-	margin-bottom: 20px;
+	margin-bottom: 16px;
 }
 
 .title {
@@ -16,109 +15,12 @@
 	line-height: 1.2;
 }
 
-.panel {
-	position: relative;
-
-	background: var(--glass);
-	backdrop-filter: var(--blur);
-
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-	overflow: hidden;
-}
-
-.stats {
-	display: grid;
-	grid-template-columns: repeat(4, auto);
-
-	margin: 0;
-}
-
-.stat {
-	display: grid;
-	grid-template-columns: auto auto;
-	justify-content: start;
-	align-items: center;
-	column-gap: 8px;
-
-	padding: 10px 20px 12px;
-
-	color: var(--muted);
-}
-
-.stat + .stat {
-	border-left: 1px solid var(--line);
-}
-
-.stat dd {
-	margin: 0;
-
-	font-size: 22px;
-	font-weight: 600;
-	line-height: 1.2;
-	font-variant-numeric: tabular-nums;
-
-	color: var(--ink);
-}
-
-.stat dt {
-	grid-column: 1 / -1;
-
-	font-size: 13px;
-	white-space: nowrap;
-}
-
-.known svg {
-	color: var(--known);
-}
-
-.streak svg {
-	color: var(--learning);
-}
-
-/* The share of learned words, along the bottom edge. */
-.progress {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	left: 0;
-
-	height: 2px;
-
-	background: var(--line);
-}
-
-.progress span {
-	display: block;
-
-	height: 100%;
-
-	background: var(--known);
-
-	animation: grow 900ms var(--ease) both;
-	transition: width 400ms var(--ease);
-}
-
-@keyframes grow {
-	from {
-		width: 0;
-	}
-}
-
 @media (max-width: 600px) {
-	.panel {
-		width: 100%;
+	.hero {
+		margin-bottom: 10px;
 	}
 
-	.stats {
-		grid-template-columns: repeat(2, 1fr);
-	}
-
-	.stat:nth-child(3) {
-		border-left: none;
-	}
-
-	.stat:nth-child(n + 3) {
-		border-top: 1px solid var(--line);
+	.title {
+		font-size: 22px;
 	}
 }

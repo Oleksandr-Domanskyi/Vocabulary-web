@@ -4,6 +4,7 @@
 // permissions. The page decides by itself whether a word or a text was selected.
 
 import type { Choice } from "../shared/choice";
+import { loadLanguage, t } from "../shared/i18n";
 
 const start = async (tab?: chrome.tabs.Tab, choice?: Choice, frameId?: number) => {
 	if (tab?.id === undefined) return;
@@ -31,7 +32,7 @@ const start = async (tab?: chrome.tabs.Tab, choice?: Choice, frameId?: number) =
 		await chrome.action.setBadgeText({ tabId: tab.id, text: "!" });
 		await chrome.action.setTitle({
 			tabId: tab.id,
-			title: "На этой странице браузер не разрешает расширениям работать.",
+			title: t("bg.pageClosed"),
 		});
 	}
 };
@@ -45,9 +46,10 @@ chrome.action.onClicked.addListener(start);
 // Text selected with the mouse: one item in its context menu.
 const MENU_ID = "translate-selection";
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
+	await loadLanguage();
 	chrome.contextMenus.removeAll(() => {
-		chrome.contextMenus.create({ id: MENU_ID, title: "Vocabulary: перевести «%s»", contexts: ["selection"] });
+		chrome.contextMenus.create({ id: MENU_ID, title: t("bg.menu"), contexts: ["selection"] });
 	});
 
 	// Chrome puts the declared selection.js only into pages opened from now on:

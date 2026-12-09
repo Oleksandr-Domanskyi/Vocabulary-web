@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { phraseOf, type Passage, type TokenRange } from "../select/passage";
 import { suggestPhrase } from "./phrases";
+import { t } from "../../shared/i18n";
 
 interface PhrasePickerProps {
 	passage: Passage;
@@ -42,13 +43,13 @@ const PhrasePicker = ({ passage, range, onChange }: PhrasePickerProps) => {
 
 	return (
 		<div className="picker">
-			<p className="passage" aria-label="Текст со словом. Нажмите другое слово, чтобы выбрать его">
+			<p className="passage" aria-label={t("phrase.passage")}>
 				{parts}
 			</p>
 
 			{suggestion && (
 				<button className="suggestion" type="button" onClick={() => onChange(suggestion)}>
-					Фразовый глагол: <b>{phraseOf(passage, suggestion)}</b>
+					{t("phrase.suggestion")} <b>{phraseOf(passage, suggestion)}</b>
 				</button>
 			)}
 		</div>

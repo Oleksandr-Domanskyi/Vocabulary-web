@@ -1,0 +1,38 @@
+.logo {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+
+	color: var(--ink);
+
+	user-select: none;
+}
+
+.mark {
+	flex-shrink: 0;
+}
+
+.tile {
+	fill: var(--accent);
+}
+
+.wave {
+	fill: none;
+	stroke: var(--on-action);
+	stroke-width: 2.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+@media (max-width: 560px) {
+	.collapsible .name {
+		display: none;
+	}
+}
+
+.name {
+	font-size: 21px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.02em;
+}

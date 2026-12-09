@@ -21,6 +21,8 @@ public static class UserInfrastructureExtension
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserActivityRepository, UserActivityRepository>();
         services.AddScoped<IUserActivityService, UserActivityService>();
+        services.AddScoped<ISupportTicketRepository, SupportTicketRepository>();
+        services.AddScoped<ISupportTicketService, SupportTicketService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
         services.AddScoped<IAuthTokenService, AuthTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();

@@ -1,3 +1,4 @@
+using Vocabulary.Core.Constants;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,31 +22,34 @@ public class VocabularyModelConfiguration : IEntityTypeConfiguration<VocabularyM
 
         builder.Property(x => x.Word)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.Word);
 
         builder.Property(x => x.WordType)
             .HasConversion<string>()
-            .HasMaxLength(30)
+            .HasMaxLength(FieldLengths.WordType)
             .IsRequired();
 
         builder.Property(x => x.Level)
             .HasConversion<string>()
-            .HasMaxLength(5)
+            .HasMaxLength(FieldLengths.EnumCode)
             .IsRequired();
 
         builder.Property(x => x.Definition)
             .IsRequired()
-            .HasMaxLength(2000);
+            .HasMaxLength(FieldLengths.Definition);
+
+        builder.Property(x => x.DetailedDefinition)
+            .HasMaxLength(FieldLengths.DetailedDefinition);
 
         builder.Property(x => x.Transcription)
             .IsRequired()
-            .HasMaxLength(150);
+            .HasMaxLength(FieldLengths.Transcription);
 
         builder.Property(x => x.CreatedAt)
             .IsRequired();
 
         builder.Property(x => x.ImageUrl)
-            .HasMaxLength(2048)
+            .HasMaxLength(FieldLengths.Url)
             .IsRequired(false);
 
         builder.HasMany(x => x.Examples)

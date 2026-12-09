@@ -5,6 +5,7 @@ import type { WordDraft } from "../../shared/vocabulary";
 import { ApiError } from "./apiError";
 import { requestOwn } from "./ownSession";
 import { announceWordsChanged, requestFromSite } from "./siteSession";
+import { t } from "../../shared/i18n";
 
 export interface RequestOptions {
 	method?: "GET" | "POST";
@@ -49,10 +50,10 @@ export const addWord = async (draft: WordDraft) => {
 			normalize(item.word) === normalize(draft.word),
 	);
 
-	if (exists) throw new ApiError(409, "Это слово уже есть в вашем словаре.");
+	if (exists) throw new ApiError(409, t("bg.wordExists"));
 
 	// The card does not offer an incomplete word; this is the last guard.
-	if (!draft.wordType || !draft.level) throw new ApiError(400, "У слова неизвестны часть речи или уровень.");
+	if (!draft.wordType || !draft.level) throw new ApiError(400, t("bg.wordIncomplete"));
 
 	await request<VocabularyResponse>("/api/vocabulary", {
 		method: "POST",
@@ -63,6 +64,7 @@ export const addWord = async (draft: WordDraft) => {
 			englishLevel: draft.level,
 			definition: draft.definition,
 			transcription: draft.transcription,
+			// The site draws the picture with the key of its settings.
 			imageUrl: null,
 			examples: draft.examples.map(({ sentence }) => ({ sentence })),
 			dictionaries: draft.dictionaries.map(({ name, url }) => ({ name, dictionaryUrl: url, language: "EN" })),

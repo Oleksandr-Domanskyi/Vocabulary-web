@@ -2,9 +2,21 @@
 <html lang="ru">
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<!-- The colour of the browser bar on a phone; src/utils/theme.ts follows the theme. -->
+		<meta name="theme-color" content="#191b1e" />
 
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="stylesheet" href="/styles/index.css" />
+		<link rel="stylesheet" href="/styles/themes.css" />
+		<script>
+			// The theme before the first paint; src/utils/theme.ts does the same.
+			try {
+				let theme = localStorage.getItem("vocabulary.theme");
+				if (theme === "system") theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "graphite";
+				if (theme && theme !== "graphite") document.documentElement.dataset.theme = theme;
+			} catch {}
+		</script>
 		<title>Vocabulary</title>
 	</head>
 	<body>

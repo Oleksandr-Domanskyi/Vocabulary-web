@@ -8,8 +8,8 @@
 	justify-content: space-between;
 	gap: 16px;
 
-	height: 64px;
-	padding: 0 24px 0 12px;
+	height: calc(64px + env(safe-area-inset-top));
+	padding: env(safe-area-inset-top) max(24px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
 
 	background: var(--glass);
 	backdrop-filter: var(--blur);
@@ -18,15 +18,23 @@
 }
 
 .logo {
-	width: 152px;
+	padding-left: 12px;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+
+	min-width: 0;
 }
 
 @media (max-width: 900px) {
 	.header {
-		padding: 0 16px 0 6px;
+		padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
 	}
 
 	.logo {
-		width: 136px;
+		padding-left: 10px;
 	}
 }

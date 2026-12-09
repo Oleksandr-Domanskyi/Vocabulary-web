@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using User.API.Extensions;
 using User.API.Routes;
 using User.Application.CQRS.Auth.LoginUser;
 using User.Application.CQRS.Auth.LogoutUser;
@@ -18,7 +19,8 @@ public static class AuthEndpoints
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup(AuthRoutes.Base)
-            .WithTags("Auth");
+            .WithTags("Auth")
+            .RequireRateLimiting(UserRateLimitExtension.AuthPolicy);
 
         group.MapPost(AuthRoutes.Register, Register)
             .WithName("RegisterUser")

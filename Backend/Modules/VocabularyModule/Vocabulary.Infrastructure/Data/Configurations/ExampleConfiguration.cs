@@ -1,3 +1,4 @@
+using Vocabulary.Core.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Vocabulary.Core.Entity.Vocabulary;
@@ -20,7 +21,7 @@ public class ExampleConfiguration : IEntityTypeConfiguration<Example>
 
         builder.Property(x => x.Sentences)
             .IsRequired()
-            .HasMaxLength(1000);
+            .HasMaxLength(FieldLengths.Example);
 
         builder.HasIndex(x => x.WordId);
     }

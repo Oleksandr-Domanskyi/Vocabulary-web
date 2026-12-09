@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import formStyles from "../../../styles/Form.module.css";
 import Dialog from "./Dialog";
 import styles from "./Dialog.module.css";
+import { t } from "../../i18n";
 
 interface ConfirmDialogProps {
 	title: string;
@@ -55,7 +56,7 @@ const ConfirmDialog = ({
 					type="button"
 					className={formStyles.secondaryButton}
 					onClick={onClose}>
-					Отмена
+					{t("common.cancel")}
 				</button>
 
 				<button

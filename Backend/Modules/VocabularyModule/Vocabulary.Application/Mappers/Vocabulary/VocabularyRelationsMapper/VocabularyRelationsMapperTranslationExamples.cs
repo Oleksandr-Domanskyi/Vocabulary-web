@@ -17,6 +17,7 @@ public static partial class VocabularyRelationsMapper
     {
         TranslatedWord = requests.TranslatedWord,
         TranslatedDefinition = requests.TranslatedDefinition,
+        TranslatedDetailedDefinition = requests.TranslatedDetailedDefinition,
         LanguageCode = GenericEnumMapper.DefineType<LanguagesType>(requests.LanguageCode),
         TranslationExamples = MapListTrExamplesRequestToModel(requests.TranslationExamples)
     });

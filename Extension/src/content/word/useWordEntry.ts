@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { AiConnection } from "../../shared/aiKey";
 import { capitalize } from "../../shared/text";
 import { EXAMPLE_COUNT, type Language, type WordDraft } from "../../shared/vocabulary";
-import { loadEntry, ONLINE_NOTE, translateDraft, type LoadedEntry, type Source } from "./entry";
+import { loadEntry, onlineNote, translateDraft, type LoadedEntry, type Source } from "./entry";
 import { prepareTranslator } from "../translator";
 
 const emptyDraft = (phrase: string, language: Language): WordDraft => ({
@@ -79,7 +79,7 @@ export const useWordEntry = (
 
 			setDraft(translated.draft);
 			setWarnings([]);
-			setNotes(translated.by === "online" ? [ONLINE_NOTE] : []);
+			setNotes(translated.by === "online" ? [onlineNote()] : []);
 		} catch (error) {
 			setWarnings([messageOf(error)]);
 		} finally {

@@ -152,3 +152,11 @@ textarea.input {
 .dangerButton:active:enabled {
 	transform: scale(0.98);
 }
+
+/* A text link gets a taller target for a finger, without moving the layout. */
+@media (pointer: coarse), (max-width: 600px) {
+	.linkButton {
+		padding-block: 10px;
+		margin-block: -10px;
+	}
+}

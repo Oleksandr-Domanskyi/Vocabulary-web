@@ -7,6 +7,7 @@ import { EXAMPLE_COUNT, LANGUAGES, WORD_TYPES, type Language, type WordDraft } f
 import ExamplePager from "./ExamplePager";
 import StatusIndicator from "../ui/StatusIndicator";
 import { useWordEntry } from "./useWordEntry";
+import { t } from "../../shared/i18n";
 
 interface WordCardProps {
 	phrase: string;
@@ -28,23 +29,23 @@ interface WordCardProps {
 
 type Extra = "examples" | "dictionaries";
 
-const SIGN_IN_NOTE = "Чтобы добавлять слова, откройте сайт Vocabulary и войдите или войдите в настройках расширения.";
-const FILL_NOTE =
-	"Чтобы слово заполнялось полностью, подключите ключ нейросети на сайте (профиль → «Нейросеть») или скачайте нейросеть Chrome в настройках расширения.";
-const PROPER_NAME_NOTE = "Похоже на имя собственное: такие слова в словарь не добавляются.";
+// Functions, so that the notes follow the language of the interface.
+const SIGN_IN_NOTE = () => t("word.signInNote");
+const FILL_NOTE = () => t("word.fillNote");
+const PROPER_NAME_NOTE = () => t("word.properNameNote");
 
 /** What the word lacks to be added: every part of a word is required. */
 const findMissing = (draft: WordDraft) => {
 	const filled = draft.examples.filter((example) => example.sentence.trim() && example.translation.trim()).length;
 
 	return [
-		!draft.transcription.trim() && "транскрипции",
-		!draft.wordType && "части речи",
-		!draft.level && "уровня",
-		!draft.translation.trim() && "перевода",
-		!draft.definition.trim() && "определения",
-		!draft.translatedDefinition.trim() && "перевода определения",
-		filled < EXAMPLE_COUNT && `примеров (есть ${filled} из ${EXAMPLE_COUNT})`,
+		!draft.transcription.trim() && t("word.missingTranscription"),
+		!draft.wordType && t("word.missingType"),
+		!draft.level && t("word.missingLevel"),
+		!draft.translation.trim() && t("word.missingTranslation"),
+		!draft.definition.trim() && t("word.missingDefinition"),
+		!draft.translatedDefinition.trim() && t("word.missingTranslatedDefinition"),
+		filled < EXAMPLE_COUNT && t("word.missingExamples", { filled, total: EXAMPLE_COUNT }),
 	].filter((item): item is string => Boolean(item));
 };
 
@@ -92,9 +93,9 @@ const WordCard = ({
 	const problems = [
 		...(addError ? [addError] : []),
 		...warnings,
-		...(properName ? [PROPER_NAME_NOTE] : []),
-		...(missing.length > 0 ? [`Не хватает ${missing.join(", ")}. ${FILL_NOTE}`] : []),
-		...(signedIn ? [] : [SIGN_IN_NOTE]),
+		...(properName ? [PROPER_NAME_NOTE()] : []),
+		...(missing.length > 0 ? [t("word.missing", { parts: missing.join(", "), note: FILL_NOTE() })] : []),
+		...(signedIn ? [] : [SIGN_IN_NOTE()]),
 	];
 
 	const handleAdd = async () => {
@@ -120,8 +121,8 @@ const WordCard = ({
 
 	const examples = draft.examples.filter((example) => example.sentence.trim());
 	const extras: { id: Extra; label: string }[] = [
-		...(examples.length > 0 ? [{ id: "examples" as const, label: `Примеры · ${examples.length}` }] : []),
-		...(draft.dictionaries.length > 0 ? [{ id: "dictionaries" as const, label: "Словари" }] : []),
+		...(examples.length > 0 ? [{ id: "examples" as const, label: t("word.examplesCount", { count: examples.length }) }] : []),
+		...(draft.dictionaries.length > 0 ? [{ id: "dictionaries" as const, label: t("word.dictionaries") }] : []),
 	];
 
 	return (
@@ -129,7 +130,7 @@ const WordCard = ({
 			{onBack && (
 				<button className="back-button" type="button" onClick={onBack}>
 					<ArrowLeft size={14} aria-hidden="true" />
-					К тексту
+					{t("word.toText")}
 				</button>
 			)}
 
@@ -145,10 +146,10 @@ const WordCard = ({
 						notes={notes}
 						open={statusOpen}
 						onOpenChange={setStatusOpen}
-						texts={{ source: "Заполнено:", fine: "Всё в порядке, слово можно добавлять." }}
+						texts={{ source: t("word.filled"), fine: t("word.fine") }}
 					/>
 
-					<button className="icon-button" type="button" aria-label="Закрыть" onClick={onClose}>
+					<button className="icon-button" type="button" aria-label={t("card.close")} onClick={onClose}>
 						<X size={18} aria-hidden="true" />
 					</button>
 				</div>
@@ -170,14 +171,14 @@ const WordCard = ({
 			{/* The word is shown in its dictionary form; the form of the text stays in view. */}
 			{!loading && inflection && (
 				<p className="inflection reveal" style={reveal(0)} data-field="inflection">
-					В тексте: <b>{inflection.text}</b>
+					{t("word.inText")} <b>{inflection.text}</b>
 					{tense && (
 						<>
 							{" · "}
-							<span className="tense" data-field="tense" title={tense.hint}>
+							<span className="tense" data-field="tense" title={t(tense.hint)}>
 								{tense.name}
 							</span>
-							<span className="tense-hint"> — {tense.hint}</span>
+							<span className="tense-hint"> — {t(tense.hint)}</span>
 						</>
 					)}
 				</p>
@@ -189,7 +190,7 @@ const WordCard = ({
 				) : properName ? (
 					<span className="badges reveal" style={reveal(0)}>
 						<span className="badge" data-field="wordType">
-							имя собственное
+							{t("word.properName")}
 						</span>
 					</span>
 				) : (
@@ -198,14 +199,14 @@ const WordCard = ({
 						<span
 							className={draft.wordType ? "badge" : "badge unknown"}
 							data-field="wordType"
-							title={draft.wordType ? "Часть речи" : "Часть речи неизвестна"}>
-							{draft.wordType ? WORD_TYPES[draft.wordType] : "часть речи ?"}
+							title={draft.wordType ? t("word.partOfSpeech") : t("word.partOfSpeechUnknown")}>
+							{draft.wordType ? WORD_TYPES[draft.wordType] : t("word.partOfSpeechMissing")}
 						</span>
 						<span
 							className={draft.level ? "badge" : "badge unknown"}
 							data-field="level"
-							title={draft.level ? "Уровень по шкале CEFR" : "Этого слова нет в списке уровней CEFR"}>
-							{draft.level ?? "уровень ?"}
+							title={draft.level ? t("word.levelTitle") : t("word.levelUnknown")}>
+							{draft.level ?? t("word.levelMissing")}
 						</span>
 					</span>
 				)}
@@ -213,7 +214,7 @@ const WordCard = ({
 				<select
 					className="language"
 					name="language"
-					aria-label="Язык перевода"
+					aria-label={t("word.language")}
 					value={draft.language}
 					disabled={loading || saving || added}
 					onChange={(event) => {
@@ -249,7 +250,7 @@ const WordCard = ({
 							aria-expanded={detailsOpen}
 							onClick={() => setDetailsOpen(!detailsOpen)}>
 							<ChevronDown size={15} aria-hidden="true" />
-							Подробнее
+							{t("word.more")}
 						</button>
 
 						{/* The grid row grows from 0 to the content: a smooth open without measuring. */}
@@ -263,11 +264,11 @@ const WordCard = ({
 										</p>
 									</div>
 								) : (
-									<p className="no-definition">Определения в словарях нет.</p>
+									<p className="no-definition">{t("word.noDefinition")}</p>
 								)}
 
 								{extras.length > 0 && (
-									<div className="extras" role="group" aria-label="Ещё о слове">
+									<div className="extras" role="group" aria-label={t("word.extras")}>
 										{extras.map((item) => (
 											<button
 												key={item.id}
@@ -284,14 +285,14 @@ const WordCard = ({
 								{extra === "examples" && <ExamplePager examples={examples} word={draft.word} />}
 
 								{extra === "dictionaries" && (
-									<nav className="sources" aria-label="Статья о слове в словарях">
+									<nav className="sources" aria-label={t("word.sources")}>
 										{draft.dictionaries.map((dictionary) => (
 											<a
 												key={dictionary.url}
 												href={dictionary.url}
 												target="_blank"
 												rel="noreferrer"
-												title={`Статья «${draft.word}» в ${dictionary.name}`}>
+												title={t("word.sourceTitle", { word: draft.word, dictionary: dictionary.name })}>
 												{shortName(dictionary.name)}
 												<ExternalLink size={12} aria-hidden="true" />
 											</a>
@@ -308,7 +309,7 @@ const WordCard = ({
 				{onTranslateText ? (
 					<button className="link-action" type="button" onClick={onTranslateText}>
 						<Languages size={15} aria-hidden="true" />
-						Перевести абзац
+						{t("word.translateParagraph")}
 					</button>
 				) : (
 					<span />
@@ -316,16 +317,16 @@ const WordCard = ({
 
 				<div className="actions">
 					<button className="button" type="button" onClick={onClose}>
-						Закрыть
+						{t("card.close")}
 					</button>
 					<button
 						className={added ? "button primary added" : "button primary"}
 						type="button"
-						title={missing.length > 0 ? "Слово заполнено не полностью: подробности у значка вверху" : undefined}
+						title={missing.length > 0 ? t("word.incompleteTitle") : undefined}
 						disabled={loading || saving || properName || (missing.length > 0 && signedIn)}
 						onClick={handleAdd}>
 						{added && <Check size={16} aria-hidden="true" />}
-						{added ? "Добавлено" : signedIn ? "Добавить" : "Войти"}
+						{added ? t("word.added") : signedIn ? t("word.add") : t("word.signIn")}
 					</button>
 				</div>
 			</footer>

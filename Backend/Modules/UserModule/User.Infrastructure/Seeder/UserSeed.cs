@@ -21,15 +21,17 @@ public static class UserSeed
         IConfiguration configuration,
         CancellationToken cancellationToken = default)
     {
+        // The roles are needed by registration, with or without the demo user.
+        await EnsureRoleAsync(roleManager, UserRoles.User);
+        await EnsureRoleAsync(roleManager, UserRoles.Admin);
+
+        // A server in production runs without the demo user and its known password.
         if (!configuration.GetValue<bool>("SeedUser:Enabled"))
             return null;
 
         var email = Required(configuration, "SeedUser:Email");
         var userName = Required(configuration, "SeedUser:UserName");
         var password = Required(configuration, "SeedUser:Password");
-
-        await EnsureRoleAsync(roleManager, UserRoles.User);
-        await EnsureRoleAsync(roleManager, UserRoles.Admin);
 
         var user = await userManager.FindByEmailAsync(email);
 

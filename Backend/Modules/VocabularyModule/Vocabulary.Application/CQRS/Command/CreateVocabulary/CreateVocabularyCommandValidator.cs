@@ -19,6 +19,7 @@ public sealed class CreateVocabularyCommandValidator : AbstractValidator<CreateV
                 word.RuleFor(x => x.WordType).EnumName<CreateVocabularyRequest, WordType>();
                 word.RuleFor(x => x.EnglishLevel).EnumName<CreateVocabularyRequest, Level>();
                 word.RuleFor(x => x.Definition).Definition();
+                word.RuleFor(x => x.DetailedDefinition).DetailedDefinition();
                 word.RuleFor(x => x.Transcription).Transcription();
                 word.RuleFor(x => x.ImageUrl).ImageUrl();
 

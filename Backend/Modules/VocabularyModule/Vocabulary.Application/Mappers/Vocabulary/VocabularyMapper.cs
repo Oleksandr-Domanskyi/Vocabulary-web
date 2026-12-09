@@ -23,6 +23,7 @@ public static class VocabularyMapper
             Dictionaries = model.Dictionaries,
             Translations = model.Translations,
             Definition = model.Definition,
+            DetailedDefinition = model.DetailedDefinition,
             Transcription = model.Transcription,
             CreatedAt = model.CreatedAt,
             ImageUrl = model.ImageUrl
@@ -40,6 +41,7 @@ public static class VocabularyMapper
             Translations = VocabularyRelationsMapper.MapListTranslationRequestToModel(request.Translations),
             Transcription = request.Transcription,
             Definition = request.Definition,
+            DetailedDefinition = request.DetailedDefinition,
             CreatedAt = DateTime.UtcNow,
             ImageUrl = request.ImageUrl
         };
@@ -50,6 +52,7 @@ public static class VocabularyMapper
         model.WordType = GenericEnumMapper.DefineType<WordType>(request.WordType);
         model.Level = GenericEnumMapper.DefineType<Level>(request.EnglishLevel);
         model.Definition = request.Definition;
+        model.DetailedDefinition = request.DetailedDefinition;
         model.Transcription = request.Transcription;
         model.ImageUrl = request.ImageUrl;
         model.Examples = VocabularyRelationsMapper.MapUpdateExamples(model.Examples, request.Examples);

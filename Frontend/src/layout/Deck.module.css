@@ -1,153 +1,101 @@
+/* The card, with room at the sides for the arrows that come out there. */
 .deck {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
+	position: relative;
+
+	padding-inline: 68px;
 }
 
-/* The size does not depend on the word, so nothing moves when rewinding. */
 .stage {
-	height: clamp(430px, calc(100dvh - 390px), 620px);
+	transition: transform 180ms var(--ease);
+
+	/* A finger scrolls the page up and down, and drags the card sideways. */
+	touch-action: pan-y;
 }
 
-.controls {
+.stage[data-dragging] {
+	cursor: grabbing;
+	user-select: none;
+
+	transition: none;
+}
+
+/* Only the arrow: no block. It waits beside the card and comes out when the
+   pointer goes to its side, or when the keyboard reaches it. */
+.arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+
 	display: flex;
 	align-items: center;
-	gap: 16px;
+	justify-content: center;
 
-	padding: 4px;
+	width: 48px;
+	height: 48px;
+	padding: 0;
 
+	color: var(--ink);
 	background: var(--glass);
 	backdrop-filter: var(--blur);
 
 	border: 1px solid var(--line);
-	border-radius: var(--radius);
+	border-radius: 50%;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+
+	opacity: 0;
+	pointer-events: none;
+
+	transition:
+		opacity 180ms ease,
+		transform 220ms var(--ease),
+		background-color 150ms ease;
 }
 
-.controls button {
-	display: flex;
-	padding: 9px 16px;
-
-	color: var(--ink);
-	background: transparent;
-
-	border: none;
-	border-radius: 4px;
+.previous {
+	left: 8px;
+	transform: translate(14px, -50%);
 }
 
-.controls button:hover:enabled {
+.next {
+	right: 8px;
+	transform: translate(-14px, -50%);
+}
+
+.arrow[data-shown],
+.arrow:focus-visible {
+	opacity: 1;
+	pointer-events: auto;
+	transform: translate(0, -50%);
+}
+
+.arrow:hover {
 	background: var(--fill-hover);
 }
 
-.controls button:disabled {
-	opacity: 0.3;
+.arrow:active {
+	transform: translate(0, -50%) scale(0.92);
 }
 
-.controls input {
-	flex: 1;
-
-	min-width: 0;
-	margin: 0;
-
-	accent-color: var(--accent);
-
-	cursor: pointer;
+.arrow:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
-.position {
-	min-width: 84px;
-
-	text-align: center;
-	font-variant-numeric: tabular-nums;
-
-	color: var(--muted);
-}
-
-.strip {
-	position: relative;
-
-	display: flex;
-	gap: 10px;
-
-	padding: 3px 3px 10px;
-
-	overflow-x: auto;
-}
-
-.thumbnail {
-	--letter: 34px;
-
-	position: relative;
-
-	flex: 0 0 136px;
-
-	height: 88px;
-	padding: 0;
-
-	color: var(--ink);
-	background: transparent;
-
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-	overflow: hidden;
-}
-
-.thumbnail:hover {
-	border-color: rgba(255, 255, 255, 0.4);
-}
-
-.thumbnail[aria-current="true"] {
-	border-color: var(--accent);
-	box-shadow: 0 0 0 1px var(--accent);
-}
-
-.thumbnail span {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	left: 0;
-
-	padding: 4px 8px;
-
-	font-size: 14px;
-	text-align: left;
-
-	background: var(--glass);
-
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-@media (max-width: 760px) {
-	.stage {
-		height: 620px;
-	}
-
-	.controls {
-		gap: 8px;
-	}
-
-	.position {
-		min-width: 70px;
+@media (prefers-reduced-motion: reduce) {
+	.stage,
+	.arrow {
+		transition: opacity 150ms ease;
 	}
 }
 
-.controls button,
-.thumbnail {
-	transition:
-		background-color 150ms ease,
-		border-color 150ms ease,
-		opacity 150ms ease;
-}
+/* A phone has no room at the sides and no pointer to come near them: the
+   card is thrown with a finger, or turned with the keys. */
+@media (max-width: 760px), (hover: none) {
+	.deck {
+		padding-inline: 0;
+	}
 
-.controls button:active:enabled {
-	transform: scale(0.94);
-}
-
-.thumbnail :first-child {
-	transition: transform 400ms var(--ease);
-}
-
-.thumbnail:hover :first-child {
-	transform: scale(1.06);
+	.arrow {
+		display: none;
+	}
 }

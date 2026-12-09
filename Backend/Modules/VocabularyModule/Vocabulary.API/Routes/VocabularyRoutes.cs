@@ -18,4 +18,12 @@ public static class RouteNames
     public const string CreateVocabulary = "CreateVocabulary";
     public const string UpdateVocabulary = "UpdateVocabulary";
     public const string DeleteVocabulary = "DeleteVocabulary";
+
+    public const string Pictures = "Pictures";
+    public const string UploadPicture = "UploadPicture";
+    public const string DescribeScene = "DescribeScene";
+    public const string GetPainting = "GetPainting";
+
+    public const string Texts = "Texts";
+    public const string GetDetailedDefinition = "GetDetailedDefinition";
 }

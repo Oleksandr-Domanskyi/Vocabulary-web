@@ -3,17 +3,15 @@ import { Flame } from "lucide-react";
 
 import type {
 	ActivityByDate,
-	ProfileUpdate,
 	UserProfile,
 	UserStatistics,
 } from "../../api/users";
 import AdminPanel from "../AdminPanel/AdminPanel";
-import AiSettingsDialog from "../AiSettingsDialog/AiSettingsDialog";
-import ConfirmDialog from "../Dialog/ConfirmDialog";
 import ProfilePopover from "../ProfilePopover/ProfilePopover";
 
 import styles from "./Account.module.css";
 import accountImage from "../../assets/images/GlobalAccountImage.png";
+import { t } from "../../i18n";
 
 export interface AccountProps {
 	user: UserProfile;
@@ -21,18 +19,25 @@ export interface AccountProps {
 	subscription: string | null;
 	statistics: UserStatistics;
 	streak: number;
+	/** Words learned today, and the goal of the day from the settings. */
+	dailyProgress: number;
+	dailyGoal: number;
 	activity: ActivityByDate;
 	knownWords: number;
 	learningWords: number;
 	favoriteWords: number;
-	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
 	onConfirmEmail: (token: string) => Promise<void>;
-	onDeleteAccount: () => Promise<void>;
+	/** To the settings of the account: profile, subscription, neural network, extension. */
+	onOpenSettings: () => void;
+	/** A report of a bug or an idea; on a phone the menu is the only way to it. */
+	onReport: () => void;
 	onLogout: () => void;
 }
 
 // The backend does not provide the experience required for the next level.
-const REQUIRED_XP = 1000;
+export const REQUIRED_XP = 1000;
+
+const RING_RADIUS = 16;
 
 const Account = ({
 	user,
@@ -40,25 +45,33 @@ const Account = ({
 	subscription,
 	statistics,
 	streak,
+	dailyProgress,
+	dailyGoal,
 	activity,
 	knownWords,
 	learningWords,
 	favoriteWords,
-	onUpdateProfile,
 	onConfirmEmail,
-	onDeleteAccount,
+	onOpenSettings,
+	onReport,
 	onLogout,
 }: AccountProps) => {
 	const [isOpen, setIsOpen] = useState(false);
-	const [dialog, setDialog] = useState<"admin" | "ai" | "delete" | null>(null);
+	const [adminOpen, setAdminOpen] = useState(false);
 	const accountRef = useRef<HTMLDivElement>(null);
 
 	const { level } = statistics;
+	const dayShare = Math.min(1, dailyProgress / Math.max(1, dailyGoal));
 	const avatar = user.avatarUrl || accountImage;
 
-	const openDialog = (name: "admin" | "ai" | "delete") => {
+	const openAdmin = () => {
 		setIsOpen(false);
-		setDialog(name);
+		setAdminOpen(true);
+	};
+
+	const openSettings = () => {
+		setIsOpen(false);
+		onOpenSettings();
 	};
 
 	useEffect(() => {
@@ -96,9 +109,17 @@ const Account = ({
 				onClick={() => setIsOpen((current) => !current)}
 				aria-expanded={isOpen}
 				aria-haspopup="dialog"
-				aria-label="Открыть профиль">
-				<span className={styles.streak} title="Дней подряд">
-					<Flame size={18} aria-hidden="true" />
+				aria-label={t("account.openProfile")}>
+				{/* The day: the ring fills with the words learned today; the number is the streak. */}
+				<span
+					className={styles.streak}
+					data-done={dailyProgress >= dailyGoal || undefined}
+					title={`${t("sidebar.today")}: ${t("deck.positionOf", { index: dailyProgress, total: dailyGoal })}\n${t("account.daysInRow")}: ${streak}`}>
+					<svg className={styles.ring} viewBox="0 0 36 36" aria-hidden="true">
+						<circle className={styles.ringTrack} cx="18" cy="18" r={RING_RADIUS} pathLength={1} />
+						{dayShare > 0 && <circle className={styles.ringValue} cx="18" cy="18" r={RING_RADIUS} pathLength={1} strokeDasharray={`${dayShare} 1`} />}
+					</svg>
+					<Flame size={16} aria-hidden="true" />
 					{streak}
 				</span>
 
@@ -122,29 +143,19 @@ const Account = ({
 					streak={streak}
 					totalExperience={statistics.totalEarnedExperience}
 					activity={activity}
-					onUpdateProfile={onUpdateProfile}
 					onConfirmEmail={onConfirmEmail}
-					onOpenAdmin={() => openDialog("admin")}
-					onOpenAi={() => openDialog("ai")}
-					onDeleteAccount={() => openDialog("delete")}
+					onOpenAdmin={openAdmin}
+					onOpenSettings={openSettings}
+					onReport={() => {
+						setIsOpen(false);
+						onReport();
+					}}
 					onLogout={onLogout}
 					onClose={() => setIsOpen(false)}
 				/>
 			)}
 
-			{dialog === "admin" && <AdminPanel onClose={() => setDialog(null)} />}
-
-			{dialog === "ai" && <AiSettingsDialog onClose={() => setDialog(null)} />}
-
-			{dialog === "delete" && (
-				<ConfirmDialog
-					title="Удалить аккаунт?"
-					text="Аккаунт, роли, подписка и история активности удалятся навсегда."
-					confirmLabel="Удалить аккаунт"
-					onConfirm={onDeleteAccount}
-					onClose={() => setDialog(null)}
-				/>
-			)}
+			{adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
 		</div>
 	);
 };

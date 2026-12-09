@@ -7,6 +7,8 @@
 	align-items: center;
 	gap: 8px;
 
+	min-width: 0;
+
 	height: 44px;
 	padding: 0 12px 0 14px;
 
@@ -27,7 +29,7 @@
 .button:hover,
 .button[aria-expanded="true"] {
 	background: var(--surface);
-	border-color: rgba(255, 255, 255, 0.24);
+	border-color: var(--line-strong);
 }
 
 /* A filter that is on is seen at a glance. */
@@ -45,7 +47,7 @@
 
 @media (max-width: 600px) {
 	/* The chosen value is enough on a phone; the name stays for screen readers. */
-	.label {
+	.label:not([data-keep]) {
 		position: absolute;
 
 		width: 1px;
@@ -84,11 +86,11 @@
 
 	list-style: none;
 
-	background: rgb(33, 36, 40);
+	background: var(--popover);
 
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+	box-shadow: 0 16px 40px var(--shadow);
 
 	transform-origin: top left;
 	animation: listOpen 140ms ease-out;
@@ -130,4 +132,33 @@
 		opacity: 0;
 		transform: translateY(-4px) scale(0.98);
 	}
+}
+
+.value {
+	min-width: 0;
+
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.optionText {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+/* The short form of an option, as on the button: "UA". */
+.short {
+	min-width: 28px;
+	padding: 2px 0;
+
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-align: center;
+
+	color: var(--muted);
+	background: var(--fill);
+
+	border-radius: 4px;
 }

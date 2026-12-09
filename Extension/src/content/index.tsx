@@ -3,6 +3,7 @@
 // A repeated injection starts the tool created the first time anew.
 
 import { createRoot, type Root } from "react-dom/client";
+import { loadLanguage } from "../shared/i18n";
 import App from "./App";
 import styles from "./styles.css?inline";
 
@@ -36,8 +37,16 @@ const start = () => {
 	const choice = globalThis.vocabularyChoice;
 	globalThis.vocabularyChoice = undefined;
 
-	root = createRoot(container);
-	root.render(<App host={host} choice={choice} onClose={stop} />);
+	const current = host;
+
+	// The texts in the language chosen on the site are loaded first.
+	void loadLanguage().then(() => {
+		// Closed meanwhile, or started again.
+		if (host !== current) return;
+
+		root = createRoot(container);
+		root.render(<App host={current} choice={choice} onClose={stop} />);
+	});
 };
 
 if (globalThis.vocabularyTool) {

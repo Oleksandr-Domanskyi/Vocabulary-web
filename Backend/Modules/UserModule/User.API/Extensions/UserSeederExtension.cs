@@ -20,13 +20,12 @@ public static class UserSeederExtension
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var context = services.GetRequiredService<UserDbContext>();
 
-        var userId = await UserSeed.SeedAsync(
+        // Null when SeedUser:Enabled is false: there is no demo user then.
+        return await UserSeed.SeedAsync(
             userManager,
             roleManager,
             context,
             app.Configuration,
             cancellationToken);
-
-        return userId == null ? throw new InvalidOperationException("User Seeder returned null UserId") : (Guid)userId;
     }
 }
