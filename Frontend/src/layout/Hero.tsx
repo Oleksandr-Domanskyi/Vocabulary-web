@@ -17,6 +17,8 @@ const TITLES: Record<SidebarPage, MessageKey> = {
 	known: "pages.known",
 	favorites: "pages.favorites",
 	archive: "pages.archive",
+	hidden: "pages.hidden",
+	review: "practice.review",
 };
 
 /** The name of the page and its actions, on one line. The counts are in the sidebar, the streak in the header. */

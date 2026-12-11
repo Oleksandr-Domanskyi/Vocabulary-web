@@ -328,7 +328,7 @@
 	display: flex;
 	flex-direction: column;
 
-	padding: 66px max(28px, calc((100% - 760px) / 2)) 22px;
+	padding: 66px max(28px, calc((100% - 760px) / 2)) 80px;
 	box-sizing: border-box;
 
 	background: color-mix(in srgb, var(--popover) 60%, transparent);
@@ -503,35 +503,64 @@
 	gap: 6px;
 }
 
-/* The answer: one strip of three, the same as in the study card. */
-.bottom {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 3px;
+/* The answers: glass pills like the one that opens the explanation, in its row, each with
+   the mark of its colour. The one given is tinted; giving it makes the pill jump and a wave
+   go out of it. */
+.answers {
+	position: absolute;
+	right: 28px;
+	bottom: 26px;
+	z-index: 2;
 
-	padding: 3px;
-
-	background: color-mix(in srgb, var(--popover) 70%, transparent);
-
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
+	display: flex;
+	gap: 8px;
 }
 
-.memoryButton {
-	height: 42px;
+.answer {
+	position: relative;
 
-	font-size: 15px;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+
+	padding: 8px 15px 8px 12px;
+
+	font-size: 14.5px;
 	font-weight: 600;
+	white-space: nowrap;
 
-	color: var(--tone);
-	background: transparent;
+	color: #fff;
+	background: rgb(255 255 255 / 0.12);
+	backdrop-filter: blur(8px);
 
-	border: none;
-	border-radius: calc(var(--radius) - 3px);
+	border: 1px solid rgb(255 255 255 / 0.25);
+	border-radius: 999px;
 
 	transition:
-		background-color 150ms ease,
-		transform 120ms ease;
+		transform 180ms var(--ease),
+		background-color 200ms ease,
+		border-color 200ms ease;
+}
+
+/* The wave of an answer just given. */
+.answer::after {
+	content: "";
+
+	position: absolute;
+	inset: -1px;
+
+	border-radius: inherit;
+	box-shadow: 0 0 0 2px var(--tone);
+
+	opacity: 0;
+	pointer-events: none;
+}
+
+.answerIcon {
+	display: grid;
+	place-items: center;
+
+	color: var(--tone);
 }
 
 .hard {
@@ -546,23 +575,38 @@
 	--tone: var(--known);
 }
 
-.memoryButton:hover {
-	background: color-mix(in srgb, var(--tone) 14%, transparent);
+.answer:hover {
+	background: rgb(255 255 255 / 0.2);
 }
 
-/* The answer given last time is filled. */
-.memoryButton[aria-pressed="true"] {
-	background: color-mix(in srgb, var(--tone) 22%, transparent);
+.answer:active {
+	transform: scale(0.94);
 
-	animation: confirm 260ms var(--ease);
+	transition-duration: 80ms;
 }
 
-.memoryButton:focus-visible {
+.answer[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--tone) 30%, rgb(16 17 20 / 0.35));
+	border-color: color-mix(in srgb, var(--tone) 75%, transparent);
+}
+
+.answer[data-pop] {
+	animation: pop 420ms var(--ease);
+}
+
+.answer[data-pop] .answerIcon svg {
+	animation: iconIn 420ms var(--ease);
+}
+
+.answer[data-pop]::after {
+	animation: wave 560ms ease-out;
+}
+
+.answer:focus-visible {
 	outline: 2px solid var(--tone);
-	outline-offset: 1px;
+	outline-offset: 2px;
 }
 
-.memoryButton:active,
 .actions button:active {
 	transform: scale(0.97);
 }
@@ -703,9 +747,35 @@
 	}
 }
 
-@keyframes confirm {
-	50% {
-		transform: scale(1.03);
+@keyframes pop {
+	0% {
+		transform: scale(0.9);
+	}
+
+	45% {
+		transform: scale(1.07);
+	}
+}
+
+@keyframes iconIn {
+	0% {
+		transform: scale(0.4) rotate(-25deg);
+	}
+
+	60% {
+		transform: scale(1.15) rotate(6deg);
+	}
+}
+
+@keyframes wave {
+	0% {
+		opacity: 0.9;
+		transform: scale(1);
+	}
+
+	100% {
+		opacity: 0;
+		transform: scale(1.18, 1.5);
 	}
 }
 
@@ -717,7 +787,7 @@
 	}
 
 	.sheet {
-		padding: 60px 18px 16px;
+		padding: 60px 18px calc(76px + env(safe-area-inset-bottom));
 	}
 
 	.sheetWord h3 {
@@ -726,8 +796,17 @@
 
 	.caption {
 		right: 18px;
-		bottom: 18px;
+		bottom: calc(74px + env(safe-area-inset-bottom));
 		left: 18px;
+	}
+
+	/* The answers in the middle, under the thumb. */
+	.answers {
+		right: 0;
+		bottom: calc(20px + env(safe-area-inset-bottom));
+		left: 0;
+
+		justify-content: center;
 	}
 
 	/* Under the handle of the window. */
@@ -759,7 +838,9 @@
 	}
 
 	.image,
-	.memoryButton[aria-pressed="true"] {
-		animation: none;
+	.answer[data-pop],
+	.answer[data-pop] .answerIcon svg,
+	.answer[data-pop]::after {
+		animation-duration: 1ms;
 	}
 }

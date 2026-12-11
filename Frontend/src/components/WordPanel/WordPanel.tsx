@@ -1,13 +1,16 @@
-import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type AnimationEvent, type MouseEvent } from "react";
 
 import {
 	Archive,
 	ArchiveRestore,
 	BookOpen,
+	Check,
+	Eye,
 	EyeOff,
 	Heart,
 	Pencil,
 	RefreshCw,
+	Repeat,
 	Trash2,
 	Volume2,
 	X,
@@ -23,13 +26,22 @@ import type { Word, WordStatus } from "../WordCard/WordCard";
 import WordImage from "../WordImage/WordImage";
 
 import styles from "./WordPanel.module.css";
-import { t } from "../../i18n";
+import { t, type MessageKey } from "../../i18n";
+
+/** The answers about a word, from not known to known. */
+const ANSWERS: { status: Exclude<WordStatus, "unseen">; label: MessageKey; Icon: typeof Check }[] = [
+	{ status: "hard", label: "word.dontKnow", Icon: X },
+	{ status: "unknown", label: "status.unknown", Icon: Repeat },
+	{ status: "known", label: "word.know", Icon: Check },
+];
 
 export interface WordPanelProps {
 	word: Word;
 	status: WordStatus;
 	isFavorite: boolean;
 	isArchived: boolean;
+	/** "Не интересует": shown only on the page of the hidden words, where the same button brings it back. */
+	isHidden: boolean;
 	onToggleFavorite: (id: string) => void;
 	onStatusChange: (id: string, status: WordStatus) => void;
 	onArchive: (id: string) => void;
@@ -55,6 +67,7 @@ const WordPanel = ({
 	status,
 	isFavorite,
 	isArchived,
+	isHidden,
 	onToggleFavorite,
 	onStatusChange,
 	onArchive,
@@ -70,6 +83,13 @@ const WordPanel = ({
 	const [open, setOpen] = useState(false);
 	// The explanation is written when it is first opened, and kept while the word is shown.
 	const [opened, setOpened] = useState(false);
+	// The answer just given plays its animation once; one given before is only filled.
+	const [popped, setPopped] = useState<WordStatus | null>(null);
+
+	// The wave around the circle is the last to end.
+	const handlePopEnd = (event: AnimationEvent<HTMLButtonElement>) => {
+		if (event.target === event.currentTarget && event.pseudoElement === "::after") setPopped(null);
+	};
 
 	const toggle = () => {
 		setOpen((current) => !current);
@@ -140,9 +160,11 @@ const WordPanel = ({
 						<button
 							type="button"
 							onClick={() => onDismiss(word.id)}
-							title={t("word.notInterested")}
-							aria-label={t("word.notInterested")}>
-							<EyeOff size={18} />
+							title={isHidden ? t("word.showAgain") : t("word.notInterested")}
+							aria-label={isHidden ? t("word.showAgain") : t("word.notInterested")}>
+							{isHidden ?
+								<Eye size={18} />
+							:	<EyeOff size={18} />}
 						</button>
 
 						{onEdit && (
@@ -253,33 +275,32 @@ const WordPanel = ({
 
 					{opened && <Details word={word} onExplain={onExplain} />}
 				</div>
-
-				<div className={styles.bottom}>
-					<button
-						type="button"
-						className={`${styles.memoryButton} ${styles.hard}`}
-						aria-pressed={status === "hard"}
-						onClick={() => onStatusChange(word.id, "hard")}>
-						{t("word.dontKnow")}
-					</button>
-
-					<button
-						type="button"
-						className={`${styles.memoryButton} ${styles.unknown}`}
-						aria-pressed={status === "unknown"}
-						onClick={() => onStatusChange(word.id, "unknown")}>
-						{t("status.unknown")}
-					</button>
-
-					<button
-						type="button"
-						className={`${styles.memoryButton} ${styles.known}`}
-						aria-pressed={status === "known"}
-						onClick={() => onStatusChange(word.id, "known")}>
-						{t("word.know")}
-					</button>
-				</div>
 			</aside>
+
+			{/* How well the word is known: over the picture and over the explanation alike, so
+			    they do not move when the card turns. */}
+			<div className={styles.answers}>
+				{ANSWERS.map(({ status: answer, label, Icon }) => (
+					<button
+						key={answer}
+						type="button"
+						className={`${styles.answer} ${styles[answer]}`}
+						aria-pressed={status === answer}
+						data-pop={popped === answer || undefined}
+						onClick={(event) => {
+							setPopped(answer);
+							onStatusChange(word.id, answer);
+							// After a press of the mouse or a finger Space turns the card again, not this button.
+							if (event.detail > 0) event.currentTarget.blur();
+						}}
+						onAnimationEnd={handlePopEnd}>
+						<span className={styles.answerIcon}>
+							<Icon size={16} strokeWidth={2.8} />
+						</span>
+						{t(label)}
+					</button>
+				))}
+			</div>
 		</article>
 	);
 };

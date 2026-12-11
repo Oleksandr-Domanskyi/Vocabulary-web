@@ -1,4 +1,4 @@
-/* Two groups: the words, and the ways to practise them. */
+/* The pages of the words, the ways to practise them, and at the bottom one line of signs. */
 .SideBar {
 	position: sticky;
 	top: 65px;
@@ -6,19 +6,24 @@
 	display: flex;
 	flex-direction: column;
 	flex-shrink: 0;
-	gap: 28px;
+	gap: 24px;
 
 	width: 232px;
 	height: calc(100dvh - 65px);
-	padding: 20px 12px 24px;
+	padding: 20px 12px 16px;
 	box-sizing: border-box;
 
+	overflow-x: hidden;
 	overflow-y: auto;
 
 	background: var(--glass);
 	backdrop-filter: var(--blur);
 
 	border-right: 1px solid var(--line);
+
+	transition:
+		width 240ms var(--ease),
+		padding 240ms var(--ease);
 }
 
 .navigation,
@@ -33,16 +38,6 @@
 	padding: 0;
 
 	list-style: none;
-}
-
-.groupTitle {
-	margin: 0 0 6px;
-	padding: 0 12px;
-
-	font-size: 13px;
-	font-weight: 600;
-
-	color: var(--muted);
 }
 
 .navItem,
@@ -83,13 +78,25 @@
 	outline-offset: -2px;
 }
 
-/* The page shown: a line of the accent at the left edge. */
+/* The page shown: its ground and a line of the accent at the left edge. It is one element,
+   which slides from the page left to the page chosen; what is written lies over it. */
 .navItem.active {
 	color: var(--ink);
-	background: var(--fill-hover);
 }
 
-.navItem.active::before {
+.highlight {
+	position: absolute;
+	inset: 0;
+
+	background: var(--fill-hover);
+	border-radius: var(--radius);
+}
+
+.navItem > :not(.highlight) {
+	position: relative;
+}
+
+.highlight::before {
 	content: "";
 
 	position: absolute;
@@ -106,7 +113,13 @@
 .navIcon {
 	flex-shrink: 0;
 
-	transition: color 160ms ease;
+	transition:
+		color 160ms ease,
+		transform 200ms var(--ease);
+}
+
+.navItem:hover .navIcon {
+	transform: translateX(2px);
 }
 
 .navItem.active .navIcon {
@@ -120,18 +133,112 @@
 	text-overflow: ellipsis;
 }
 
+/* Quiet: the names are read, the counts only glanced at. */
 .navCount {
-	font-size: 13px;
+	font-size: 12.5px;
 	font-variant-numeric: tabular-nums;
+
+	color: var(--muted);
+	opacity: 0.75;
+}
+
+.navItem.active .navCount {
+	color: var(--ink);
+	opacity: 1;
+}
+
+/* The archive and the hidden words, under their line. */
+.fold {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+
+	overflow: hidden;
+}
+
+.navItem.nested {
+	min-height: 36px;
+	padding-left: 24px;
+}
+
+.chevron {
+	flex-shrink: 0;
+
+	color: var(--muted);
+
+	transition: transform 220ms var(--ease);
+}
+
+.chevron[data-open] {
+	transform: rotate(180deg);
+}
+
+.groupTitle {
+	margin: 0 0 6px;
+	padding: 0 12px;
+
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
 
 	color: var(--muted);
 }
 
-/* The settings and the report, pushed to the bottom, under a line. */
+/* The ways not made yet, folded under one quiet line. */
+.groupToggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	width: 100%;
+	min-height: 34px;
+	margin-top: 2px;
+	padding: 0 12px;
+
+	font-size: 13px;
+	font-weight: 500;
+	text-align: left;
+	white-space: nowrap;
+
+	color: var(--muted);
+	background: none;
+
+	border: none;
+	border-radius: var(--radius);
+
+	transition: color 160ms ease;
+}
+
+.groupToggle:hover {
+	color: var(--ink);
+}
+
+.groupToggle:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.soonCount {
+	margin-left: auto;
+
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+
+	opacity: 0.75;
+}
+
+/* A way to practise that is not made yet: quieter. */
+.mode {
+	cursor: default;
+
+	opacity: 0.72;
+}
+
+/* The bottom: a report, the settings and narrowing the sidebar, as signs in one line. */
 .footer {
 	display: flex;
-	flex-direction: column;
-	gap: 2px;
+	align-items: center;
+	gap: 4px;
 
 	margin-top: auto;
 	padding-top: 12px;
@@ -139,57 +246,287 @@
 	border-top: 1px solid var(--line);
 }
 
-/* A way to practise that is not made yet: quieter, with its mark. */
-.mode {
-	cursor: default;
-
-	opacity: 0.72;
-}
-
-.soon {
+.iconButton {
+	display: grid;
+	place-items: center;
 	flex-shrink: 0;
 
+	width: 38px;
+	height: 38px;
+	padding: 0;
+
 	color: var(--muted);
+	background: transparent;
+
+	border: none;
+	border-radius: var(--radius);
+
+	transition:
+		background-color 160ms ease,
+		color 160ms ease,
+		transform 120ms ease;
 }
 
-/* Narrower: the words become a row of tabs; the practice waits until it is made. */
-@media (max-width: 900px) {
-	.SideBar {
-		position: static;
-		gap: 2px;
+.iconButton:hover {
+	color: var(--ink);
+	background: var(--fill);
+}
 
-		width: 100%;
+.iconButton:active {
+	transform: scale(0.92);
+}
+
+.iconButton:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.railButton {
+	margin-left: auto;
+}
+
+/* The name of a sign, by it. */
+.tip {
+	position: fixed;
+	z-index: 2000;
+
+	padding: 5px 9px;
+
+	font-size: 12.5px;
+	font-weight: 600;
+	white-space: nowrap;
+
+	color: var(--ink);
+	background: var(--popover);
+
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+
+	translate: 0 -50%;
+	pointer-events: none;
+}
+
+.tip[data-above] {
+	translate: -50% -100%;
+}
+
+/* "Ещё" and what it opens are a phone's, as is the review among the tabs. */
+.phoneOnly,
+.moreButton,
+.shade,
+.more {
+	display: none;
+}
+
+/* Narrowed to the signs: the names come as tips; the practice, not made yet, waits. */
+.SideBar[data-rail] {
+	width: 64px;
+	padding-inline: 10px;
+}
+
+.SideBar[data-rail] .navItem {
+	justify-content: center;
+
+	padding: 0;
+}
+
+.SideBar[data-rail] .navLabel,
+.SideBar[data-rail] .navCount,
+.SideBar[data-rail] .chevron,
+.SideBar[data-rail] .groupTitle,
+.SideBar[data-rail] .groupToggle,
+.SideBar[data-rail] .modes {
+	display: none;
+}
+
+.SideBar[data-rail] .navItem:hover .navIcon {
+	transform: none;
+}
+
+.SideBar[data-rail] .highlight::before {
+	top: 12px;
+	bottom: 12px;
+}
+
+.SideBar[data-rail] .footer {
+	flex-direction: column;
+}
+
+.SideBar[data-rail] .railButton {
+	margin-left: 0;
+}
+
+/* A phone: the pages are a bar at the bottom, under the thumb; it steps aside while the words
+   are scrolled down. The set-aside pages, the report and the settings are behind "Ещё". */
+@media (max-width: 900px) {
+	.SideBar,
+	.SideBar[data-rail] {
+		position: fixed;
+		top: auto;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 90;
+
+		width: auto;
 		height: auto;
-		padding: 6px 10px;
+		padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
 
 		overflow: visible;
 
+		background: var(--popover);
+		backdrop-filter: none;
+
+		border-top: 1px solid var(--line);
 		border-right: none;
-		border-bottom: 1px solid var(--line);
+
+		transition: transform 260ms var(--ease);
 	}
 
-	.navigation {
-		flex-direction: row;
-
-		overflow-x: auto;
+	.SideBar[data-hidden] {
+		transform: translateY(100%);
 	}
 
-	.groupTitle,
-	.navIcon,
+	.wide,
 	.practice,
 	.footer {
 		display: none;
 	}
 
-	.navItem.active::before {
-		top: auto;
-		right: 12px;
-		bottom: 0;
-		left: 12px;
+	.navigation {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 2px;
+	}
 
-		width: auto;
-		height: 2px;
+	.navItem,
+	.SideBar[data-rail] .navItem {
+		flex-direction: column;
+		justify-content: center;
+		gap: 3px;
 
-		border-radius: 2px 2px 0 0;
+		min-height: 52px;
+		padding: 7px 2px 4px;
+
+		text-align: center;
+	}
+
+	.navItem:hover {
+		background: transparent;
+	}
+
+	.navItem:hover .navIcon {
+		transform: none;
+	}
+
+	.navLabel,
+	.SideBar[data-rail] .navLabel {
+		display: block;
+		flex: none;
+
+		max-width: 100%;
+
+		font-size: 11px;
+		font-weight: 600;
+	}
+
+	.navCount,
+	.SideBar[data-rail] .navCount {
+		display: none;
+	}
+
+	.moreButton,
+	.phoneOnly {
+		display: flex;
+	}
+
+	/* The page shown: its sign on a small pill of its ground, no line at the edge. */
+	.navigation .highlight {
+		inset: auto;
+		top: 3px;
+		left: calc(50% - 28px);
+
+		width: 56px;
+		height: 26px;
+
+		border-radius: 999px;
+	}
+
+	.navigation .highlight::before {
+		display: none;
+	}
+
+	.navigation .navItem.active .navIcon {
+		color: var(--accent);
+	}
+
+	.shade {
+		position: fixed;
+		inset: 0;
+		z-index: 95;
+
+		display: block;
+
+		background: var(--backdrop);
+	}
+
+	.more {
+		position: fixed;
+		right: 8px;
+		bottom: calc(72px + env(safe-area-inset-bottom));
+		z-index: 96;
+
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+
+		width: min(260px, calc(100vw - 16px));
+		padding: 6px;
+		box-sizing: border-box;
+
+		background: var(--popover);
+
+		border: 1px solid var(--line);
+		border-radius: calc(var(--radius) + 4px);
+		box-shadow: 0 16px 40px rgb(0 0 0 / 0.4);
+	}
+
+	.more .navItem {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 12px;
+
+		min-height: 44px;
+		padding: 0 12px;
+
+		text-align: left;
+	}
+
+	.more .navLabel {
+		flex: 1;
+
+		font-size: 14.5px;
+		font-weight: 500;
+	}
+
+	.more .navCount {
+		display: inline;
+	}
+
+	.rule {
+		width: 100%;
+		margin: 4px 0;
+
+		border: none;
+		border-top: 1px solid var(--line);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.SideBar,
+	.chevron,
+	.navIcon {
+		transition: none;
 	}
 }

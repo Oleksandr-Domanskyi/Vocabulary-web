@@ -1,0 +1,587 @@
+/* The review is not the deck: no card. The picture to recall the word by, the steps it has
+   climbed, the word large under them; then the answer, when asked for, and the two answers,
+   each with the time it sends the word away for. */
+.review {
+	display: flex;
+	flex-direction: column;
+	gap: 26px;
+
+	max-width: 760px;
+	margin: 0 auto;
+}
+
+/* The session: one mark a word, coloured by its answer as it is given. */
+.top {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+
+.track {
+	display: flex;
+	flex: 1;
+	gap: 4px;
+
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.track li {
+	flex: 1;
+
+	height: 4px;
+
+	background: var(--line);
+	border-radius: 2px;
+
+	transition: background-color 300ms ease;
+}
+
+.track li[data-current] {
+	background: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+.track li[data-answer="hard"] {
+	background: var(--danger);
+}
+
+.track li[data-answer="known"] {
+	background: var(--known);
+}
+
+.count {
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+
+	color: var(--muted);
+}
+
+.stage {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 18px;
+
+	min-height: 500px;
+
+	text-align: center;
+}
+
+/* The picture, to recall the word by: the whole scene, as in the list. */
+.recall {
+	position: relative;
+
+	width: min(360px, 100%);
+	aspect-ratio: 4 / 3;
+}
+
+/* Over the box rather than in it: a picture in the flow would stretch the box to its own height. */
+.recall .picture {
+	position: absolute;
+	inset: 0;
+
+	width: 100%;
+	height: 100%;
+
+	border: 1px solid var(--line);
+	border-radius: 12px;
+
+	--letter: 88px;
+}
+
+/* The level in the corner, as on the cards of the list. */
+.level {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+
+	padding: 2px 7px;
+
+	font-size: 12px;
+	font-weight: 700;
+
+	color: var(--ink);
+	background: var(--glass);
+	backdrop-filter: var(--blur);
+
+	border-radius: 6px;
+}
+
+/* The card of the word beside the picture while the word is pointed at: only to look at. */
+.peek {
+	position: absolute;
+	top: 0;
+	left: calc(100% + 20px);
+	z-index: 3;
+
+	width: 230px;
+
+	text-align: left;
+
+	border-radius: var(--radius);
+	box-shadow: 0 14px 40px var(--shadow);
+
+	pointer-events: none;
+}
+
+/* The steps the word has come through: each "Пам'ятаю" lights the next one. */
+.steps {
+	display: flex;
+	gap: 5px;
+
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.steps li {
+	width: 22px;
+	height: 5px;
+
+	background: var(--line);
+	border-radius: 3px;
+
+	transition:
+		background-color 380ms ease,
+		transform 380ms var(--ease);
+}
+
+.steps li[data-lit] {
+	background: var(--accent);
+}
+
+/* What the answer did: the steps lift on "Пам'ятаю", flush red as they empty on "Не пам'ятаю". */
+.steps[data-answer="known"] li[data-lit] {
+	transform: scaleY(1.6);
+}
+
+.steps[data-answer="hard"] li {
+	background: color-mix(in srgb, var(--danger) 55%, var(--line));
+}
+
+.head {
+	--space: min(640px, 88vw);
+
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+
+	margin-top: 6px;
+}
+
+.word {
+	max-width: var(--space);
+	margin: 0;
+
+	/* A letter is about 0.55em wide: the longest part takes no more than the width there is. */
+	font-size: clamp(22px, calc(var(--space) * 1.6 / var(--chars, 6)), 60px);
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	overflow-wrap: break-word;
+
+	color: var(--ink);
+}
+
+/* The word is a button: pointed at, it shows its card beside the picture. */
+.word button {
+	padding: 0;
+
+	font: inherit;
+	letter-spacing: inherit;
+
+	color: inherit;
+	background: none;
+
+	border: none;
+	cursor: help;
+}
+
+.word button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+	border-radius: 6px;
+}
+
+.entry {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+
+	margin: 0;
+
+	font-size: 16px;
+
+	color: var(--muted);
+}
+
+.speak {
+	display: grid;
+	place-items: center;
+
+	width: 34px;
+	height: 34px;
+	padding: 0;
+
+	color: var(--muted);
+	background: transparent;
+
+	border: none;
+	border-radius: 50%;
+
+	transition:
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.speak:hover,
+.speak[aria-pressed="true"] {
+	color: var(--ink);
+	background: var(--fill);
+}
+
+/* Asks for the answer; the word is to be recalled first. */
+.show {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+
+	padding: 10px 18px;
+
+	font-size: 15px;
+	font-weight: 600;
+
+	color: var(--ink);
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: 999px;
+
+	transition: background-color 150ms ease;
+}
+
+.show:hover {
+	background: var(--fill-hover);
+}
+
+.show kbd,
+.choiceLabel kbd {
+	padding: 0 5px;
+
+	font-family: inherit;
+	font-size: 11px;
+	font-weight: 600;
+
+	border: 1px solid currentColor;
+	border-radius: 4px;
+	opacity: 0.55;
+}
+
+.answer {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+
+	max-width: 56ch;
+}
+
+.translation {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+
+	margin: 0;
+
+	font-size: clamp(24px, 3.4vw, 32px);
+	font-weight: 600;
+	line-height: 1.2;
+
+	color: var(--accent);
+}
+
+.definition {
+	margin: 0;
+
+	font-size: 16px;
+	line-height: 1.55;
+
+	color: var(--ink);
+	opacity: 0.85;
+}
+
+.example {
+	margin: 0;
+
+	font-size: 15px;
+	line-height: 1.5;
+
+	color: var(--muted);
+}
+
+/* The translation under its text. */
+.translated {
+	display: block;
+
+	margin-top: 2px;
+
+	font-size: 0.93em;
+
+	color: var(--muted);
+}
+
+.example mark {
+	padding: 0 3px;
+
+	color: var(--ink);
+	background: color-mix(in srgb, var(--accent) 22%, transparent);
+
+	border-radius: 3px;
+}
+
+/* The answers, each with what it does to the word: when it comes back. */
+.choices {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 10px;
+
+	width: 100%;
+	max-width: 480px;
+	margin: 0 auto;
+}
+
+.choice {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+
+	padding: 12px 10px;
+
+	color: var(--ink);
+	background: color-mix(in srgb, var(--tone) 8%, transparent);
+
+	border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+	border-radius: 14px;
+
+	transition:
+		background-color 160ms ease,
+		border-color 160ms ease,
+		transform 160ms var(--ease);
+}
+
+.choiceLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+
+	font-size: 15.5px;
+	font-weight: 600;
+
+	color: var(--tone);
+}
+
+.choiceWhen {
+	font-size: 12.5px;
+
+	color: var(--muted);
+}
+
+.choice:hover {
+	background: color-mix(in srgb, var(--tone) 16%, transparent);
+
+	transform: translateY(-2px);
+}
+
+.choice:active {
+	transform: scale(0.97);
+
+	transition-duration: 80ms;
+}
+
+.choice[data-chosen] {
+	background: color-mix(in srgb, var(--tone) 26%, transparent);
+	border-color: var(--tone);
+}
+
+.choice:focus-visible {
+	outline: 2px solid var(--tone);
+	outline-offset: 2px;
+}
+
+.hard {
+	--tone: var(--danger);
+}
+
+.known {
+	--tone: var(--known);
+}
+
+/* Nothing to recall, or the review over: what came of it and when the next words come. */
+.end {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+
+	padding: 56px 16px;
+
+	text-align: center;
+}
+
+.end h2 {
+	margin: 0;
+
+	font-size: 24px;
+}
+
+.end p {
+	max-width: 44ch;
+	margin: 0;
+
+	color: var(--muted);
+}
+
+.track[data-large] {
+	flex: none;
+
+	width: min(520px, 100%);
+	margin: 6px 0;
+}
+
+.track[data-large] li {
+	height: 8px;
+
+	border-radius: 4px;
+}
+
+.tally {
+	display: flex;
+	gap: 28px;
+
+	margin: 6px 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.tally li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+
+	font-size: 13.5px;
+	font-weight: 600;
+
+	color: var(--tone);
+}
+
+.tally strong {
+	font-size: 30px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+
+.next {
+	font-size: 14.5px;
+}
+
+.end button {
+	margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+	.review {
+		gap: 20px;
+	}
+
+	.stage {
+		gap: 18px;
+
+		min-height: 430px;
+	}
+
+	.recall {
+		width: min(300px, 100%);
+	}
+
+	/* No room beside the picture: the card lies over its corner. */
+	.peek {
+		top: 8px;
+		right: 8px;
+		left: auto;
+
+		width: min(190px, 52vw);
+	}
+
+	.word {
+		font-size: clamp(20px, calc(var(--space) * 1.6 / var(--chars, 6)), 44px);
+	}
+
+	.choices {
+		gap: 8px;
+	}
+
+	.choice {
+		padding: 10px 6px;
+	}
+}
+
+/* A finger has no keys to be shown. */
+@media (hover: none) {
+	.show kbd,
+	.choiceLabel kbd {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.steps li,
+	.track li,
+	.choice {
+		transition: none;
+	}
+}
+
+/* A narrow window: the card goes over the picture's corner rather than off the page. */
+@media (min-width: 761px) and (max-width: 1180px) {
+	.peek {
+		top: 8px;
+		right: 8px;
+		left: auto;
+
+		width: 200px;
+	}
+}
+
+/* The answer opened: the picture steps back to leave it room. */
+.stage[data-revealed] .recall {
+	width: min(230px, 100%);
+}
+
+.recall {
+	transition: width 320ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.recall {
+		transition: none;
+	}
+}
+
+/* Scrolled into sight, the answers keep clear of the window's edge and the phone's tab bar. */
+.choices {
+	scroll-margin-bottom: 16px;
+}
+
+@media (max-width: 760px) {
+	.choices {
+		scroll-margin-bottom: calc(64px + 12px + env(safe-area-inset-bottom));
+	}
+}

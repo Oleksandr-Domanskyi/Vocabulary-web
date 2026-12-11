@@ -7,6 +7,23 @@ import { getDateKey } from "../utils/date";
 // The backend has no endpoints for marks and for recording activity, so they
 // are stored in the browser, separately for each user.
 
+/** A word in the spaced repetition: the step it has come to, and the day it is to be recalled. */
+export interface Review {
+	/** An index into REVIEW_DAYS. */
+	step: number;
+	/** YYYY-MM-DD. */
+	due: string;
+}
+
+/** Days until a word is recalled again, by its step: each "Знаю" sends it one step further. */
+export const REVIEW_DAYS = [1, 2, 4, 7, 15, 30, 60];
+
+export const addDays = (date: string, days: number) => {
+	const [year, month, day] = date.split("-").map(Number);
+
+	return getDateKey(new Date(year, month - 1, day + days));
+};
+
 interface Progress {
 	/** Date when the word was marked as known, by word ID. */
 	known: Record<string, string>;
@@ -16,6 +33,10 @@ interface Progress {
 	hard: string[];
 	favorites: string[];
 	archived: string[];
+	/** "Не интересует": out of every list but its own. Older saved progress has none. */
+	hidden: string[];
+	/** Words recalled at least once in the repetition. Older saved progress has none. */
+	reviews: Record<string, Review>;
 	activity: ActivityByDate;
 }
 
@@ -25,6 +46,8 @@ const EMPTY: Progress = {
 	hard: [],
 	favorites: [],
 	archived: [],
+	hidden: [],
+	reviews: {},
 	activity: {},
 };
 
@@ -99,12 +122,36 @@ export const useProgress = (userId: string) => {
 			hard: new Set(progress.hard),
 			favorites: new Set(progress.favorites),
 			archived: new Set(progress.archived),
+			hidden: new Set(progress.hidden),
 		}),
 		[progress],
 	);
 
+	/**
+	 * An answer in the repetition: the word gets that status, as in the deck, and its next day.
+	 * "Знаю" moves it a step further, "Учу" keeps its step, "Не знаю" starts it again from tomorrow.
+	 */
+	const reviewWord = (id: string, answer: Exclude<WordStatus, "unseen">) => {
+		changeStatus(id, answer);
+		update((current) => {
+			const today = getDateKey(new Date());
+			const step = current.reviews[id]?.step ?? 0;
+			const next =
+				answer === "known" ? Math.min(step + 1, REVIEW_DAYS.length - 1)
+				: answer === "unknown" ? step
+				: 0;
+
+			return {
+				...current,
+				reviews: { ...current.reviews, [id]: { step: next, due: addDays(today, REVIEW_DAYS[next]) } },
+			};
+		});
+	};
+
 	return {
 		...marks,
+		reviews: progress.reviews,
+		reviewWord,
 		knownDates: progress.known,
 		activity: progress.activity,
 		changeStatus,
@@ -117,6 +164,11 @@ export const useProgress = (userId: string) => {
 			update((current) => ({
 				...current,
 				archived: toggle(current.archived, id),
+			})),
+		toggleHidden: (id: string) =>
+			update((current) => ({
+				...current,
+				hidden: toggle(current.hidden, id),
 			})),
 	};
 };

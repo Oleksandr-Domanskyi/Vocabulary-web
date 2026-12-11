@@ -26,8 +26,9 @@
 		flex-direction: column;
 	}
 
+	/* Room under the words for the bar of the pages at the bottom of the screen. */
 	.content {
 		width: 100%;
-		padding: 20px 16px 48px;
+		padding: 20px 16px calc(48px + 64px + env(safe-area-inset-bottom));
 	}
 }

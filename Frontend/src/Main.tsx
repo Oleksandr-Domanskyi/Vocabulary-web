@@ -6,6 +6,7 @@ import Toolbar from "./layout/Toolbar";
 import CardCollection from "./layout/CardCollection";
 import type { ViewMode } from "./layout/CardCollection";
 import Deck from "./layout/Deck";
+import Review from "./layout/Review";
 import WordModal from "./components/WordModal/WordModal";
 import SupportCenter from "./components/Support/SupportCenter";
 import StudyCard from "./components/StudyCard/StudyCard";
@@ -111,10 +112,8 @@ const Main = ({
 	onWordDeleted,
 }: MainProps) => {
 	const progress = useProgress(user.userId);
-	const { known, unknown, hard, favorites, archived } = progress;
-	const { changeStatus, toggleFavorite, toggleArchive } = progress;
-
-	const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+	const { known, unknown, hard, favorites, archived, hidden } = progress;
+	const { changeStatus, toggleFavorite, toggleArchive, toggleHidden, reviews, reviewWord } = progress;
 
 	const [search, setSearch] = useState("");
 	const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
@@ -178,15 +177,19 @@ const Main = ({
 	};
 
 	const availableWords = useMemo(
-		() => words.filter((word) => !dismissed.has(word.id)),
-		[words, dismissed],
+		() => words.filter((word) => !hidden.has(word.id)),
+		[words, hidden],
 	);
 
 	const filteredWords = useMemo(() => {
 		const query = search.trim().toLocaleLowerCase();
 
-		return availableWords.filter((word) => {
+		// The hidden words are only on their own page.
+		return words.filter((word) => {
 			const id = word.id;
+
+			if (hidden.has(id) !== (activePage === "hidden")) return false;
+
 			const isArchived = archived.has(id);
 			const status = getWordStatus(id);
 
@@ -209,6 +212,9 @@ const Main = ({
 					break;
 				case "archive":
 					matchesPage = isArchived;
+					break;
+				case "hidden":
+					matchesPage = true;
 					break;
 			}
 
@@ -243,7 +249,8 @@ const Main = ({
 				translationFilter === "all" ? word : inLanguage(word, translationFilter),
 			);
 	}, [
-		availableWords,
+		words,
+		hidden,
 		search,
 		levelFilter,
 		translationFilter,
@@ -267,8 +274,28 @@ const Main = ({
 			).length,
 			favorites: activeWords.filter((word) => favorites.has(word.id)).length,
 			archived: availableWords.filter((word) => archived.has(word.id)).length,
+			hidden: words.filter((word) => hidden.has(word.id)).length,
 		};
-	}, [availableWords, known, unknown, hard, favorites, archived]);
+	}, [words, availableWords, known, unknown, hard, favorites, archived, hidden]);
+
+	// The spaced repetition: the words marked once, not put aside, whose day has come. The words
+	// not known come first, then those being learnt, then the known; the longest due first.
+	const review = useMemo(() => {
+		const today = getDateKey(new Date());
+		const marked = availableWords.filter((word) => !archived.has(word.id) && getWordStatus(word.id) !== "unseen");
+		const dueOf = (id: string) => reviews[id]?.due ?? today;
+		const order: Record<string, number> = { hard: 0, unknown: 1, known: 2 };
+
+		const due = marked
+			.filter((word) => dueOf(word.id) <= today)
+			.sort((a, b) => order[getWordStatus(a.id)] - order[getWordStatus(b.id)] || dueOf(a.id).localeCompare(dueOf(b.id)));
+
+		const later = marked.map((word) => dueOf(word.id)).filter((date) => date > today).sort();
+		const next = later.length ? { date: later[0], count: later.filter((date) => date === later[0]).length } : null;
+
+		return { due, next, hasMarked: marked.length > 0 };
+		// getWordStatus reads known, unknown and hard.
+	}, [availableWords, archived, reviews, known, unknown, hard]);
 
 	const fullActivity = useMemo(
 		() => mergeActivity(activity, progress.activity),
@@ -316,21 +343,15 @@ const Main = ({
 		setSelectedWordId(filteredWords[selectedWordIndex + 1].id);
 	};
 
-	const dismissWord = (id: string) => {
+	// "Не интересует" hides the word, and on the page of the hidden ones brings it back: either
+	// way it leaves the page shown, so the window goes on to its neighbour.
+	const toggleHiddenWord = (id: string) => {
 		const currentIndex = filteredWords.findIndex((word) => word.id === id);
+		const neighbour = filteredWords[currentIndex + 1] ?? filteredWords[currentIndex - 1];
 
-		if (currentIndex === -1) return;
+		toggleHidden(id);
 
-		const next = filteredWords[currentIndex + 1];
-		const previous = filteredWords[currentIndex - 1];
-
-		setDismissed((current) => {
-			const updated = new Set(current);
-			updated.add(id);
-			return updated;
-		});
-
-		setSelectedWordId((next ?? previous)?.id ?? null);
+		if (currentIndex !== -1) setSelectedWordId(neighbour?.id ?? null);
 	};
 
 	const resetFilters = () => {
@@ -355,10 +376,11 @@ const Main = ({
 		status: getWordStatus(word.id),
 		isFavorite: favorites.has(word.id),
 		isArchived: archived.has(word.id),
+		isHidden: hidden.has(word.id),
 		onToggleFavorite: toggleFavorite,
 		onStatusChange: changeStatus,
 		onArchive: toggleArchive,
-		onDismiss: dismissWord,
+		onDismiss: toggleHiddenWord,
 		// Only an admin changes a card; a user adds words and deletes their own, but does not edit them.
 		onEdit: isAdmin ? () => setEditor({ wordId: word.id }) : undefined,
 		// A poor picture is drawn again by an administrator.
@@ -431,15 +453,32 @@ const Main = ({
 						knownWords={counts.known}
 						favoriteWords={counts.favorites}
 						archivedWords={counts.archived}
+						hiddenWords={counts.hidden}
+						reviewWords={review.due.length}
 						onReport={() => setReportOpen(true)}
 						onOpenSettings={() => openSettings()}
 					/>
 
 					<main className={styles.content}>
 						<Hero page={activePage}>
-							<PageActions viewMode={viewMode} onViewModeChange={changeView} onAddWord={() => setEditor({ wordId: null })} />
+							{activePage !== "review" && (
+								<PageActions viewMode={viewMode} onViewModeChange={changeView} onAddWord={() => setEditor({ wordId: null })} />
+							)}
 						</Hero>
 
+						{activePage === "review" ?
+							<Review
+								words={review.due}
+								findWord={(id) => availableWords.find((word) => word.id === id)}
+								reviews={reviews}
+								getStatus={getWordStatus}
+								isFavorite={(id) => favorites.has(id)}
+								hasMarked={review.hasMarked}
+								next={review.next}
+								onAnswer={reviewWord}
+								onDone={() => navigate("all")}
+							/>
+						:	<>
 						<Toolbar
 							search={search}
 							onSearchChange={setSearch}
@@ -476,6 +515,8 @@ const Main = ({
 								onOpenCard={setSelectedWordId}
 								onToggleFavorite={toggleFavorite}
 							/>
+						}
+						</>
 						}
 					</main>
 				</div>

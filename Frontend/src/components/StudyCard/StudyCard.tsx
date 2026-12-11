@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { Archive, ArchiveRestore, BookOpen, EyeOff, Heart, Pencil, RotateCcw, RotateCw, Trash2, Volume2 } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Eye, EyeOff, Heart, Pencil, RotateCcw, RotateCw, Trash2, Volume2 } from "lucide-react";
 
 import { useSpeech } from "../../hooks/useSpeech";
 import type { DeckPlace } from "../../layout/Deck";
@@ -50,6 +50,7 @@ const StudyCard = ({
 	status,
 	isFavorite,
 	isArchived,
+	isHidden,
 	onToggleFavorite,
 	onStatusChange,
 	onArchive,
@@ -155,8 +156,12 @@ const StudyCard = ({
 				{isArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
 			</button>
 
-			<button type="button" onClick={() => onDismiss(word.id)} title={t("word.notInterested")} aria-label={t("word.notInterested")}>
-				<EyeOff size={18} />
+			<button
+				type="button"
+				onClick={() => onDismiss(word.id)}
+				title={isHidden ? t("word.showAgain") : t("word.notInterested")}
+				aria-label={isHidden ? t("word.showAgain") : t("word.notInterested")}>
+				{isHidden ? <Eye size={18} /> : <EyeOff size={18} />}
 			</button>
 
 			{onEdit && (
