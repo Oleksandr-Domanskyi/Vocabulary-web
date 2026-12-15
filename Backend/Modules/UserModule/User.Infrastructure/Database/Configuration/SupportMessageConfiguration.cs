@@ -22,7 +22,6 @@ public sealed class SupportMessageConfiguration : IEntityTypeConfiguration<Suppo
         builder.Property(x => x.Word)
             .HasMaxLength(SupportTicketLimits.Word);
 
-        // A picture belongs to one message.
         builder.HasOne(x => x.Attachment)
             .WithMany()
             .HasForeignKey(x => x.AttachmentId)

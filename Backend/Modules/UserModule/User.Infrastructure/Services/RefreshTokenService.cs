@@ -9,8 +9,7 @@ public sealed class RefreshTokenService(IRefreshTokenRepository repository) : IR
     public Task<RefreshToken?> GetByTokenHashAsync(string tokenHash) => repository.GetByTokenHashAsync(tokenHash);
     public Task<RefreshToken> CreateAsync(RefreshToken token) => repository.CreateAsync(token);
     public Task<bool> RevokeAsync(string tokenHash) => repository.RevokeAsync(tokenHash);
-
-    // Validation
+    public Task<int> RevokeAllAsync(Guid userId) => repository.RevokeAllAsync(userId);
 
     public async Task<RefreshToken?> GetValidTokenAsync(string tokenHash)
     {

@@ -1,0 +1,98 @@
+.peek {
+	position: fixed;
+	z-index: 150;
+
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+
+	width: var(--width);
+	padding: 14px 16px 16px;
+	box-sizing: border-box;
+
+	text-align: left;
+
+	color: var(--ink);
+	background: var(--popover);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: 0 14px 40px var(--shadow);
+
+	pointer-events: none;
+}
+
+.peek p {
+	margin: 0;
+}
+
+.word {
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.entry {
+	margin-top: -4px;
+
+	font-size: 13.5px;
+
+	color: var(--muted);
+}
+
+.entry span {
+	font-family: var(--font-phonetic);
+}
+
+.translation {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	font-size: 16px;
+	font-weight: 600;
+
+	color: var(--accent);
+}
+
+.definition {
+	padding-top: 8px;
+
+	font-size: 14px;
+	line-height: 1.5;
+
+	border-top: 1px solid var(--line);
+}
+
+.example {
+	padding-left: 10px;
+
+	font-size: 13.5px;
+	line-height: 1.5;
+
+	border-left: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.translated {
+	display: block;
+
+	margin-top: 2px;
+
+	color: var(--muted);
+}
+
+.example mark {
+	padding: 0 2px;
+
+	color: inherit;
+	background: color-mix(in srgb, var(--accent) 22%, transparent);
+
+	border-radius: 3px;
+}
+
+@media (hover: none) {
+	.peek {
+		display: none;
+	}
+}

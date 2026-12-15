@@ -1,10 +1,15 @@
-// Typed requests between the parts of the extension over chrome.runtime
-// messages. Each channel is served by one part: the service worker or the
-// offscreen document.
-
 import type { AiConnection } from "./aiKey";
 import type { Inflection } from "../language/tense";
-import type { DictionaryEntry, Example, GeneratedEntry, Language, WordDraft, WordType, WrittenEntry } from "./vocabulary";
+import type {
+	DictionaryEntry,
+	Example,
+	GeneratedEntry,
+	Language,
+	SavedWord,
+	WordDraft,
+	WordType,
+	WrittenEntry,
+} from "./vocabulary";
 import { t } from "./i18n";
 
 export interface Rect {
@@ -16,19 +21,15 @@ export interface Rect {
 
 export interface Session {
 	signedIn: boolean;
-	/** The site is open in a tab and has a session. */
 	viaSite: boolean;
-	/** The extension's own sign-in from the settings. */
 	ownSignedIn: boolean;
 	email: string | null;
 	language: Language;
-	/** The neural network of the key saved on the site. */
 	ai: AiConnection | null;
 }
 
 export interface Translation {
 	texts: string[];
-	/** "ai": the neural network of the key; "online": MyMemory. */
 	by: "ai" | "online";
 }
 
@@ -41,14 +42,15 @@ export interface BackgroundRequests {
 	recognize: Request<{ rect: Rect; viewportWidth: number }, string>;
 	generate: Request<{ word: string; context: string }, GeneratedEntry>;
 	writeEntry: Request<{ word: string; context: string; language: Language }, WrittenEntry>;
-	/** prefer: the part of speech to take first, as a verb for "went". */
 	lookUp: Request<{ word: string; prefer?: WordType }, DictionaryEntry | null>;
-	/** The dictionary form of a verb seen as "went" or "waited"; null for other words. */
 	inflect: Request<{ word: string }, Inflection | null>;
 	findExamples: Request<{ word: string; language: Language }, Example[]>;
-	/** withKey: translate by the neural network of the key instead of MyMemory. */
 	translate: Request<{ texts: string[]; language: Language; withKey: boolean }, Translation>;
 	addWord: Request<{ draft: WordDraft }, void>;
+	savedWords: Request<object, SavedWord[]>;
+	savedKeys: Request<object, string[]>;
+	picture: Request<{ url: string }, string | null>;
+	openSite: Request<object, void>;
 	openOptions: Request<object, void>;
 }
 
@@ -100,7 +102,6 @@ const createChannel = <R extends RequestMap<R>>(target: string) => ({
 						} satisfies Reply),
 				);
 
-			// The reply is sent asynchronously.
 			return true;
 		});
 	},

@@ -37,7 +37,6 @@ public sealed class CreateVocabularyCommandValidator : AbstractValidator<CreateV
                 word.RuleForEach(x => x.Translations)
                     .NotNull()
                     .SetValidator(new TranslationRequestValidator())
-                    // Translation examples are linked to the original examples by index.
                     .Must((request, translation) =>
                         translation?.TranslationExamples is null ||
                         request.Examples is null ||

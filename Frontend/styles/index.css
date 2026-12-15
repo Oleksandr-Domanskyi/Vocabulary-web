@@ -94,48 +94,7 @@
 	unicode-range: U+0370-03FF;
 }
 
-/* Strict and dark: neutral graphite, white text, one accent from the logo.
-   The picture of a word is the base, its text lies on a translucent panel.
-   Motion only answers an action and never moves the word being read. */
-
 :root {
-	color-scheme: dark;
-
-	--bg: #191b1e;
-	--surface: #26292d;
-	--glass: rgba(27, 29, 32, 0.84);
-	--fill: rgba(255, 255, 255, 0.07);
-	--fill-hover: rgba(255, 255, 255, 0.13);
-	--line: rgba(255, 255, 255, 0.12);
-
-	--ink: #f2f3f5;
-	--muted: #b6bbc2;
-
-	--accent: #9aa2ff;
-	--action: #eceef1;
-	--action-hover: #ffffff;
-	--on-action: #191b1e;
-
-	--known: #8bd3a8;
-	--learning: #e2bf7d;
-	--danger: #f29a9a;
-
-	--backdrop: rgba(12, 13, 15, 0.78);
-
-	/* Menus, dialogs and the popover of the profile. */
-	--popover: rgb(33, 36, 40);
-	--popover-glass: rgba(33, 36, 40, 0.94);
-	--shadow: rgba(0, 0, 0, 0.45);
-	--line-strong: rgba(255, 255, 255, 0.24);
-	--line-hover: rgba(255, 255, 255, 0.4);
-
-	/* The big letter of a word without a picture. */
-	--placeholder: rgba(46, 49, 54, 0.82);
-	--placeholder-ink: rgba(255, 255, 255, 0.14);
-
-	/* The mountains far behind the panels. */
-	--picture-opacity: 0.16;
-	--picture-filter: grayscale(1);
 	--blur: blur(16px);
 
 	--radius: 6px;
@@ -143,13 +102,11 @@
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 	--font-ui: "Fira Sans", "Segoe UI", system-ui, sans-serif;
-	/* Fira Sans has no stress marks. */
 	--font-phonetic: "Noto Sans", "Segoe UI", sans-serif;
 }
 
 @media (prefers-reduced-transparency: reduce) {
 	:root {
-		--glass: #1f2225;
 		--blur: none;
 	}
 }
@@ -172,7 +129,6 @@ body {
 	background: var(--bg);
 }
 
-/* A still picture far behind, so that the panels have something to show. */
 body::before {
 	content: "";
 

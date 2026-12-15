@@ -99,6 +99,34 @@ const Account = () => {
 	);
 };
 
+const HighlightToggle = () => {
+	const [enabled, setEnabled] = useState<boolean | null>(null);
+
+	useEffect(() => {
+		chrome.storage.local.get("highlightSaved").then((stored) => setEnabled(Boolean(stored.highlightSaved)));
+	}, []);
+
+	if (enabled === null) return null;
+
+	return (
+		<label className="toggle">
+			<input
+				name="highlightSaved"
+				type="checkbox"
+				checked={enabled}
+				onChange={(event) => {
+					setEnabled(event.target.checked);
+					void chrome.storage.local.set({ highlightSaved: event.target.checked });
+				}}
+			/>
+			<span>
+				<b>{t("options.highlight")}</b>
+				{t("options.highlightHint")}
+			</span>
+		</label>
+	);
+};
+
 const SettingsForm = () => {
 	const [settings, setSettings] = useState<Settings | null>(null);
 	const [status, setStatus] = useState<Status>(null);
@@ -116,7 +144,6 @@ const SettingsForm = () => {
 		const siteUrl = new URL(settings.siteUrl).origin;
 		const origins = [apiUrl, siteUrl].filter((url) => !isLocalhost(url)).map((url) => `${url}/*`);
 
-		// Requested before anything is awaited: Chrome asks only right after a user action.
 		const granted = origins.length === 0 || (await chrome.permissions.request({ origins }));
 
 		if (!granted) {
@@ -137,6 +164,8 @@ const SettingsForm = () => {
 	return (
 		<section aria-labelledby="settings-title">
 			<h2 id="settings-title">{t("options.settings")}</h2>
+
+			<HighlightToggle />
 
 			<form onSubmit={handleSubmit}>
 				<label>
@@ -242,7 +271,6 @@ const KeyedNetwork = () => {
 	);
 };
 
-/** One hotkey: what was selected tells a word from a text. */
 const modes = () => [{ command: "select-area", name: t("options.translate"), hint: t("options.translateHint") }];
 
 const Shortcut = () => {

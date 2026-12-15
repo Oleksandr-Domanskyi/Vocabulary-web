@@ -1,0 +1,22 @@
+{
+	"confirmEmail": {
+		"subject": "{code} è il tuo codice Vocabulary",
+		"body": "Ciao, {name}!\n\nIl tuo codice per confermare l'email in Vocabulary: {code}\n\nVale per pochi minuti. Se è scaduto, richiedine uno nuovo nel tuo profilo.\nSe non hai creato un account Vocabulary, ignora questa email."
+	},
+	"resetPassword": {
+		"subject": "{code} è il tuo codice per reimpostare la password di Vocabulary",
+		"body": "Ciao, {name}!\n\nIl tuo codice per impostare una nuova password in Vocabulary: {code}\n\nVale per pochi minuti.\nSe non sei stato tu a chiederlo, ignora questa email. La tua password resta invariata."
+	},
+	"changeEmail": {
+		"subject": "{code} è il tuo codice Vocabulary",
+		"body": "Ciao, {name}!\n\nIl tuo codice per spostare l'account Vocabulary su questo indirizzo: {code}\n\nVale per pochi minuti.\nSe non sei stato tu a chiederlo, ignora questa email."
+	},
+	"emailChanged": {
+		"subject": "L'email del tuo account Vocabulary è stata modificata",
+		"body": "Ciao, {name}!\n\nIl tuo account Vocabulary ora usa {email} al posto di questo indirizzo.\n\nSe non riconosci questa modifica, reimposta la password e scrivi all'assistenza."
+	},
+	"passwordChanged": {
+		"subject": "La password del tuo account Vocabulary è stata modificata",
+		"body": "Ciao, {name}!\n\nLa password del tuo account Vocabulary è stata appena modificata. Tutti gli altri dispositivi sono stati disconnessi.\n\nSe non riconosci questa modifica, reimposta la password e scrivi all'assistenza."
+	}
+}

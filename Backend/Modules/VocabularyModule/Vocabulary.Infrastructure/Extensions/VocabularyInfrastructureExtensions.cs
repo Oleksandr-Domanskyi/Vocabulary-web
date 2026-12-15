@@ -21,6 +21,7 @@ public static class VocabularyInfrastructureExtensions
         services.AddDatabase<VocabularyDbContext>(configuration);
 
         services.AddScoped<IVocabularyRepository, VocabularyRepository>();
+        services.AddScoped<IWordProgressRepository, WordProgressRepository>();
 
         services.AddSingleton(provider => new PictureStorage(Path.Combine(
             provider.GetRequiredService<IHostEnvironment>().ContentRootPath,
@@ -32,7 +33,6 @@ public static class VocabularyInfrastructureExtensions
         services.AddExternalClient<ICloudflarePainter, CloudflarePainter>();
     }
 
-    // Only the service's own answers: a redirect could lead anywhere.
     private static void AddExternalClient<TClient, TImplementation>(this IServiceCollection services)
         where TClient : class
         where TImplementation : class, TClient =>

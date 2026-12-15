@@ -1,16 +1,9 @@
-// The session of the site. When the site is open in a tab and the user is
-// signed in there, requests go through that tab. A refresh token works only
-// once, so the extension must not keep its own copy of the site's tokens: the
-// two would invalidate each other.
-
 import { getSettings } from "../../shared/settings";
-import { toApiError, type ProblemDetails } from "./apiError";
+import { API_BASE, toApiError, type ProblemDetails } from "./apiError";
 import type { ApiResponse, RequestOptions } from "./vocabularyApi";
 
-/** Must match the event in Frontend/src/Main.tsx. */
 const WORDS_CHANGED_EVENT = "vocabulary:words-changed";
 
-/** Must match STORAGE_KEY in Frontend/src/api/client.ts. */
 const TOKENS_KEY = "vocabulary.tokens";
 
 type SiteResponse =
@@ -21,7 +14,6 @@ const getSiteTabs = async () => {
 	const { siteUrl } = await getSettings();
 	const origin = new URL(siteUrl).origin;
 
-	// Tabs show their URL only for hosts the extension has access to.
 	return (await chrome.tabs.query({})).filter((tab) => {
 		try {
 			return tab.id !== undefined && new URL(tab.url ?? "").origin === origin;
@@ -46,17 +38,12 @@ const runInPage = async <Args extends unknown[], Result>(
 
 		return (injection?.result as Awaited<Result>) ?? null;
 	} catch {
-		// The tab is loading or was closed.
 		return null;
 	}
 };
 
-/**
- * Runs in the page of the site, like its own src/api/client.ts: with the same
- * storage key and lock, so that refreshing the tokens stays in one place.
- * Arguments of injected functions must be JSON values, so no body is null.
- */
 async function sendFromSite(
+	apiBase: string,
 	tokensKey: string,
 	path: string,
 	method: string,
@@ -77,7 +64,7 @@ async function sendFromSite(
 			if (!current) return null;
 			if (current.refreshToken !== used.refreshToken) return current;
 
-			const response = await fetch("/api/auth/refresh", {
+			const response = await fetch(`${apiBase}/auth/refresh`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ refreshToken: current.refreshToken }),
@@ -101,7 +88,7 @@ async function sendFromSite(
 	if (!tokens) return { signedOut: true };
 
 	const send = (accessToken: string) =>
-		fetch(path, {
+		fetch(`${apiBase}${path}`, {
 			method,
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
@@ -133,12 +120,10 @@ async function sendFromSite(
 			accessToken,
 		};
 	} catch {
-		// The server could not be reached.
 		return { signedOut: false, status: 0, body: null, accessToken };
 	}
 }
 
-/** A value of the site's localStorage; siteOpen tells whether any tab answered. */
 export const readSiteStorage = async (key: string) => {
 	let siteOpen = false;
 
@@ -157,13 +142,12 @@ export const readSiteStorage = async (key: string) => {
 
 export const isSignedInOnSite = async () => (await readSiteStorage(TOKENS_KEY)).value !== null;
 
-/** Returns null when no open tab of the site has a session. */
 export const requestFromSite = async <T>(
 	path: string,
 	{ method = "GET", body }: RequestOptions = {},
 ): Promise<ApiResponse<T> | null> => {
 	for (const tab of await getSiteTabs()) {
-		const response = await runInPage(tab.id!, sendFromSite, [TOKENS_KEY, path, method, body ?? null]);
+		const response = await runInPage(tab.id!, sendFromSite, [API_BASE, TOKENS_KEY, path, method, body ?? null]);
 
 		if (!response || response.signedOut) continue;
 
@@ -177,7 +161,6 @@ export const requestFromSite = async <T>(
 	return null;
 };
 
-/** The site reloads its list of words on this event. */
 export const announceWordsChanged = async () => {
 	for (const tab of await getSiteTabs()) {
 		await runInPage(tab.id!, (name: string) => window.dispatchEvent(new CustomEvent(name)), [

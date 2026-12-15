@@ -22,7 +22,6 @@ const toArea = (origin: Point, event: PointerEvent): Area => ({
 	bottom: Math.max(origin.y, event.clientY),
 });
 
-/** Darkens the page; a drag selects an area, a click selects the word under it. */
 const SelectionLayer = ({ language, onSelect }: SelectionLayerProps) => {
 	const [origin, setOrigin] = useState<Point | null>(null);
 	const [area, setArea] = useState<Area | null>(null);
@@ -43,8 +42,6 @@ const SelectionLayer = ({ language, onSelect }: SelectionLayerProps) => {
 			onPointerUp={(event) => {
 				if (!origin) return;
 
-				// The release is a user action, which Chrome needs to download a
-				// translation model, so the translator is created right now.
 				if (language) prepareTranslator(language);
 
 				onSelect(toArea(origin, event));
@@ -61,9 +58,7 @@ const SelectionLayer = ({ language, onSelect }: SelectionLayerProps) => {
 				/>
 			)}
 
-			{/* A word or a text: the size of the selection tells which. */}
 			<div className="hint">
-				{/* The parts in bold are marked in the text of the dictionary. */}
 				<span dangerouslySetInnerHTML={{ __html: t("select.hint") }} />
 			</div>
 		</div>

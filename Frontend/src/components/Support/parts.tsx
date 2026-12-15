@@ -6,7 +6,6 @@ import { loadAttachment, type TicketStatus, type TicketType } from "../../api/su
 import styles from "./Support.module.css";
 import { getLanguage, t } from "../../i18n";
 
-/** A word of the user that can be attached to a message. */
 export interface CardWord {
 	id: string;
 	word: string;
@@ -37,7 +36,6 @@ export const CardChip = ({ word }: { word: string }) => (
 export const formatDate = (value: string) =>
 	new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
-/** A picture of a chat: private, so it is fetched with the token; a click opens it whole. */
 export const ChatPicture = ({ id }: { id: string }) => {
 	const [url, setUrl] = useState<string | null>(null);
 

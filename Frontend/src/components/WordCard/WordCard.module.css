@@ -1,4 +1,3 @@
-/* The picture has its own block above the name, never under it. */
 .card {
 	position: relative;
 
@@ -20,7 +19,6 @@
 .favoriteButton {
 	position: absolute;
 	top: 8px;
-	/* Above the picture, which lies over its blurred copy. */
 	z-index: 2;
 
 	background: var(--glass);
@@ -50,7 +48,6 @@
 	border: none;
 }
 
-/* The whole card opens the word. */
 .word button::after {
 	content: "";
 
@@ -89,7 +86,6 @@
 	right: 8px;
 }
 
-/* The shape of the paintings (768 x 576): every card shows its picture whole. */
 .card .picture {
 	flex: none;
 
@@ -183,8 +179,16 @@
 		font-size: 14px;
 	}
 
-	/* "Новое", "Изучено": no room next to the word; the level is on the card. */
 	.label > :nth-child(2) {
-		display: none;
+		width: 8px;
+		height: 8px;
+		overflow: hidden;
+
+		font-size: 0;
+
+		background: currentColor;
+
+		border-radius: 50%;
+		align-self: center;
 	}
 }

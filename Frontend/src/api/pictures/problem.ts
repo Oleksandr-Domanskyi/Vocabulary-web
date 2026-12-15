@@ -1,7 +1,3 @@
-// A key that cannot draw (refused, out of money, a free tier) is not asked
-// again this visit: the painter of the backend draws instead. Why, is kept
-// for the settings to say it.
-
 import { getAiSettings, type AiSettings } from "../ai";
 import type { ApiError } from "../client";
 import { t } from "../../i18n";
@@ -9,7 +5,6 @@ import { PROBLEM_KEY, PROVIDER_NAMES } from "./config";
 
 let keyCannotDraw = false;
 
-/** A key that draws: OpenAI or Gemini (Claude only describes the scene), unless it failed this visit. */
 export const drawingKey = (): AiSettings | null => {
 	const settings = getAiSettings();
 
@@ -18,7 +13,6 @@ export const drawingKey = (): AiSettings | null => {
 
 export const getPictureProblem = () => localStorage.getItem(PROBLEM_KEY);
 
-/** A saved key, or one that drew again, is asked again. */
 export const clearPictureProblem = () => {
 	localStorage.removeItem(PROBLEM_KEY);
 	keyCannotDraw = false;

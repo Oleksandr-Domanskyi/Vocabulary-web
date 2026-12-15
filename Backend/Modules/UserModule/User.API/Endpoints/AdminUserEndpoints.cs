@@ -11,6 +11,9 @@ using User.Application.CQRS.Admin.AddUserClaim;
 using User.Application.CQRS.Admin.AddUserRole;
 using User.Application.CQRS.Admin.RemoveUserClaim;
 using User.Application.CQRS.Admin.RemoveUserRole;
+using User.Application.CQRS.Admin.GetUsers;
+using User.Application.CQRS.Admin.RevokeUserSessions;
+using User.Application.DTO.Responses.Admin;
 using User.Application.DTO.Requests.Admin;
 using User.Core.Constants;
 
@@ -18,6 +21,8 @@ namespace User.API.Endpoints;
 
 public static class AdminUserEndpoints
 {
+    private const int DefaultPageSize = 20;
+
     public static void MapAdminUserEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup(UserRoutes.AdminBase)
@@ -27,13 +32,14 @@ public static class AdminUserEndpoints
                 Roles = UserRoles.Admin
             });
 
-        group.MapGet(UserRoutes.AdminAll, NotImplemented)
+        group.MapGet(UserRoutes.AdminAll, GetUsers)
             .WithName("AdminGetUsers")
             .WithSummary("Get all users")
             .WithDescription(
-                "Retrieves a paginated list of registered users. " +
-                "Accessible only to administrators.")
-            .ProducesProblem(StatusCodes.Status501NotImplemented)
+                "Retrieves a page of registered users, 20 without pageSize, " +
+                "filtered by a part of the name or the email. Accessible only to administrators.")
+            .Produces<PagedUsersResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
@@ -88,16 +94,31 @@ public static class AdminUserEndpoints
 
         group.MapPost(
                 UserRoutes.AdminRevokeSessions,
-                NotImplemented)
+                RevokeSessions)
             .WithName("AdminRevokeUserSessions")
             .WithSummary("Revoke all user sessions")
             .WithDescription(
                 "Revokes all active refresh tokens associated with a user. " +
-                "Existing access tokens require a separate revocation mechanism " +
-                "or remain valid until expiration.")
-            .ProducesProblem(StatusCodes.Status501NotImplemented)
+                "Access tokens already issued work until they expire.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+    }
+
+    private static async Task<IResult> GetUsers(string? searchTerm, int? page, int? pageSize, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var request = new GetUsersRequest(searchTerm, page ?? 1, pageSize ?? DefaultPageSize);
+        var result = await mediator.Send(new GetUsersQuery(request), cancellationToken);
+
+        return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result, "Get users failed");
+    }
+
+    private static async Task<IResult> RevokeSessions(Guid id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new RevokeUserSessionsCommand(id), cancellationToken);
+
+        return result.IsSuccess ? Results.NoContent() : ToProblem(result, "Revoke sessions failed");
     }
 
     private static async Task<IResult> AddUserRole(Guid id, AddUserRoleRequest data, IMediator mediator, CancellationToken cancellationToken)
@@ -159,9 +180,4 @@ public static class AdminUserEndpoints
             statusCode: statusCode,
             title: title);
     }
-
-    private static IResult NotImplemented() =>
-        Results.Problem(
-            statusCode: StatusCodes.Status501NotImplemented,
-            title: "Endpoint not implemented");
 }

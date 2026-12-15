@@ -13,7 +13,6 @@ import {
 import { t } from "../i18n";
 
 interface HeaderProps extends AccountProps {
-	/** The language of the translation on the cards; the same as in the settings. */
 	language: TranslationLanguage;
 	onLanguageChange: (language: TranslationLanguage) => void;
 }

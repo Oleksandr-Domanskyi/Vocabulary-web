@@ -7,9 +7,12 @@ namespace User.Application.Contracts;
 public interface IUserAccountService
 {
     Task<UserModel?> GetByIdAsync(Guid id);
+    Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
     Task<UserModel?> GetByEmailAsync(string email);
     Task<UserModel?> GetByUserNameAsync(string userName);
     Task<UserServiceResult> CreateAsync(UserModel user, string password);
+    Task<(List<UserModel> Users, int TotalCount)> SearchAsync(string? searchTerm, int page, int pageSize, CancellationToken cancellationToken);
+    Task<UserServiceResult> ChangePasswordAsync(UserModel user, string currentPassword, string newPassword);
     Task<UserServiceResult> UpdateAsync(UserModel user);
     Task<UserServiceResult> DeleteAsync(UserModel user);
     Task<UserLoginCheck> LoginAsync(string email, string password);

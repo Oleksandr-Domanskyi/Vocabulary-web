@@ -19,7 +19,7 @@ public static class VocabularyMapper
             Word = model.Word,
             WordType = model.WordType,
             Level = model.Level,
-            Examples = model.Examples,
+            Examples = [.. model.Examples.OrderBy(x => x.Position).ThenBy(x => x.Id)],
             Dictionaries = model.Dictionaries,
             Translations = model.Translations,
             Definition = model.Definition,

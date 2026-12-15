@@ -1,6 +1,3 @@
-// The requests of the pages of the extension (shared/messages.ts), each passed
-// to the part that does it.
-
 import { background, offscreen } from "../shared/messages";
 import { getSettings } from "../shared/settings";
 import { getAiConnection, getAiSettings } from "./ai/keyStore";
@@ -13,15 +10,11 @@ import { findExamples } from "./dictionary/tatoeba";
 import { ensureOffscreenDocument } from "./offscreenDocument";
 import { getOwnSession, login, logout } from "./account/ownSession";
 import { isSignedInOnSite } from "./account/siteSession";
-import { addWord } from "./account/vocabularyApi";
+import { addWord, getPicture, getSavedKeys, getSavedWords } from "./account/vocabularyApi";
+import { syncTheme } from "./theme";
 import { syncUiLanguage } from "./uiLanguage";
 import { t } from "../shared/i18n";
 
-/**
- * A neural network guesses the level of a word, and guesses differently each time
- * ("bureaucracy" came out B1). A word the CEFR list has takes the level of the list
- * for its part of speech; only a word the list lacks keeps the guess.
- */
 const withListedLevel = <T extends { word: string; wordType: WordType; level: Level }>(entry: T): T => ({
 	...entry,
 	level: levelOf(entry.word, entry.wordType) ?? entry.level,
@@ -34,8 +27,8 @@ background.serve({
 			isSignedInOnSite(),
 			getSettings(),
 			getAiConnection(),
-			// The language of the interface, as chosen on the site.
 			syncUiLanguage(),
+			syncTheme(),
 		]);
 
 		return {
@@ -75,8 +68,6 @@ background.serve({
 	inflect: ({ word }) => inflectionOf(word),
 	findExamples: ({ word, language }) => findExamples(word, language),
 
-	// With a key, its neural network translates; without one, MyMemory. The
-	// card asks for MyMemory when the key has just failed.
 	async translate({ texts, language, withKey }) {
 		const settings = withKey ? await getAiSettings() : null;
 
@@ -85,5 +76,13 @@ background.serve({
 			: { texts: await translateOnline(texts, language), by: "online" };
 	},
 	addWord: ({ draft }) => addWord(draft),
+	savedWords: () => getSavedWords(),
+	savedKeys: () => getSavedKeys(),
+	picture: ({ url }) => getPicture(url),
+	async openSite() {
+		const { siteUrl } = await getSettings();
+
+		await chrome.tabs.create({ url: siteUrl });
+	},
 	openOptions: () => chrome.runtime.openOptionsPage(),
 });

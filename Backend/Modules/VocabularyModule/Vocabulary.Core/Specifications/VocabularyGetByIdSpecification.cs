@@ -8,11 +8,10 @@ public class VocabularyGetByIdOrNameSpecification : Specification<VocabularyMode
 {
     public VocabularyGetByIdOrNameSpecification()
     {
-        Query.Include(v => v.Examples)
+        Query.Include(v => v.Examples.OrderBy(x => x.Position).ThenBy(x => x.Id))
         .Include(x => x.Dictionaries)
         .Include(x => x.Translations)
-        .ThenInclude(x => x.TranslationExamples)
-        .AsNoTracking();
+        .ThenInclude(x => x.TranslationExamples);
     }
 
 }

@@ -1,5 +1,3 @@
-// Words and translations written by the neural network of the user's key.
-
 import type { AiSettings } from "../../shared/aiKey";
 import { LEVELS, toWordType, WORD_TYPES, type Language, type Level, type WrittenEntry } from "../../shared/vocabulary";
 import { askForJson } from "./providers";
@@ -23,7 +21,6 @@ const EXAMPLE_SCHEMA = {
 	additionalProperties: false,
 };
 
-// Three named examples: structured outputs do not support length limits of arrays.
 const ENTRY_SCHEMA = {
 	type: "object",
 	properties: {
@@ -66,7 +63,6 @@ interface EntryAnswer {
 	example3: { sentence: string; translation: string };
 }
 
-// A word of the seed (Backend/.../VocabularySeed.cs), so that new words look the same.
 const SAMPLE: EntryAnswer = {
 	word: "Eloquent",
 	transcription: "/ˈel.ə.kwənt/",
@@ -105,10 +101,6 @@ ${JSON.stringify(SAMPLE, null, 2)}
 
 Write every translation in correct, natural ${language}. Do not copy the text where the word was found.`;
 
-/**
- * A definition as one sentence. A model may still list phrases joined by ";":
- * the fullest of them is kept, with a capital letter and a full stop.
- */
 const toSentence = (text: string) => {
 	const parts = text.split(";").map((part) => part.trim().replace(/[\s.]+$/, "")).filter(Boolean);
 	const sentence = parts.reduce((longest, part) => (part.split(/\s+/).length > longest.split(/\s+/).length ? part : longest), "");

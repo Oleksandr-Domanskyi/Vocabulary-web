@@ -1,5 +1,3 @@
-// Forms of irregular verbs, from data/irregular-verbs.csv: "went" → go, V2.
-
 import { IRREGULAR_VERB_ROWS } from "./datasets";
 import type { VerbForm } from "./tense";
 
@@ -11,7 +9,6 @@ for (const [base, pasts, participles] of IRREGULAR_VERB_ROWS) {
 		[participles, "participle"],
 	] as const) {
 		for (const variant of variants.split("/")) {
-			// "cut", "read": the base form is not a past form to the card.
 			if (variant === base) continue;
 
 			const known = IRREGULAR.get(variant);

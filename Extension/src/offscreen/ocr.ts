@@ -1,5 +1,3 @@
-// Text recognition with Tesseract, loaded by a script tag from public/vendor.
-
 import type { Rect } from "../shared/messages";
 import { t } from "../shared/i18n";
 
@@ -17,7 +15,6 @@ const getWorker = () => {
 		workerPath: chrome.runtime.getURL("vendor/worker.min.js"),
 		corePath: chrome.runtime.getURL("vendor/core"),
 		langPath: chrome.runtime.getURL("vendor/lang"),
-		// Extension pages do not allow workers from blob: URLs.
 		workerBlobURL: false,
 		cacheMethod: "none",
 	});
@@ -25,8 +22,6 @@ const getWorker = () => {
 	return workerPromise;
 };
 
-// Tesseract does not report some failures, such as a blocked WebAssembly
-// module, and its promise never settles.
 const withTimeout = <T>(promise: Promise<T>) =>
 	Promise.race([
 		promise,
@@ -38,10 +33,8 @@ const withTimeout = <T>(promise: Promise<T>) =>
 const crop = async (image: string, rect: Rect, viewportWidth: number) => {
 	const bitmap = await createImageBitmap(await (await fetch(image)).blob());
 
-	// Screenshot pixels per CSS pixel: the screen scale and the page zoom.
 	const ratio = bitmap.width / viewportWidth;
 
-	// Small text is recognized better when it is enlarged.
 	const zoom = Math.max(1, Math.min(4, MIN_HEIGHT / (rect.height * ratio)));
 
 	const canvas = new OffscreenCanvas(
@@ -77,7 +70,6 @@ export const recognize = async (image: string, rect: Rect, viewportWidth: number
 			})(),
 		);
 	} catch (error) {
-		// The next attempt starts a new worker.
 		workerPromise = null;
 		throw new Error(t("ocr.failed", { error: error instanceof Error ? error.message : String(error) }));
 	}

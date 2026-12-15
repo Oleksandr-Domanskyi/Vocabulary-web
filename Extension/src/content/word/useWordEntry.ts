@@ -21,10 +21,6 @@ const emptyDraft = (phrase: string, language: Language): WordDraft => ({
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/**
- * The word of the card. The user does not edit it: the word comes whole from
- * the sources, only the language of the translation can be chosen.
- */
 export const useWordEntry = (
 	phrase: string,
 	context: string,
@@ -40,7 +36,6 @@ export const useWordEntry = (
 	const [properName, setProperName] = useState(false);
 	const [inflection, setInflection] = useState<LoadedEntry["inflection"]>(null);
 
-	// The card is created anew for every phrase, so the word loads once.
 	useEffect(() => {
 		let cancelled = false;
 
@@ -69,7 +64,6 @@ export const useWordEntry = (
 		};
 	}, []);
 
-	/** Called from the change event: a new translation model needs a user action. */
 	const changeLanguage = async (next: Language) => {
 		prepareTranslator(next);
 		setLoading(true);

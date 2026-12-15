@@ -1,17 +1,9 @@
-// A verb seen in a text in another form than the dictionary one: "waited",
-// "went", "was running". The card shows the dictionary form and names the
-// tense, which the words before the verb tell.
-
-/** "past": V2, "participle": V3 (regular verbs have both in one), "ing": V-ing. */
 export type VerbForm = "past" | "participle" | "ing";
 
 export interface Inflection {
-	/** As in the text: "went". */
 	text: string;
-	/** The dictionary form: "go". */
 	base: string;
 	forms: VerbForm[];
-	/** The word is also in the list by itself, as the noun "running". */
 	ownWord: boolean;
 }
 
@@ -19,20 +11,15 @@ import type { MessageKey } from "../shared/i18n";
 
 export interface Tense {
 	name: string;
-	/** The key of the hint in the dictionaries of the interface (shared/i18n). */
 	hint: MessageKey;
 }
 
-// "hadn't" is "had", "they'd" is "had" before V3; "'s" is "is" or "has" and
-// stays unknown.
 const CONTRACTIONS: Record<string, string> = { d: "had", ve: "have", ll: "will", re: "are", m: "am" };
 
 const AUXILIARIES = new Set(["had", "have", "has", "will", "was", "were", "am", "is", "are", "be", "been"]);
 
-/** Words that may stand between the auxiliary and the verb: "had never seen". */
 const ADVERBS = new Set(["not", "never", "already", "just", "ever", "also", "still", "always", "recently", "finally", "really", "only", "often", "probably"]);
 
-/** The auxiliaries right before the verb, left to right: ["had", "been"]; null when unclear. */
 const auxiliariesOf = (before: string[]): string[] | null => {
 	const found: string[] = [];
 
@@ -52,7 +39,6 @@ const auxiliariesOf = (before: string[]): string[] | null => {
 
 		found.unshift(auxiliary);
 
-		// "he'd" also ends the chain: the word itself is the subject.
 		if (contraction) break;
 	}
 
@@ -78,12 +64,10 @@ const TENSES = {
 	ingForm: { name: "-ing", hint: "tense.ingForm" },
 } satisfies Record<string, Tense>;
 
-/** Tenses told by the form alone, without an auxiliary before it. */
 const STANDALONE = new Set<Tense>([TENSES.pastSimple, TENSES.pastParticiple, TENSES.ingForm]);
 
 export const hasAuxiliary = (tense: Tense) => !STANDALONE.has(tense);
 
-/** The tense of the verb by the auxiliaries before it; null when they do not tell. */
 export const tenseOf = (forms: VerbForm[], before: string[]): Tense | null => {
 	const auxiliaries = auxiliariesOf(before);
 

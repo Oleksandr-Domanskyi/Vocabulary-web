@@ -12,6 +12,10 @@ using User.Application.CQRS.Users.GetCurrentUserClaims;
 using User.Application.CQRS.Users.GetCurrentUserRoles;
 using User.Application.CQRS.Users.GetUserById;
 using User.Application.CQRS.Users.UpdateCurrentUser;
+using User.Application.CQRS.Users.ChangeEmail;
+using User.Application.CQRS.Users.ChangePassword;
+using User.Application.CQRS.Users.RequestEmailChange;
+using User.API.Extensions;
 using User.Application.DTO.Requests.Users;
 using User.Application.DTO.Responses.Users;
 
@@ -42,6 +46,42 @@ public static class UserEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost(UserRoutes.MyPassword, ChangePassword)
+            .WithName("ChangePassword")
+            .WithSummary("Change the password with the current one")
+            .WithDescription(
+                "Checks the current password, sets the new one, ends every session of the account " +
+                "(sign in again after it) and writes about it to the email.")
+            .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        group.MapPost(UserRoutes.MyEmail, RequestEmailChange)
+            .WithName("RequestEmailChange")
+            .WithSummary("Ask to move the account to another email")
+            .WithDescription(
+                "Checks the current password and sends a six-digit code to the new email.")
+            .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost(UserRoutes.MyEmailConfirm, ChangeEmail)
+            .WithName("ChangeEmail")
+            .WithSummary("Move the account to another email")
+            .WithDescription(
+                "Changes the email with the code sent to the new address; " +
+                "the new email counts as confirmed and the old one is told of it.")
+            .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapDelete(UserRoutes.DeleteMe, DeleteCurrentUser)
             .WithName("DeleteCurrentUser")
@@ -151,6 +191,42 @@ public static class UserEndpoints
         return Results.Ok(result.Value);
     }
 
+    private static async Task<IResult> ChangePassword(ClaimsPrincipal user, ChangePasswordRequest data, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var result = await mediator.Send(new ChangePasswordCommand(userId, data), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Password change failed");
+    }
+
+    private static async Task<IResult> RequestEmailChange(ClaimsPrincipal user, RequestEmailChangeRequest data, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var result = await mediator.Send(new RequestEmailChangeCommand(userId, data), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Email change failed");
+    }
+
+    private static async Task<IResult> ChangeEmail(ClaimsPrincipal user, ChangeEmailRequest data, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var result = await mediator.Send(new ChangeEmailCommand(userId, data), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Email change failed");
+    }
+
     private static async Task<IResult> DeleteCurrentUser(ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(user, out var userId))
@@ -185,11 +261,14 @@ public static class UserEndpoints
                     "DuplicateEmail" or
                     "ConcurrencyFailure")
                     ? StatusCodes.Status409Conflict
-                    : StatusCodes.Status400BadRequest;
+                    : result.Errors.Any(e => e.Code == AccountErrors.EmailNotSent)
+                        ? StatusCodes.Status503ServiceUnavailable
+                        : StatusCodes.Status400BadRequest;
 
         return Results.Problem(
             detail: string.Join("; ", result.Errors.Select(e => e.Message)),
             statusCode: statusCode,
-            title: title);
+            title: title,
+            extensions: new Dictionary<string, object?> { ["code"] = result.Errors[0].Code });
     }
 }

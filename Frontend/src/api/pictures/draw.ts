@@ -6,7 +6,6 @@ import { clearPictureProblem, drawingKey, rememberProblem } from "./problem";
 import { paintingPrompt } from "./prompts";
 import { describeScene } from "./scene";
 
-/** Draws the picture of a word, brings it to the size of the site and uploads it; returns its link. */
 export const drawPicture = async (word: string, definition: string, example: string) => {
 	const scene = await describeScene(getAiSettings(), word, definition, example);
 	const prompt = paintingPrompt(scene);
@@ -30,7 +29,7 @@ export const drawPicture = async (word: string, definition: string, example: str
 		file = await toPictureFile(drawn, cut);
 	}
 
-	const { url } = await request<{ url: string }>("/api/pictures", { method: "POST", body: file });
+	const { url } = await request<{ url: string }>("/pictures", { method: "POST", body: file });
 
 	return url;
 };

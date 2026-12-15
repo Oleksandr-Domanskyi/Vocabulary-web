@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Vocabulary.Infrastructure.Pictures;
 using Vocabulary.API.Routes;
 using Vocabulary.Application.CQRS.Command.CreateVocabulary;
@@ -9,16 +10,16 @@ using Vocabulary.Application.CQRS.Command.DeleteVocabulary;
 using Vocabulary.Application.CQRS.Command.UpdateVocabulary;
 using Vocabulary.Application.CQRS.Query.GetAllVocabulary;
 using Vocabulary.Application.CQRS.Query.GetVocabularyById;
+using Vocabulary.Application.CQRS.Query.GetVocabularyPage;
 using Vocabulary.Core.DTO.Request.Vocabulary;
+using Vocabulary.Core.DTO.Response;
 
 namespace Vocabulary.API.Endpoints;
 
 public static class VocabularyEndpoints
 {
-    public static void MapVocabularyEndpoints(this WebApplication app)
+    public static void MapVocabularyEndpoints(this IEndpointRouteBuilder app)
     {
-        // Every request needs a signed-in user: the words are personal, and
-        // only an administrator changes the common catalog.
         var group = app.MapGroup(VocabularyRoutes.BaseRoute)
             .WithTags(RouteNames.Base)
             .RequireAuthorization();
@@ -31,6 +32,13 @@ public static class VocabularyEndpoints
                 "their definitions, translations, examples, dictionaries, " +
                 "and additional vocabulary information.")
             .Produces(StatusCodes.Status200OK);
+
+        group.MapGet(VocabularyRoutes.GetPageRoute, GetVocabularyPage)
+            .WithName(RouteNames.GetVocabularyPage)
+            .WithSummary("Get one page of vocabulary words, the newest first")
+            .WithDescription("The page starts from 1 and holds up to 500 words, 100 without pageSize.")
+            .Produces<PagedVocabularyResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet(VocabularyRoutes.GetByIdRoute, GetVocabularyById)
             .WithName(RouteNames.GetVocabularyById)
@@ -72,39 +80,39 @@ public static class VocabularyEndpoints
             .Produces(StatusCodes.Status404NotFound);
     }
 
-    // The caller, from the access token: "sub" is the user ID, "role" the roles
-    // (the modules do not reference each other, so the claims are read here).
-
     private const string AdminRole = "Admin";
+    private const int DefaultPageSize = 100;
 
     private static Guid? CallerId(ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirstValue("sub"), out var id) ? id : null;
 
     private static bool IsAdmin(ClaimsPrincipal user) => user.IsInRole(AdminRole);
 
-    // A picture is in the folder of the user who drew it: the owner of the
-    // word, or the administrator for a word of the common catalog.
     private static Guid PictureOwner(ClaimsPrincipal user, Guid? ownerId) =>
         ownerId ?? CallerId(user) ?? Guid.Empty;
 
-    // A word of the common catalog, or the caller's own.
     private static bool CanRead(ClaimsPrincipal user, Guid? ownerId) =>
         ownerId is null || ownerId == CallerId(user) || IsAdmin(user);
 
-    // The caller's own word; the common catalog and other users' words only for an administrator.
     private static bool CanChange(ClaimsPrincipal user, Guid? ownerId) =>
         IsAdmin(user) || (ownerId is not null && ownerId == CallerId(user));
 
     private static IResult Forbidden(string detail) =>
         Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: detail);
 
-    private static async Task<IResult> GetAllVocabulary(ClaimsPrincipal user, IMediator mediator)
-    {
-        var result = await mediator.Send(new GetAllVocabularyQuery());
+    private static Guid? ReaderId(ClaimsPrincipal user) => IsAdmin(user) ? null : CallerId(user) ?? Guid.Empty;
 
-        // The common catalog and the caller's words: other users' words are private.
-        return Results.Ok(result.Where(word => CanRead(user, word.UserId)));
-    }
+    private static async Task<IResult> GetAllVocabulary(ClaimsPrincipal user, IMediator mediator) =>
+        Results.Ok(await mediator.Send(new GetAllVocabularyQuery(ReaderId(user))));
+
+    private static async Task<IResult> GetVocabularyPage(
+        int? page,
+        int? pageSize,
+        ClaimsPrincipal user,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await mediator.Send(
+            new GetVocabularyPageQuery(ReaderId(user), page ?? 1, pageSize ?? DefaultPageSize), cancellationToken));
 
     private static async Task<IResult> GetVocabularyById(
         Guid id,
@@ -113,7 +121,6 @@ public static class VocabularyEndpoints
     {
         var result = await mediator.Send(new GetVocabularyByIdQuery(id));
 
-        // A word of another user is answered as missing, so that its existence is not told.
         return result != null && CanRead(user, result.UserId) ? Results.Ok(result) : Results.NotFound();
     }
 
@@ -132,7 +139,7 @@ public static class VocabularyEndpoints
         var result = await mediator.Send(
             new CreateVocabularyCommand(request));
 
-        return Results.Created($"{VocabularyRoutes.BaseRoute}/{result.WordId}", result);
+        return Results.CreatedAtRoute(RouteNames.GetVocabularyById, new { id = result.WordId }, result);
     }
 
     private static async Task<IResult> UpdateVocabulary(
@@ -153,7 +160,6 @@ public static class VocabularyEndpoints
         var command = new UpdateVocabularyCommand(id, request);
         var result = await mediator.Send(command);
 
-        // A replaced picture is not needed any more.
         if (existing.ImageUrl != request.ImageUrl) pictures.Delete(existing.ImageUrl, PictureOwner(user, existing.UserId));
 
         return Results.Ok(result);

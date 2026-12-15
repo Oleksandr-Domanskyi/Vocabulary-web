@@ -8,23 +8,24 @@ namespace Vocabulary.Application.Mappers.Vocabulary;
 public static partial class VocabularyRelationsMapper
 {
     public static List<Example> MapListExamplesRequestToModel(List<ExampleRequest> requests)
-        => requests.ConvertAll(MapExampleRequestToModel);
+        => [.. requests.Select(MapExampleRequestToModel)];
 
-    public static Example MapExampleRequestToModel(ExampleRequest request)
+    public static Example MapExampleRequestToModel(ExampleRequest request, int position)
         => new()
         {
-            Sentences = request.Sentence
+            Sentences = request.Sentence,
+            Position = position
         };
     public static List<Example> MapUpdateExamples(List<Example> domain, List<ExampleRequest> requests)
     {
         var existing = domain.ToDictionary(x => x.Id);
         var requestedIds = new HashSet<Guid>();
 
-        foreach (var request in requests)
+        foreach (var (position, request) in requests.Index())
         {
             if (request.Id is null)
             {
-                domain.Add(MapExampleRequestToModel(request));
+                domain.Add(MapExampleRequestToModel(request, position));
                 continue;
             }
 
@@ -37,11 +38,11 @@ public static partial class VocabularyRelationsMapper
                 throw new VocabularyException(CommonErrors.NotFound("Example", id));
 
             example.Sentences = request.Sentence;
+            example.Position = position;
         }
 
         domain.RemoveAll(x => existing.ContainsKey(x.Id) && !requestedIds.Contains(x.Id));
 
         return domain;
     }
-
 }

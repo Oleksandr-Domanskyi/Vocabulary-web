@@ -1,7 +1,3 @@
-// One request with a JSON schema for the answer, to the neural network of the
-// key saved in the settings. The requests are the ones of
-// Extension/src/background/ai/providers.ts. Loaded lazily with the SDK.
-
 import Anthropic from "@anthropic-ai/sdk";
 
 import type { AiSettings } from "./ai";
@@ -21,13 +17,11 @@ const PROVIDER_NAMES: Record<AiSettings["provider"], string> = {
 	gemini: "Gemini",
 };
 
-/** Errors are ApiError, so that the forms of the site show their message. */
 export const fail = (message: string, status = 0) => new ApiError(status, message);
 
 const providerError = (settings: AiSettings, status: number, detail?: string) => {
 	const name = PROVIDER_NAMES[settings.provider];
 
-	// The status of the provider stays: a refused key is told by it.
 	if (status === 401 || status === 403) return fail(t("errors.keyRejected", { name }), status);
 	if (status === 429) return fail(t("errors.keyLimit", { name }), status);
 
@@ -41,7 +35,6 @@ const parse = (settings: AiSettings, text: string | undefined): unknown => {
 };
 
 const askClaude = async (settings: AiSettings, request: JsonRequest) => {
-	// The key is the user's own and stays in their browser.
 	const client = new Anthropic({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true });
 
 	try {

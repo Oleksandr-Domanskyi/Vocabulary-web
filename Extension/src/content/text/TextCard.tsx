@@ -5,6 +5,7 @@ import { AI_PROVIDER_NAMES, type AiConnection } from "../../shared/aiKey";
 import { LANGUAGES, type Language } from "../../shared/vocabulary";
 import { onlineNote, type Source } from "../word/entry";
 import { tokenize } from "../select/passage";
+import { isSavedForm } from "../../shared/saved";
 import StatusIndicator from "../ui/StatusIndicator";
 import { prepareTranslator, translate, type Translation } from "../translator";
 import { t, type MessageKey } from "../../shared/i18n";
@@ -13,9 +14,8 @@ interface TextCardProps {
 	text: string;
 	language: Language;
 	ai: AiConnection | null;
-	/** Back to the word this text was opened from. */
+	saved: Set<string>;
 	onBack: (() => void) | null;
-	/** A word of the original was clicked: its card opens. */
 	onPickWord: (paragraph: string, wordIndex: number) => void;
 	onLanguageChange: (language: Language) => void;
 	onClose: () => void;
@@ -48,10 +48,8 @@ const plural = (count: number, one: string, few: string, many: string) => {
 	return many;
 };
 
-/** A neural network bills by the text and MyMemory has a daily limit: one card translates at most this much. */
 const MAX_CHARS = 5000;
 
-/** The paragraphs that fit into the limit; a long one is cut after a sentence. */
 const limitText = (paragraphs: string[]) => {
 	const kept: string[] = [];
 	let length = 0;
@@ -76,7 +74,6 @@ const limitText = (paragraphs: string[]) => {
 	return kept;
 };
 
-/** Puts text into the clipboard; the older way where the API is not allowed. */
 const copy = async (text: string, root: Node) => {
 	try {
 		await navigator.clipboard.writeText(text);
@@ -90,19 +87,26 @@ const copy = async (text: string, root: Node) => {
 	}
 };
 
-/** The original with every word a button that opens the card of the word. */
-const OriginalWords = ({ paragraph, onPick }: { paragraph: string; onPick: (paragraph: string, index: number) => void }) => {
+interface OriginalWordsProps {
+	paragraph: string;
+	saved: Set<string>;
+	onPick: (paragraph: string, index: number) => void;
+}
+
+const OriginalWords = ({ paragraph, saved, onPick }: OriginalWordsProps) => {
 	const parts: ReactNode[] = [];
 	let cursor = 0;
 
 	tokenize(paragraph).forEach((token, index) => {
+		const known = isSavedForm(saved, token.text);
+
 		parts.push(
 			paragraph.slice(cursor, token.start),
 			<button
 				key={index}
-				className="token"
+				className={known ? "token saved" : "token"}
 				type="button"
-				title={t("text.openWord")}
+				title={known ? t("saved.inText") : t("text.openWord")}
 				onClick={() => onPick(paragraph, index)}>
 				{token.text}
 			</button>,
@@ -115,8 +119,7 @@ const OriginalWords = ({ paragraph, onPick }: { paragraph: string; onPick: (para
 	return <>{parts}</>;
 };
 
-/** The text mode: a paragraph or a selected text translated whole. */
-const TextCard = ({ text, language, ai, onBack, onPickWord, onLanguageChange, onClose }: TextCardProps) => {
+const TextCard = ({ text, language, ai, saved, onBack, onPickWord, onLanguageChange, onClose }: TextCardProps) => {
 	const allParagraphs = text.split("\n\n");
 	const paragraphs = limitText(allParagraphs);
 	const truncated = paragraphs.join("").length < allParagraphs.join("").length;
@@ -136,7 +139,6 @@ const TextCard = ({ text, language, ai, onBack, onPickWord, onLanguageChange, on
 
 		setLoading(true);
 
-		// Paragraph by paragraph, so that they stay apart and can stand side by side.
 		translate(paragraphs, current, ai !== null)
 			.then(
 				(result) => {
@@ -207,7 +209,6 @@ const TextCard = ({ text, language, ai, onBack, onPickWord, onLanguageChange, on
 					onChange={(event) => {
 						const next = event.target.value as Language;
 
-						// The change is a user action, which a new translation model needs.
 						prepareTranslator(next);
 						onLanguageChange(next);
 						setCurrent(next);
@@ -259,7 +260,7 @@ const TextCard = ({ text, language, ai, onBack, onPickWord, onLanguageChange, on
 								<>
 									<span className="text-label">{t("text.original")}</span>
 									<p className="text-original">
-										<OriginalWords paragraph={paragraph} onPick={onPickWord} />
+										<OriginalWords paragraph={paragraph} saved={saved} onPick={onPickWord} />
 									</p>
 									<span className="text-label">{t("text.translation")}</span>
 								</>

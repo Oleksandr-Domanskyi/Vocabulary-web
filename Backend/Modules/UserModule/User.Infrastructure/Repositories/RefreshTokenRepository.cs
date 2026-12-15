@@ -37,4 +37,12 @@ public class RefreshTokenRepository(UserDbContext context) : IRefreshTokenReposi
 
         return affectedRows > 0;
     }
+
+    public Task<int> RevokeAllAsync(Guid userId) =>
+        context.RefreshTokens
+            .Where(x => x.UserId == userId && x.RevokedAt == null)
+            .ExecuteUpdateAsync(x =>
+                x.SetProperty(
+                    token => token.RevokedAt,
+                    DateTime.UtcNow));
 }

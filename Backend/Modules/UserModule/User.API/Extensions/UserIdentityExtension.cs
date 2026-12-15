@@ -12,7 +12,6 @@ public static class UserIdentityExtension
     {
         services.AddIdentityCore<UserModel>(options =>
         {
-            // Password
             options.Password.RequireDigit = true;
             options.Password.RequireLowercase = true;
             options.Password.RequireUppercase = true;
@@ -20,14 +19,12 @@ public static class UserIdentityExtension
             options.Password.RequiredLength = 8;
             options.Password.RequiredUniqueChars = 4;
 
-            // Lockout
             options.Lockout.DefaultLockoutTimeSpan =
                 TimeSpan.FromMinutes(15);
 
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.AllowedForNewUsers = true;
 
-            // User
             options.User.RequireUniqueEmail = true;
 
             options.User.AllowedUserNameCharacters =
@@ -35,14 +32,13 @@ public static class UserIdentityExtension
                 "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
                 "0123456789-._@+";
 
-            // SignIn
             options.SignIn.RequireConfirmedEmail = false;
             options.SignIn.RequireConfirmedPhoneNumber = false;
             options.SignIn.RequireConfirmedAccount = false;
 
-            // Tokens
-            options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultProvider;
-            options.Tokens.PasswordResetTokenProvider = TokenOptions.DefaultProvider;
+            options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultEmailProvider;
+            options.Tokens.PasswordResetTokenProvider = TokenOptions.DefaultEmailProvider;
+            options.Tokens.ChangeEmailTokenProvider = TokenOptions.DefaultEmailProvider;
         })
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<UserDbContext>()

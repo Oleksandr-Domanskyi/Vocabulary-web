@@ -1,8 +1,5 @@
-// The extension's own sign-in, for when the site is not open. Requests go
-// from the service worker, which its host permissions free from CORS.
-
 import { getSettings } from "../../shared/settings";
-import { ApiError, SIGN_IN, toApiError, UNAVAILABLE, type ProblemDetails } from "./apiError";
+import { API_BASE, ApiError, SIGN_IN, toApiError, UNAVAILABLE, type ProblemDetails } from "./apiError";
 import type { ApiResponse, RequestOptions } from "./vocabularyApi";
 
 interface Tokens {
@@ -23,7 +20,7 @@ const send = async <T>(path: string, { method = "GET", body }: RequestOptions = 
 	let response: Response;
 
 	try {
-		response = await fetch(new URL(path, apiUrl), {
+		response = await fetch(new URL(`${API_BASE}${path}`, apiUrl), {
 			method,
 			headers,
 			body: body === undefined ? undefined : JSON.stringify(body),
@@ -51,7 +48,7 @@ export const getOwnSession = async () => {
 };
 
 export const login = async (email: string, password: string) => {
-	const tokens = await send<Tokens>("/api/auth/login", { method: "POST", body: { email, password } });
+	const tokens = await send<Tokens>("/auth/login", { method: "POST", body: { email, password } });
 
 	await chrome.storage.local.set({ tokens, email });
 };
@@ -64,19 +61,17 @@ export const logout = async () => {
 	try {
 		if (tokens) {
 			await send(
-				"/api/auth/logout",
+				"/auth/logout",
 				{ method: "POST", body: { refreshToken: tokens.refreshToken } },
 				tokens.accessToken,
 			);
 		}
 	} catch {
-		// The user must be able to sign out even if the server is unavailable.
 	} finally {
 		await endSession();
 	}
 };
 
-// A refresh token works only once, so parallel requests share one refresh.
 let refreshing: Promise<Tokens> | null = null;
 
 const refresh = (used: Tokens) => {
@@ -87,7 +82,7 @@ const refresh = (used: Tokens) => {
 		if (current.refreshToken !== used.refreshToken) return current;
 
 		try {
-			const tokens = await send<Tokens>("/api/auth/refresh", {
+			const tokens = await send<Tokens>("/auth/refresh", {
 				method: "POST",
 				body: { refreshToken: current.refreshToken },
 			});

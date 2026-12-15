@@ -1,6 +1,5 @@
 namespace User.Core.Constants;
 
-/// <summary>The longest values of a ticket: the columns and the validation share them.</summary>
 public static class SupportTicketLimits
 {
     public const int Message = 2000;

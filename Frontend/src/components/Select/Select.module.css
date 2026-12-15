@@ -32,7 +32,6 @@
 	border-color: var(--line-strong);
 }
 
-/* A filter that is on is seen at a glance. */
 .changed {
 	border-color: var(--accent);
 }
@@ -46,7 +45,6 @@
 }
 
 @media (max-width: 600px) {
-	/* The chosen value is enough on a phone; the name stays for screen readers. */
 	.label:not([data-keep]) {
 		position: absolute;
 
@@ -147,7 +145,6 @@
 	gap: 10px;
 }
 
-/* The short form of an option, as on the button: "UA". */
 .short {
 	min-width: 28px;
 	padding: 2px 0;

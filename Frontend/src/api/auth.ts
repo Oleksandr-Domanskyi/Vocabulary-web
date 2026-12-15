@@ -1,8 +1,10 @@
+import { t, type MessageKey } from "../i18n";
 import { clearAiSettings } from "./ai";
 import {
 	ApiError,
 	endSession,
 	getFreshTokens,
+	request,
 	send,
 	startSession,
 	type Tokens,
@@ -14,7 +16,7 @@ export interface Credentials {
 }
 
 export const login = async (credentials: Credentials) => {
-	const tokens = await send<Tokens>("/api/auth/login", {
+	const tokens = await send<Tokens>("/auth/login", {
 		method: "POST",
 		body: credentials,
 	});
@@ -23,7 +25,7 @@ export const login = async (credentials: Credentials) => {
 };
 
 export const register = async (userName: string, credentials: Credentials) => {
-	await send("/api/auth/register", {
+	await send("/auth/register", {
 		method: "POST",
 		body: { userName, ...credentials },
 	});
@@ -32,25 +34,41 @@ export const register = async (userName: string, credentials: Credentials) => {
 };
 
 export const forgotPassword = async (email: string) => {
-	await send("/api/auth/forgot-password", { method: "POST", body: { email } });
+	await send("/auth/forgot-password", { method: "POST", body: { email } });
 };
 
 export const resetPassword = async (
 	email: string,
-	token: string,
+	code: string,
 	newPassword: string,
 ) => {
-	await send("/api/auth/reset-password", {
+	await send("/auth/reset-password", {
 		method: "POST",
-		body: { email, token, newPassword },
+		body: { email, code, newPassword },
 	});
 };
 
-export const confirmEmail = async (userId: string, token: string) => {
-	await send("/api/auth/confirm-email", {
-		method: "POST",
-		body: { userId, token },
-	});
+export const confirmEmail = async (code: string) => {
+	await request("/auth/confirm-email", { method: "POST", body: { code } });
+};
+
+export const sendEmailConfirmation = async () => {
+	await request("/auth/confirm-email/send", { method: "POST" });
+};
+
+const ACCOUNT_ERRORS: Record<string, MessageKey> = {
+	InvalidCode: "errors.codeWrong",
+	LockedOut: "errors.lockedOut",
+	WrongPassword: "errors.wrongPassword",
+	SamePassword: "errors.samePassword",
+	SameEmail: "errors.sameEmail",
+	DuplicateEmail: "errors.emailTaken",
+};
+
+export const accountErrorMessage = (error: ApiError) => {
+	const key = error.code && ACCOUNT_ERRORS[error.code];
+
+	return key ? t(key) : error.message;
 };
 
 export const logout = async () => {
@@ -58,14 +76,13 @@ export const logout = async () => {
 		const { accessToken, refreshToken } = await getFreshTokens();
 
 		await send(
-			"/api/auth/logout",
+			"/auth/logout",
 			{ method: "POST", body: { refreshToken } },
 			accessToken,
 		);
 	} catch (error) {
 		if (!(error instanceof ApiError)) throw error;
 	} finally {
-		// The key is paid by the user; the next person at this browser must not use it.
 		clearAiSettings();
 		endSession();
 	}

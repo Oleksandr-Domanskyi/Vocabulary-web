@@ -7,7 +7,6 @@ using Vocabulary.Infrastructure.External.Pollinations;
 
 namespace Vocabulary.Application.CQRS.Query.DescribeScene;
 
-// A painter draws an abstract word only from a concrete scene; the site adds its style.
 public class DescribeSceneQueryHandler(IPollinationsClient pollinations) : IRequestHandler<DescribeSceneQuery, SceneResponse>
 {
     private readonly IPollinationsClient _pollinations = pollinations;

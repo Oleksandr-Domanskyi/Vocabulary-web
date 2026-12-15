@@ -8,6 +8,7 @@ using Backend.Shared.Extensions;
 using User.Application.Contracts;
 using User.Infrastructure.Services;
 using User.Infrastructure.Options;
+using User.Infrastructure.Email;
 using System.Text;
 namespace User.Infrastructure.Extensions;
 
@@ -26,6 +27,11 @@ public static class UserInfrastructureExtension
         services.AddScoped<IUserAccountService, UserAccountService>();
         services.AddScoped<IAuthTokenService, AuthTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IAccountEmailService, AccountEmailService>();
+        services.AddSingleton<EmailSender>();
+
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName));
 
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))

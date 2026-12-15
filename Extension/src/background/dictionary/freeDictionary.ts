@@ -1,5 +1,3 @@
-// Free Dictionary API (dictionaryapi.dev): transcription, definition, examples.
-
 import { toWordType, type WordType } from "../../shared/vocabulary";
 import { pickMeaning, toPlainDefinition, type Found } from "./meaning";
 import { t } from "../../shared/i18n";
@@ -10,7 +8,6 @@ interface DictionaryResponse {
 	meanings?: { partOfSpeech: string; definitions: { definition: string; example?: string }[] }[];
 }
 
-/** The entries of the dictionary, or null when it does not know the word. */
 const fetchEntries = async (word: string): Promise<DictionaryResponse[] | null> => {
 	let response: Response;
 
@@ -31,8 +28,6 @@ export const fromFreeDictionary = async (headword: string, lower: string, usual:
 
 	if (!entries) return null;
 
-	// The dictionary has regional variants too; the British and American ones
-	// come with recordings named "-uk.mp3" and "-us.mp3".
 	const phonetics = entries.flatMap((entry) => entry.phonetics ?? []);
 	const transcription =
 		phonetics.find((item) => item.text && /-uk\.mp3$/.test(item.audio ?? ""))?.text ??
@@ -44,11 +39,8 @@ export const fromFreeDictionary = async (headword: string, lower: string, usual:
 	const meanings = entries.flatMap((entry) => entry.meanings ?? []);
 	const meaning = pickMeaning(meanings, (item) => toWordType(item.partOfSpeech), usual);
 
-	// Examples of the chosen meaning first.
 	const examples = [meaning, ...meanings]
 		.flatMap((item) => item?.definitions ?? [])
-		// One example field often holds several sentences split by two spaces:
-		// "He wears glasses.  She wears her hair in braids."
 		.flatMap((item) => item.example?.split(/\s{2,}/) ?? [])
 		.map((example) => example.trim())
 		.filter(Boolean);

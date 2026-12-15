@@ -5,17 +5,18 @@ import Header from "./layout/Header";
 import Toolbar from "./layout/Toolbar";
 import CardCollection from "./layout/CardCollection";
 import type { ViewMode } from "./layout/CardCollection";
-import Deck from "./layout/Deck";
 import Review from "./layout/Review";
+import Quiz from "./layout/Quiz";
+import Spelling from "./layout/Spelling";
+import Today from "./layout/Today";
 import WordModal from "./components/WordModal/WordModal";
 import SupportCenter from "./components/Support/SupportCenter";
-import StudyCard from "./components/StudyCard/StudyCard";
 import Hero from "./layout/Hero";
 import SideBar from "./layout/SideBar";
 
 import type { Word, WordStatus } from "./components/WordCard/WordCard";
 
-import { PageActions, type LevelFilter, type TranslationFilter } from "./layout/Toolbar";
+import { PageActions, type LevelFilter, type SortOrder, type TranslationFilter } from "./layout/Toolbar";
 
 import type { SidebarPage } from "./layout/SideBar";
 
@@ -39,16 +40,19 @@ import {
 	getStreak,
 	getSubscription,
 	updateProfile,
+	type ActivityAction,
 	type ActivityByDate,
 	type ProfileUpdate,
 	type UserProfile,
 	type UserStatistics,
 } from "./api/users";
-import { deleteWord, getWords, inLanguage } from "./api/vocabulary";
+import { addActivity, clearActivity, sendActivity } from "./api/activityQueue";
+import { deleteWord, getFirstWords, getOtherWords, getWords, inLanguage, joinWords } from "./api/vocabulary";
 import {
 	clearProgress,
 	getStreakLength,
 	mergeActivity,
+	syncProgress,
 	useProgress,
 } from "./hooks/useProgress";
 import { getDateKey } from "./utils/date";
@@ -77,19 +81,18 @@ interface UserData {
 	streak: number;
 	activity: ActivityByDate;
 	words: Word[];
+	wordPages: number;
 }
 
 interface MainProps extends UserData {
 	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
 	onConfirmEmail: (token: string) => Promise<void>;
+	onProfileChanged: () => Promise<void>;
 	onWordSaved: (word: Word) => void;
 	onWordDeleted: (id: string) => void;
+	onActivity: (action: ActivityAction) => void;
 }
 
-/**
- * "#settings/ai" → "ai"; null for the words. The address keeps the page on a
- * reload, and the back button of the browser returns to the words.
- */
 const readSettingsSection = (): SettingsSection | null => {
 	const [page, section] = location.hash.slice(1).split("/");
 
@@ -108,26 +111,28 @@ const Main = ({
 	words,
 	onUpdateProfile,
 	onConfirmEmail,
+	onProfileChanged,
 	onWordSaved,
 	onWordDeleted,
+	onActivity,
 }: MainProps) => {
 	const progress = useProgress(user.userId);
 	const { known, unknown, hard, favorites, archived, hidden } = progress;
-	const { changeStatus, toggleFavorite, toggleArchive, toggleHidden, reviews, reviewWord } = progress;
+	const { changeStatus, toggleFavorite, toggleArchive, toggleHidden, reviews, reviewWord, claimReward, claimPracticeReward } = progress;
 
 	const [search, setSearch] = useState("");
 	const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
+	const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
 	const [translationFilter, setTranslationFilter] = useState<TranslationFilter>("all");
-	const [activePage, setActivePage] = useState<SidebarPage>("all");
+	const [activePage, setActivePage] = useState<SidebarPage>("today");
 
 	const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
 
-	// The word being edited, or null for a new one.
 	const [editor, setEditor] = useState<{ wordId: string | null } | null>(null);
 	const [wordToDelete, setWordToDelete] = useState<Word | null>(null);
 	const [reportOpen, setReportOpen] = useState(false);
 
-	const [viewMode, setViewMode] = useState<ViewMode>("deck");
+	const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
 	const [settingsSection, setSettingsSection] = useState(readSettingsSection);
 	const [preferences, setPreferences] = useState(getPreferences);
@@ -136,7 +141,6 @@ const Main = ({
 		savePreferences(next);
 		setPreferences(next);
 
-		// The cards show the translation in the language chosen: the words are read again.
 		if (next.language !== preferences.language) {
 			window.dispatchEvent(new Event(WORDS_CHANGED_EVENT));
 		}
@@ -150,7 +154,6 @@ const Main = ({
 		return () => window.removeEventListener("hashchange", sync);
 	}, []);
 
-	// A page opened from the bottom of another starts at its top.
 	useEffect(() => {
 		window.scrollTo({ top: 0 });
 	}, [settingsSection === null]);
@@ -166,7 +169,6 @@ const Main = ({
 
 	const isAdmin = roles.includes("Admin");
 
-	// The backend lets anyone change any word, so this is only a UI restriction.
 	const canManage = (word: Word) => word.userId === user.userId || isAdmin;
 
 	const getWordStatus = (id: string): WordStatus => {
@@ -176,31 +178,49 @@ const Main = ({
 		return "unseen";
 	};
 
+	const markWord = (id: string, status: WordStatus) => {
+		if (status !== "unseen" && getWordStatus(id) !== status) {
+			const action = status === "known" ? "Known" : "Learning";
+
+			if (claimReward(id, action)) onActivity(action);
+		}
+
+		changeStatus(id, status);
+	};
+
+	const answerReview = (id: string, answer: Exclude<WordStatus, "unseen">) => {
+		onActivity(answer === "known" ? "Remembered" : "Forgotten");
+		reviewWord(id, answer);
+	};
+
+	const newWordIds = () => new Set(words.filter((word) => getWordStatus(word.id) === "unseen").map((word) => word.id));
+	const [freshIds, setFreshIds] = useState(newWordIds);
+
 	const availableWords = useMemo(
 		() => words.filter((word) => !hidden.has(word.id)),
 		[words, hidden],
 	);
 
-	const filteredWords = useMemo(() => {
+	const filterWords = (page: SidebarPage) => {
 		const query = search.trim().toLocaleLowerCase();
 
-		// The hidden words are only on their own page.
 		return words.filter((word) => {
 			const id = word.id;
 
-			if (hidden.has(id) !== (activePage === "hidden")) return false;
+			if (hidden.has(id) !== (page === "hidden")) return false;
 
 			const isArchived = archived.has(id);
 			const status = getWordStatus(id);
 
-			// Sidebar category
 			let matchesPage = false;
 
-			switch (activePage) {
+			switch (page) {
 				case "all":
 					matchesPage = !isArchived;
 					break;
-				// "В процессе": the words being learnt and the words not known yet.
+				case "today":
+					matchesPage = !isArchived && (status === "unseen" || freshIds.has(id));
+					break;
 				case "learning":
 					matchesPage = !isArchived && (status === "unknown" || status === "hard");
 					break;
@@ -216,16 +236,20 @@ const Main = ({
 				case "hidden":
 					matchesPage = true;
 					break;
+				case "quiz":
+				case "spelling":
+				case "listening":
+					matchesPage = !isArchived;
+					break;
 			}
 
 			if (!matchesPage) return false;
+			if (page === "today" || page === "quiz" || page === "spelling" || page === "listening") return true;
 
-			// Level
 			const matchesLevel = levelFilter === "all" || word.level === levelFilter;
 
 			if (!matchesLevel) return false;
 
-			// A translation into the language chosen in the filter.
 			const matchesTranslation =
 				translationFilter === "all" || word.translationLanguages.includes(translationFilter);
 
@@ -244,23 +268,14 @@ const Main = ({
 
 			return searchableText.includes(query);
 		})
-			// A language chosen in the filter is the one the cards show.
 			.map((word) =>
 				translationFilter === "all" ? word : inLanguage(word, translationFilter),
-			);
-	}, [
-		words,
-		hidden,
-		search,
-		levelFilter,
-		translationFilter,
-		activePage,
-		known,
-		unknown,
-		hard,
-		favorites,
-		archived,
-	]);
+			)
+			.sort(SORTS[sortOrder]);
+	};
+
+	const filterDeps = [freshIds, words, hidden, search, levelFilter, translationFilter, sortOrder, known, unknown, hard, favorites, archived];
+	const filteredWords = useMemo(() => filterWords(activePage), [...filterDeps, activePage]);
 
 	const counts = useMemo(() => {
 		const activeWords = availableWords.filter((word) => !archived.has(word.id));
@@ -278,8 +293,6 @@ const Main = ({
 		};
 	}, [words, availableWords, known, unknown, hard, favorites, archived, hidden]);
 
-	// The spaced repetition: the words marked once, not put aside, whose day has come. The words
-	// not known come first, then those being learnt, then the known; the longest due first.
 	const review = useMemo(() => {
 		const today = getDateKey(new Date());
 		const marked = availableWords.filter((word) => !archived.has(word.id) && getWordStatus(word.id) !== "unseen");
@@ -294,7 +307,6 @@ const Main = ({
 		const next = later.length ? { date: later[0], count: later.filter((date) => date === later[0]).length } : null;
 
 		return { due, next, hasMarked: marked.length > 0 };
-		// getWordStatus reads known, unknown and hard.
 	}, [availableWords, archived, reviews, known, unknown, hard]);
 
 	const fullActivity = useMemo(
@@ -307,7 +319,6 @@ const Main = ({
 	const selectedWord =
 		filteredWords.find((word) => word.id === selectedWordId) ?? null;
 
-	// The card must not open again when a word that has left the list returns.
 	useEffect(() => {
 		if (selectedWordId && !selectedWord) setSelectedWordId(null);
 	}, [selectedWordId, selectedWord]);
@@ -343,8 +354,6 @@ const Main = ({
 		setSelectedWordId(filteredWords[selectedWordIndex + 1].id);
 	};
 
-	// "Не интересует" hides the word, and on the page of the hidden ones brings it back: either
-	// way it leaves the page shown, so the window goes on to its neighbour.
 	const toggleHiddenWord = (id: string) => {
 		const currentIndex = filteredWords.findIndex((word) => word.id === id);
 		const neighbour = filteredWords[currentIndex + 1] ?? filteredWords[currentIndex - 1];
@@ -361,6 +370,7 @@ const Main = ({
 	};
 
 	const navigate = (page: SidebarPage) => {
+		if (page === "today") setFreshIds(newWordIds());
 		setActivePage(page);
 		setSelectedWordId(null);
 	};
@@ -368,6 +378,7 @@ const Main = ({
 	const handleDeleteAccount = async () => {
 		await deleteAccount();
 		clearProgress(user.userId);
+		clearActivity(user.userId);
 		clearPreferences();
 	};
 
@@ -378,25 +389,20 @@ const Main = ({
 		isArchived: archived.has(word.id),
 		isHidden: hidden.has(word.id),
 		onToggleFavorite: toggleFavorite,
-		onStatusChange: changeStatus,
+		onStatusChange: markWord,
 		onArchive: toggleArchive,
 		onDismiss: toggleHiddenWord,
-		// Only an admin changes a card; a user adds words and deletes their own, but does not edit them.
 		onEdit: isAdmin ? () => setEditor({ wordId: word.id }) : undefined,
-		// A poor picture is drawn again by an administrator.
 		onRedraw: isAdmin ? () => redrawPicture(word, onWordSaved) : undefined,
 		onDelete: canManage(word) ? () => setWordToDelete(word) : undefined,
-		// The translation into the chosen language, made and saved in the word.
 		onAddTranslation:
 			canManage(word) ?
 				async () => {
-					// Loaded on the first use: it brings the client of Claude, which the rest of the site does not need.
 					const { addTranslation } = await import("./api/translate");
 
 					onWordSaved(await addTranslation(word, preferences.language));
 				}
 			:	undefined,
-		// The detailed definition for the details, written once and saved in the word.
 		onExplain:
 			canManage(word) ?
 				async () => {
@@ -441,6 +447,7 @@ const Main = ({
 					onSectionChange={openSettings}
 					onBack={closeSettings}
 					onUpdateProfile={onUpdateProfile}
+					onProfileChanged={onProfileChanged}
 					onDeleteAccount={handleDeleteAccount}
 				/>
 			:	<>
@@ -461,22 +468,75 @@ const Main = ({
 
 					<main className={styles.content}>
 						<Hero page={activePage}>
-							{activePage !== "review" && (
+							{activePage !== "review" && activePage !== "quiz" && activePage !== "spelling" && activePage !== "listening" && activePage !== "today" && (
 								<PageActions viewMode={viewMode} onViewModeChange={changeView} onAddWord={() => setEditor({ wordId: null })} />
 							)}
 						</Hero>
 
-						{activePage === "review" ?
+						{activePage === "today" ?
+							<Today
+								userId={user.userId}
+								due={review.due}
+								next={review.next}
+								hasMarked={review.hasMarked}
+								newWords={filteredWords}
+								knownWords={counts.known}
+								learningWords={counts.learning}
+								totalWords={counts.total}
+								knownToday={counts.knownToday}
+								dailyGoal={preferences.dailyGoal}
+								streak={currentStreak}
+								hasOwnWords={words.some((word) => word.userId === user.userId)}
+								language={preferences.language}
+								getStatus={getWordStatus}
+								favorites={favorites}
+								onLanguageChange={(language) => changePreferences({ ...preferences, language })}
+								onStartReview={() => navigate("review")}
+								onOpenWord={setSelectedWordId}
+								onToggleFavorite={toggleFavorite}
+								onAddWord={() => setEditor({ wordId: null })}
+								onOpenExtensionSettings={() => openSettings("extension")}
+							/>
+						: activePage === "quiz" ?
+							<Quiz
+								words={availableWords.filter((word) => !archived.has(word.id))}
+								getStatus={getWordStatus}
+								onCorrect={(id) => {
+									if (claimPracticeReward("quiz", id)) onActivity("Quiz");
+								}}
+								onOpenWord={setSelectedWordId}
+								onDone={() => navigate("today")}
+							/>
+						: activePage === "spelling" ?
+							<Spelling
+								words={availableWords.filter((word) => !archived.has(word.id))}
+								getStatus={getWordStatus}
+								onCorrect={(id) => {
+									if (claimPracticeReward("spelling", id)) onActivity("Spelling");
+								}}
+								onOpenWord={setSelectedWordId}
+								onDone={() => navigate("today")}
+							/>
+						: activePage === "listening" ?
+							<Spelling
+								mode="listening"
+								words={availableWords.filter((word) => !archived.has(word.id))}
+								getStatus={getWordStatus}
+								onCorrect={(id) => {
+									if (claimPracticeReward("listening", id)) onActivity("Listening");
+								}}
+								onOpenWord={setSelectedWordId}
+								onDone={() => navigate("today")}
+							/>
+						: activePage === "review" ?
 							<Review
 								words={review.due}
 								findWord={(id) => availableWords.find((word) => word.id === id)}
 								reviews={reviews}
-								getStatus={getWordStatus}
-								isFavorite={(id) => favorites.has(id)}
 								hasMarked={review.hasMarked}
 								next={review.next}
-								onAnswer={reviewWord}
-								onDone={() => navigate("all")}
+								onAnswer={answerReview}
+								onDone={() => navigate("today")}
 							/>
 						:	<>
 						<Toolbar
@@ -486,6 +546,8 @@ const Main = ({
 							onLevelChange={setLevelFilter}
 							translationFilter={translationFilter}
 							onTranslationChange={setTranslationFilter}
+							sortOrder={sortOrder}
+							onSortChange={setSortOrder}
 							onReset={resetFilters}
 							filteredWordsCount={filteredWords.length}
 						/>
@@ -496,17 +558,6 @@ const Main = ({
 									t("main.emptyDictionary")
 								:	t("main.emptyFilter")}
 							</p>
-						: viewMode === "deck" ?
-							<Deck
-								words={filteredWords}
-								getStatus={getWordStatus}
-								dailyProgress={counts.knownToday}
-								dailyGoal={preferences.dailyGoal}
-								currentId={selectedWordId}
-								onSelect={setSelectedWordId}>
-								{/* An answer to the word goes on to the next one (place.answered). */}
-								{(word, place) => <StudyCard {...getPanelProps(word)} place={place} />}
-							</Deck>
 						:	<CardCollection
 								words={filteredWords}
 								getStatus={getWordStatus}
@@ -514,6 +565,13 @@ const Main = ({
 								viewMode={viewMode}
 								onOpenCard={setSelectedWordId}
 								onToggleFavorite={toggleFavorite}
+								getActions={(word) => ({
+									isArchived: archived.has(word.id),
+									isHidden: hidden.has(word.id),
+									onArchive: toggleArchive,
+									onDismiss: toggleHidden,
+									onDelete: canManage(word) ? setWordToDelete : undefined,
+								})}
 							/>
 						}
 						</>
@@ -521,7 +579,7 @@ const Main = ({
 					</main>
 				</div>
 
-				{selectedWord && viewMode !== "deck" && (
+				{selectedWord && (
 					<WordModal
 						{...getPanelProps(selectedWord)}
 						onClose={closeCard}
@@ -557,7 +615,6 @@ const Main = ({
 				</>
 			}
 
-			{/* Opened from the sidebar or the profile menu, on any page. */}
 			{reportOpen && (
 				<SupportCenter
 					words={words.map(({ id, word, translation }) => ({ id, word, translation }))}
@@ -568,27 +625,34 @@ const Main = ({
 	);
 };
 
-/** Must match the event in Extension/src/api.js. */
+const byDate = (word: Word) => Date.parse(word.createdAt) || 0;
+
+const SORTS: Record<SortOrder, (a: Word, b: Word) => number> = {
+	newest: (a, b) => byDate(b) - byDate(a) || a.word.localeCompare(b.word),
+	oldest: (a, b) => byDate(a) - byDate(b) || a.word.localeCompare(b.word),
+	alphabet: (a, b) => a.word.localeCompare(b.word),
+};
+
 const WORDS_CHANGED_EVENT = "vocabulary:words-changed";
 
 const loadUserData = async (): Promise<UserData> => {
 	const user = await getProfile();
 
-	const [roles, subscription, statistics, streak, activity, words] =
+	const [roles, subscription, statistics, streak, activity, { words, pages }] =
 		await Promise.all([
 			getRoles(),
 			getSubscription(),
 			getStatistics(),
 			getStreak(),
 			getActivity(),
-			getWords(user.userId),
+			getFirstWords(user.userId),
+			syncProgress(user.userId),
 		]);
 
-	return { user, roles, subscription, statistics, streak, activity, words };
+	return { user, roles, subscription, statistics, streak, activity, words, wordPages: pages };
 };
 
 const App = () => {
-	// The whole page is drawn again in a language chosen in the settings.
 	useLanguage();
 
 	const [signedIn, setSignedIn] = useState(hasSession);
@@ -633,15 +697,33 @@ const App = () => {
 	}, [signedIn, attempt]);
 
 	const userId = data?.user.userId;
+	const wordPages = data?.wordPages ?? 1;
 
-	// The browser extension adds words and announces it with this event.
+	useEffect(() => {
+		if (!userId || wordPages < 2) return;
+
+		let cancelled = false;
+
+		getOtherWords(userId, wordPages).then(
+			(others) => {
+				if (!cancelled) setData((current) => current && { ...current, words: joinWords(current.words, others) });
+			},
+			(reason) => {
+				if (!cancelled) setError(reason instanceof ApiError ? reason.message : t("main.loadFailed"));
+			},
+		);
+
+		return () => {
+			cancelled = true;
+		};
+	}, [userId, wordPages, attempt]);
+
 	useEffect(() => {
 		if (!userId) return;
 
 		const reloadWords = () => {
 			getWords(userId).then(
 				(words) => setData((current) => current && { ...current, words }),
-				// The list stays as it is; the next reload will show the word.
 				() => {},
 			);
 		};
@@ -651,9 +733,6 @@ const App = () => {
 		return () => window.removeEventListener(WORDS_CHANGED_EVENT, reloadWords);
 	}, [userId]);
 
-	// Words without a picture get one, drawn by the key of the settings: new
-	// words at once, a few old ones a visit. The common catalog is changed only
-	// by administrators.
 	const words = data?.words;
 	const roles = data?.roles;
 
@@ -677,8 +756,45 @@ const App = () => {
 		);
 	}, [userId, words, roles]);
 
+	const sendPendingActivity = (id: string) =>
+		sendActivity(id, (statistics, day) =>
+			setData(
+				(current) =>
+					current && {
+						...current,
+						statistics,
+						streak: statistics.currentStreak,
+						activity: { ...current.activity, [day]: (current.activity[day] ?? 0) + 1 },
+					},
+			),
+		);
+
+	useEffect(() => {
+		if (!userId) return;
+
+		const send = () => void sendPendingActivity(userId);
+
+		send();
+		window.addEventListener("online", send);
+
+		return () => window.removeEventListener("online", send);
+	}, [userId]);
+
+	const handleActivity = (action: ActivityAction) => {
+		if (!userId) return;
+
+		addActivity(userId, action);
+		void sendPendingActivity(userId);
+	};
+
 	const handleUpdateProfile = async (update: ProfileUpdate) => {
 		const user = await updateProfile(update);
+
+		setData((current) => current && { ...current, user });
+	};
+
+	const reloadProfile = async () => {
+		const user = await getProfile();
 
 		setData((current) => current && { ...current, user });
 	};
@@ -686,11 +802,8 @@ const App = () => {
 	const handleConfirmEmail = async (token: string) => {
 		if (!data) return;
 
-		await confirmEmail(data.user.userId, token);
-
-		const user = await getProfile();
-
-		setData((current) => current && { ...current, user });
+		await confirmEmail(token);
+		await reloadProfile();
 	};
 
 	const changeWords = (change: (words: Word[]) => Word[]) => {
@@ -748,11 +861,12 @@ const App = () => {
 			{...data}
 			onUpdateProfile={handleUpdateProfile}
 			onConfirmEmail={handleConfirmEmail}
+			onProfileChanged={reloadProfile}
 			onWordSaved={handleWordSaved}
 			onWordDeleted={handleWordDeleted}
+			onActivity={handleActivity}
 		/>
 	);
 };
 
-// The texts of the language in use are loaded first.
 void startLanguage().then(() => createRoot(root!).render(<App />));

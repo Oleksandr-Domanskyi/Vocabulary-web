@@ -22,6 +22,7 @@ interface ProfileSectionProps {
 	preferences: Preferences;
 	onPreferencesChange: (preferences: Preferences) => void;
 	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
+	onProfileChanged: () => Promise<void>;
 	onOpenSubscription: () => void;
 }
 
@@ -36,6 +37,7 @@ const ProfileSection = ({
 	preferences,
 	onPreferencesChange,
 	onUpdateProfile,
+	onProfileChanged,
 	onOpenSubscription,
 }: ProfileSectionProps) => {
 	const [userName, setUserName] = useState(user.userName);
@@ -46,7 +48,6 @@ const ProfileSection = ({
 	const [dragging, setDragging] = useState(false);
 	const image = useSave();
 
-	// The preview of a chosen file lives while the file is chosen.
 	useEffect(() => {
 		if (!file) return;
 
@@ -188,7 +189,6 @@ const ProfileSection = ({
 							value={userName}
 							onChange={(event) => setUserName(event.target.value)}
 							maxLength={256}
-							// The rule of the backend for user names.
 							pattern="[A-Za-z0-9\-._@+]+"
 							title={t("profileSettings.nameRule")}
 							required
@@ -222,7 +222,7 @@ const ProfileSection = ({
 
 			<LearningGoalsCard preferences={preferences} onChange={onPreferencesChange} />
 
-			<SecurityCard />
+			<SecurityCard user={user} onProfileChanged={onProfileChanged} />
 		</>
 	);
 };

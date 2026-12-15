@@ -1,6 +1,5 @@
 namespace Vocabulary.Core.Constants;
 
-/// <summary>The longest values of the fields: the database columns and the validation share them.</summary>
 public static class FieldLengths
 {
     public const int Word = 100;

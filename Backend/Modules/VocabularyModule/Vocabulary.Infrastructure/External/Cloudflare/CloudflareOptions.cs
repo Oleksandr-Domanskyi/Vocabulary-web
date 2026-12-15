@@ -1,9 +1,5 @@
 namespace Vocabulary.Infrastructure.External.Cloudflare;
 
-/// <summary>
-/// The "Cloudflare" section: an account and a token with Workers AI Read and Edit.
-/// Without them Pollinations draws. BaseUrl is for tests.
-/// </summary>
 public sealed class CloudflareOptions
 {
     public const string Section = "Cloudflare";

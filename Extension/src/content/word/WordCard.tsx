@@ -5,6 +5,7 @@ import type { AiConnection } from "../../shared/aiKey";
 import { background } from "../../shared/messages";
 import { EXAMPLE_COUNT, LANGUAGES, WORD_TYPES, type Language, type WordDraft } from "../../shared/vocabulary";
 import ExamplePager from "./ExamplePager";
+import SpeakButton from "../ui/SpeakButton";
 import StatusIndicator from "../ui/StatusIndicator";
 import { useWordEntry } from "./useWordEntry";
 import { t } from "../../shared/i18n";
@@ -12,29 +13,25 @@ import { t } from "../../shared/i18n";
 interface WordCardProps {
 	phrase: string;
 	context: string;
-	/** The words of the sentence right before the phrase: they tell the tense. */
 	before: string[];
 	language: Language;
 	signedIn: boolean;
 	ai: AiConnection | null;
-	/** The sentence with the word, at the top of the card. */
 	picker: ReactNode;
-	/** Back to the text the word was picked from. */
 	onBack: (() => void) | null;
-	/** To the translation of the whole paragraph. */
 	onTranslateText: (() => void) | null;
 	onLanguageChange: (language: Language) => void;
 	onClose: () => void;
+	onAdded?: (word: string) => void;
+	onSavedView?: (() => void) | null;
 }
 
 type Extra = "examples" | "dictionaries";
 
-// Functions, so that the notes follow the language of the interface.
 const SIGN_IN_NOTE = () => t("word.signInNote");
 const FILL_NOTE = () => t("word.fillNote");
 const PROPER_NAME_NOTE = () => t("word.properNameNote");
 
-/** What the word lacks to be added: every part of a word is required. */
 const findMissing = (draft: WordDraft) => {
 	const filled = draft.examples.filter((example) => example.sentence.trim() && example.translation.trim()).length;
 
@@ -49,14 +46,12 @@ const findMissing = (draft: WordDraft) => {
 	].filter((item): item is string => Boolean(item));
 };
 
-/** Sections appear one after another; --i is the place in that order. */
 const reveal = (index: number) => ({ "--i": index }) as CSSProperties;
 
 const Skeleton = ({ width, tall = false }: { width: string; tall?: boolean }) => (
 	<span className={tall ? "skeleton tall" : "skeleton"} style={{ width }} aria-hidden="true" />
 );
 
-/** "Oxford Learner's Dictionaries" → "Oxford Learner's": enough to recognize it. */
 const shortName = (name: string) => name.replace(/\s+(Dictionary|Dictionaries)$/, "");
 
 const WordCard = ({
@@ -71,6 +66,8 @@ const WordCard = ({
 	onTranslateText,
 	onLanguageChange,
 	onClose,
+	onAdded,
+	onSavedView = null,
 }: WordCardProps) => {
 	const { draft, loading, source, warnings, notes, properName, inflection, changeLanguage } = useWordEntry(
 		phrase,
@@ -81,7 +78,6 @@ const WordCard = ({
 	);
 
 	const [statusOpen, setStatusOpen] = useState(false);
-	// Folded, and inside one extra at a time, so that the card stays within the screen.
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [extra, setExtra] = useState<Extra | null>(null);
 	const [addError, setAddError] = useState<string | null>(null);
@@ -108,8 +104,8 @@ const WordCard = ({
 		try {
 			await background.call("addWord", { draft });
 			setAdded(true);
+			onAdded?.(draft.word);
 		} catch (error) {
-			// The panel of the warning icon explains what happened.
 			setAddError((error as Error).message);
 			setStatusOpen(true);
 		} finally {
@@ -119,6 +115,16 @@ const WordCard = ({
 
 	const tense = inflection?.tense ?? null;
 
+	const hint = onSavedView
+		? t("saved.contextNote")
+		: loading || added || !signedIn
+			? null
+			: properName
+				? PROPER_NAME_NOTE()
+				: missing.length > 0
+					? t("word.missingShort", { parts: missing.join(", ") })
+					: null;
+
 	const examples = draft.examples.filter((example) => example.sentence.trim());
 	const extras: { id: Extra; label: string }[] = [
 		...(examples.length > 0 ? [{ id: "examples" as const, label: t("word.examplesCount", { count: examples.length }) }] : []),
@@ -127,14 +133,20 @@ const WordCard = ({
 
 	return (
 		<div className={loading ? "word-card loading" : "word-card"} aria-busy={loading}>
-			{onBack && (
-				<button className="back-button" type="button" onClick={onBack}>
+			{onSavedView ? (
+				<button className="back-button" type="button" onClick={onSavedView}>
 					<ArrowLeft size={14} aria-hidden="true" />
-					{t("word.toText")}
+					{t("saved.backToCard")}
 				</button>
+			) : (
+				onBack && (
+					<button className="back-button" type="button" onClick={onBack}>
+						<ArrowLeft size={14} aria-hidden="true" />
+						{t("word.toText")}
+					</button>
+				)
 			)}
 
-			{/* The text comes first: the word is understood from its sentence. */}
 			<header className="head context-head">
 				<div className="context">{picker}</div>
 
@@ -162,13 +174,15 @@ const WordCard = ({
 				{loading ? (
 					<Skeleton width="80px" />
 				) : (
-					<span className="phonetic" data-field="transcription">
-						{draft.transcription}
-					</span>
+					<>
+						<span className="phonetic" data-field="transcription">
+							{draft.transcription}
+						</span>
+						<SpeakButton text={draft.word} />
+					</>
 				)}
 			</div>
 
-			{/* The word is shown in its dictionary form; the form of the text stays in view. */}
 			{!loading && inflection && (
 				<p className="inflection reveal" style={reveal(0)} data-field="inflection">
 					{t("word.inText")} <b>{inflection.text}</b>
@@ -195,7 +209,6 @@ const WordCard = ({
 					</span>
 				) : (
 					<span className="badges reveal" style={reveal(0)}>
-						{/* Unknown is said as unknown, never guessed. */}
 						<span
 							className={draft.wordType ? "badge" : "badge unknown"}
 							data-field="wordType"
@@ -237,7 +250,6 @@ const WordCard = ({
 					<Skeleton width="100%" />
 				</div>
 			) : (
-				// Keyed by the language, so that a new translation appears anew.
 				<div className="content" key={draft.language}>
 					<p className="translation reveal" style={reveal(1)} data-field="translation">
 						{draft.translation}
@@ -253,7 +265,6 @@ const WordCard = ({
 							{t("word.more")}
 						</button>
 
-						{/* The grid row grows from 0 to the content: a smooth open without measuring. */}
 						<div className="disclosure-body">
 							<div>
 								{draft.definition ? (
@@ -305,6 +316,12 @@ const WordCard = ({
 				</div>
 			)}
 
+			{hint && (
+				<p className={onSavedView ? "add-hint" : "add-hint warning"} data-field="hint">
+					{hint}
+				</p>
+			)}
+
 			<footer className="footer">
 				{onTranslateText ? (
 					<button className="link-action" type="button" onClick={onTranslateText}>
@@ -316,9 +333,17 @@ const WordCard = ({
 				)}
 
 				<div className="actions">
-					<button className="button" type="button" onClick={onClose}>
-						{t("card.close")}
-					</button>
+					{!onSavedView && (
+						<button className="button" type="button" onClick={onClose}>
+							{t("card.close")}
+						</button>
+					)}
+					{onSavedView ? (
+						<button className="button primary" type="button" onClick={() => void background.call("openSite", {})}>
+							<ExternalLink size={15} aria-hidden="true" />
+							{t("saved.open")}
+						</button>
+					) : (
 					<button
 						className={added ? "button primary added" : "button primary"}
 						type="button"
@@ -328,6 +353,7 @@ const WordCard = ({
 						{added && <Check size={16} aria-hidden="true" />}
 						{added ? t("word.added") : signedIn ? t("word.add") : t("word.signIn")}
 					</button>
+					)}
 				</div>
 			</footer>
 		</div>

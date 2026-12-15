@@ -10,7 +10,6 @@ import { t } from "../../i18n";
 const isKnown = (language: string): language is TranslationLanguage =>
 	language in TRANSLATION_LANGUAGES;
 
-/** "UA" before a translation that is not in the language chosen in the settings. */
 const LanguageTag = ({ language }: { language: string }) => (
 	<span
 		className={styles.tag}

@@ -1,4 +1,5 @@
 
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -6,7 +7,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using User.API.Extensions;
 using User.API.Routes;
+using User.Application.Common.Result;
+using User.Application.CQRS.Auth.ConfirmEmail;
+using User.Application.CQRS.Auth.ForgotPassword;
+using User.Application.CQRS.Auth.ResetPassword;
 using User.Application.CQRS.Auth.LoginUser;
+using User.Application.CQRS.Auth.SendEmailConfirmation;
 using User.Application.CQRS.Auth.LogoutUser;
 using User.Application.CQRS.Auth.RefreshUserToken;
 using User.Application.CQRS.Auth.RegisterUser;
@@ -62,26 +68,46 @@ public static class AuthEndpoints
             .WithName("ConfirmUserEmail")
             .WithSummary("Confirm user email address")
             .WithDescription(
-                "Confirms a user's email address using a verification " +
-                "token issued during registration.")
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+                "Confirms the signed-in user's email address with the " +
+                "six-digit code sent to it at registration or on request.")
+            .RequireAuthorization()
+            .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        group.MapPost(AuthRoutes.SendEmailConfirmation, SendEmailConfirmation)
+            .WithName("SendUserEmailConfirmation")
+            .WithSummary("Send a new email confirmation code")
+            .WithDescription(
+                "Sends a new six-digit code to the signed-in user's email address.")
+            .RequireAuthorization()
+            .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost(AuthRoutes.ForgotPassword, ForgotPassword)
             .WithName("ForgotUserPassword")
             .WithSummary("Request a password reset")
             .WithDescription(
-                "Initiates the password recovery process by generating " +
-                "a password reset token and sending recovery instructions " +
-                "to the user's email address.")
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+                "Sends a six-digit password reset code to the email, if an " +
+                "account uses it. The answer is the same either way.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost(AuthRoutes.ResetPassword, ResetPassword)
             .WithName("ResetUserPassword")
             .WithSummary("Reset user password")
             .WithDescription(
-                "Resets the user's password using a valid password reset " +
-                "token and a new password.")
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+                "Sets a new password with the code from the letter and ends " +
+                "every session of the account. Wrong codes count as failed " +
+                "sign-ins and lock the account for a while.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
     }
 
     private static async Task<IResult> Register([FromBody] RegisterUserRequest request, IMediator mediator)
@@ -141,20 +167,65 @@ public static class AuthEndpoints
         return Results.Ok(result.Value);
     }
 
-    //!Not Realized Endpoints
-    private static async Task<IResult> ResetPassword([FromBody] ResetPasswordRequest request, IMediator mediator)
-        => Results.Problem(
-                    statusCode: StatusCodes.Status501NotImplemented,
-                    title: "Endpoint not implemented");
+    private static async Task<IResult> ForgotPassword([FromBody] ForgotPasswordRequest request, IMediator mediator, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new ForgotPasswordCommand(request), cancellationToken);
+        return Results.NoContent();
+    }
 
-    private static async Task<IResult> ForgotPassword([FromBody] ForgotPasswordRequest request, IMediator mediator)
-    => Results.Problem(
-                statusCode: StatusCodes.Status501NotImplemented,
-                title: "Endpoint not implemented");
+    private static async Task<IResult> ResetPassword([FromBody] ResetPasswordRequest request, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new ResetPasswordCommand(request), cancellationToken);
 
-    private static async Task<IResult> ConfirmEmail([FromBody] ConfirmEmailRequest request, IMediator mediator)
-        => Results.Problem(
-                    statusCode: StatusCodes.Status501NotImplemented,
-                    title: "Endpoint not implemented");
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Password reset failed");
+    }
 
+    private static async Task<IResult> ConfirmEmail(ClaimsPrincipal user, [FromBody] ConfirmEmailRequest request, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var result = await mediator.Send(new ConfirmEmailCommand(userId, request), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Email confirmation failed");
+    }
+
+    private static async Task<IResult> SendEmailConfirmation(ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var result = await mediator.Send(new SendEmailConfirmationCommand(userId), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Sending the confirmation code failed");
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var rawId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("sub")?.Value;
+
+        return Guid.TryParse(rawId, out userId)
+            && userId != Guid.Empty;
+    }
+
+    private static IResult ToProblem<T>(UserResult<T> result, string title)
+    {
+        var statusCode = result.Errors.Any(e => e.Code == "NotFound") ? StatusCodes.Status404NotFound
+            : result.Errors.Any(e => e.Code == AccountErrors.AlreadyConfirmed) ? StatusCodes.Status409Conflict
+            : result.Errors.Any(e => e.Code == AccountErrors.EmailNotSent) ? StatusCodes.Status503ServiceUnavailable
+            : StatusCodes.Status400BadRequest;
+
+        return Results.Problem(
+            detail: string.Join("; ", result.Errors.Select(e => e.Message)),
+            statusCode: statusCode,
+            title: title,
+            extensions: new Dictionary<string, object?> { ["code"] = result.Errors[0].Code });
+    }
 }

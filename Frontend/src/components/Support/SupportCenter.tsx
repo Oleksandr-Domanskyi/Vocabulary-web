@@ -19,10 +19,6 @@ const TYPES = [
 	{ type: "Idea", label: "support.idea", icon: Lightbulb },
 ] as const;
 
-/**
- * The reports of the user: their list, a new one, and the chat of each with the
- * administrators. A user without reports starts on a new one.
- */
 const SupportCenter = ({ words, onClose }: { words: CardWord[]; onClose: () => void }) => {
 	const [view, setView] = useState<View>({ name: "list" });
 	const [tickets, setTickets] = useState<TicketSummary[] | null>(null);

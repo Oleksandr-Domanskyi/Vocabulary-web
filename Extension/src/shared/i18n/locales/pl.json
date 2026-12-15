@@ -45,6 +45,9 @@
 	"text.byChrome": "Tłumacz Chrome",
 	"text.byOnline": "Tłumacz online MyMemory",
 	"text.openWord": "Otwórz kartę słowa",
+	"saved.mark": "Już w Twoim słowniku",
+	"saved.open": "Otwórz w słowniku",
+	"saved.inText": "Jest w Twoim słowniku: otwórz kartę",
 	"text.failed": "Nie udało się przetłumaczyć tekstu.",
 	"text.toWord": "Do słowa",
 	"text.translated": "Przetłumaczył:",
@@ -171,5 +174,15 @@
 	"options.shortcut": "Skrót klawiszowy",
 	"options.notAssigned": "nie przypisano",
 	"options.otherWays": "Można też kliknąć ikonę rozszerzenia albo zaznaczyć tekst i wybrać „Vocabulary: przetłumacz” w menu prawego przycisku myszy.",
-	"options.changeShortcuts": "Zmień skróty"
+	"options.changeShortcuts": "Zmień skróty",
+	"word.speak": "Wymów",
+	"word.missingShort": "Aby dodać słowo, brakuje {parts}.",
+	"saved.added": "Dodano do Twojego słownika",
+	"saved.inContext": "Inne znaczenie? Przetłumacz w tym zdaniu",
+	"saved.backToCard": "Do karty ze słownika",
+	"saved.contextNote": "To słowo jest już w Twoim słowniku. Tu jest tłumaczenie właśnie w tym zdaniu.",
+	"phrase.expand": "Pokaż całe zdanie",
+	"phrase.collapse": "Zwiń zdanie",
+	"options.highlight": "Podkreślaj słowa ze słownika na stronach",
+	"options.highlightHint": "Słowa, które są już w Twoim słowniku, są podkreślane kropkami na każdej stronie. Sama strona się nie zmienia."
 }

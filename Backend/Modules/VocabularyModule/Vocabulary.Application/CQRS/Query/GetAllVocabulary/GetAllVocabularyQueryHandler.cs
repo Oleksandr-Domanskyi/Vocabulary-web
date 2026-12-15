@@ -11,6 +11,6 @@ public class GetAllVocabularyQueryHandler(IVocabularyRepository repository) : IR
 
     public async Task<List<VocabularyResponse>> Handle(GetAllVocabularyQuery request, CancellationToken cancellationToken)
     {
-        return VocabularyMapper.VocabularyModelToResponse(await _repository.GetAllAsync());
+        return VocabularyMapper.VocabularyModelToResponse(await _repository.GetAllAsync(request.ReaderId));
     }
 }

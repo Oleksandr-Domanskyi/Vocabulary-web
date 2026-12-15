@@ -31,7 +31,7 @@ public class TranslationExampleConfiguration : IEntityTypeConfiguration<Translat
         builder.HasOne<Example>()
             .WithMany()
             .HasForeignKey(x => x.ExampleId)
-            .OnDelete(DeleteBehavior.NoAction);
+            .OnDelete(DeleteBehavior.ClientCascade);
 
         builder.HasOne<TranslationModel>()
             .WithMany(x => x.TranslationExamples)

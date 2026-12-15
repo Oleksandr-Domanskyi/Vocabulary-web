@@ -45,6 +45,9 @@
 	"text.byChrome": "Chrome-Übersetzer",
 	"text.byOnline": "Online-Übersetzer MyMemory",
 	"text.openWord": "Wortkarte öffnen",
+	"saved.mark": "Schon in deinem Wörterbuch",
+	"saved.open": "Im Wörterbuch öffnen",
+	"saved.inText": "In deinem Wörterbuch: Karte öffnen",
 	"text.failed": "Der Text konnte nicht übersetzt werden.",
 	"text.toWord": "Zum Wort",
 	"text.translated": "Übersetzt von:",
@@ -167,5 +170,15 @@
 	"options.shortcut": "Tastenkürzel",
 	"options.notAssigned": "nicht festgelegt",
 	"options.otherWays": "Du kannst auch auf das Symbol der Erweiterung klicken oder Text markieren und im Kontextmenü „Vocabulary: übersetzen“ wählen.",
-	"options.changeShortcuts": "Tastenkürzel ändern"
+	"options.changeShortcuts": "Tastenkürzel ändern",
+	"word.speak": "Aussprechen",
+	"word.missingShort": "Zum Hinzufügen fehlt noch: {parts}.",
+	"saved.added": "Zu deinem Wörterbuch hinzugefügt",
+	"saved.inContext": "Andere Bedeutung? In diesem Satz übersetzen",
+	"saved.backToCard": "Zur Karte im Wörterbuch",
+	"saved.contextNote": "Dieses Wort ist schon in deinem Wörterbuch. Hier steht die Übersetzung für genau diesen Satz.",
+	"phrase.expand": "Ganzen Satz zeigen",
+	"phrase.collapse": "Satz einklappen",
+	"options.highlight": "Wörter aus dem Wörterbuch auf Webseiten unterstreichen",
+	"options.highlightHint": "Wörter, die schon in deinem Wörterbuch sind, werden auf jeder Website gepunktet unterstrichen. Die Seite selbst wird nicht verändert."
 }

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using MediatR;
 using Backend.Shared.Extensions;
+using Vocabulary.Application.Common.Caching;
 
 namespace Vocabulary.Application.Extensions
 {
@@ -14,6 +15,8 @@ namespace Vocabulary.Application.Extensions
         {
             services.AddMediatR(cfg =>
                 cfg.RegisterServicesFromAssembly(typeof(VocabularyApplicationExtensions).Assembly));
+
+            services.AddSingleton<TextAnswerCache>();
 
             services.AddRequestValidation(typeof(VocabularyApplicationExtensions).Assembly);
         }

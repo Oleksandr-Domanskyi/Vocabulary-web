@@ -14,11 +14,9 @@ public sealed class PollinationsClient(HttpClient http) : IPollinationsClient
     private const string ChatUrl = "https://text.pollinations.ai/openai";
     private const string PaintUrl = "https://image.pollinations.ai/prompt/";
     private const string ChatModel = "openai";
-    // A little taller than the 768 x 576 of a card: the site cuts the logo strip.
     private const string PaintOptions = "width=768&height=640&model=flux&nologo=true";
     private const int MaxAnswerLength = 3000;
 
-    // 402: the free limit is used up; 429 and 503: busy.
     private static readonly int[] BusyStatuses = [402, 429, 503];
 
     public async Task<string?> AskAsync(string system, string question, CancellationToken cancellationToken)
@@ -71,7 +69,6 @@ public sealed class PollinationsClient(HttpClient http) : IPollinationsClient
         }
     }
 
-    // No answer, a broken one, or a timeout; not the request cancelled by the caller.
     private static bool IsFailure(Exception exception, CancellationToken cancellationToken) =>
         exception is HttpRequestException or JsonException or TaskCanceledException &&
         !cancellationToken.IsCancellationRequested;

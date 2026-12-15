@@ -9,7 +9,6 @@ interface ExamplePagerProps {
 	word: string;
 }
 
-/** The sentence with the word in it marked. */
 const Sentence = ({ text, word }: { text: string; word: string }) => {
 	const at = text.toLowerCase().indexOf(word.toLowerCase());
 
@@ -24,7 +23,6 @@ const Sentence = ({ text, word }: { text: string; word: string }) => {
 	);
 };
 
-/** One example at a time, so that the card fits on the screen. */
 const ExamplePager = ({ examples, word }: ExamplePagerProps) => {
 	const [index, setIndex] = useState(0);
 	const [direction, setDirection] = useState<"next" | "previous">("next");
@@ -77,7 +75,6 @@ const ExamplePager = ({ examples, word }: ExamplePagerProps) => {
 				</div>
 			</div>
 
-			{/* Keyed, so that every example slides in from its side. */}
 			<div key={index} className={`example ${direction}`} data-field="example">
 				<p>
 					<Sentence text={example.sentence} word={word} />

@@ -6,7 +6,9 @@ using User.Application.Common.Result;
 using User.Application.Mappers;
 namespace User.Application.CQRS.Auth.RegisterUser;
 
-public sealed class RegisterUserCommandHandler(IUserAccountService service) : IRequestHandler<RegisterUserCommand, UserResult<RegisterUserResponse>>
+public sealed class RegisterUserCommandHandler(
+    IUserAccountService service,
+    IAccountEmailService emails) : IRequestHandler<RegisterUserCommand, UserResult<RegisterUserResponse>>
 {
     public async Task<UserResult<RegisterUserResponse>> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
@@ -15,6 +17,8 @@ public sealed class RegisterUserCommandHandler(IUserAccountService service) : IR
 
         if (!result.Succeeded)
             return UserResult<RegisterUserResponse>.Fail(result.Errors);
+
+        await emails.SendConfirmationCodeAsync(user, cancellationToken);
 
         return UserResult<RegisterUserResponse>.Ok(UserResponseMapper.ToRegisterResponse(user));
 

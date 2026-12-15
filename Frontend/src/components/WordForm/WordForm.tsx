@@ -24,7 +24,6 @@ import styles from "./WordForm.module.css";
 import { t } from "../../i18n";
 
 interface WordFormProps {
-	/** ID of the word to edit. A new word is created without it. */
 	wordId: string | null;
 	userId: string;
 	canCreateCommon: boolean;
@@ -69,7 +68,6 @@ const WordForm = ({
 	const [draft, setDraft] = useState<WordDraft | null>(
 		wordId ? null : NEW_WORD,
 	);
-	// The word as loaded: its picture is drawn again when the word changes.
 	const [savedWord, setSavedWord] = useState<string | null>(null);
 	const [isCommon, setIsCommon] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -97,9 +95,19 @@ const WordForm = ({
 		setSaving(true);
 
 		try {
-			// The picture is drawn by the app after saving, not chosen by the user.
 			const keepsPicture = draft.word.trim() === savedWord?.trim();
-			const toSave = { ...draft, imageUrl: keepsPicture ? draft.imageUrl : "" };
+			const current = wordId ? await getWordDraft(wordId) : null;
+			const toSave = {
+				...draft,
+				imageUrl: (keepsPicture && current?.imageUrl) || "",
+				detailedDefinition: draft.detailedDefinition || (current?.detailedDefinition ?? ""),
+				translations: draft.translations.map((translation) => ({
+					...translation,
+					detailedDefinition:
+						translation.detailedDefinition ||
+						(current?.translations.find(({ language }) => language === translation.language)?.detailedDefinition ?? ""),
+				})),
+			};
 
 			onSaved(
 				wordId ?
@@ -123,7 +131,6 @@ const WordForm = ({
 				{draft && (
 					<DraftFields
 						draft={draft}
-						isNew={!wordId}
 						onChange={(changes) => setDraft({ ...draft, ...changes })}
 					/>
 				)}
@@ -173,18 +180,16 @@ const WordForm = ({
 
 interface DraftFieldsProps {
 	draft: WordDraft;
-	isNew: boolean;
 	onChange: (changes: Partial<WordDraft>) => void;
 }
 
-const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
+const DraftFields = ({ draft, onChange }: DraftFieldsProps) => {
 	const { examples, translations, dictionaries } = draft;
 
 	const freeLanguages = preferredLanguages().filter(
 		(language) => !translations.some((item) => item.language === language),
 	);
 
-	// Every translation contains a translation of every example.
 	const setExamples = (
 		change: (items: ExampleDraft[]) => ExampleDraft[],
 	) =>
@@ -246,13 +251,6 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 				multiline
 			/>
 
-			{/* The backend ignores the removal of saved items. */}
-			{!isNew && (
-				<p className={formStyles.hint}>
-					{t("form.savedHint")}
-				</p>
-			)}
-
 			<Section
 				title={t("form.examples")}
 				addLabel={t("form.addExample")}
@@ -268,12 +266,10 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 							maxLength={1000}
 						/>
 
-						{!example.id && (
-							<RemoveButton
-								label={t("form.removeExample", { number: index + 1 })}
-								onClick={() => setExamples((items) => removeAt(items, index))}
-							/>
-						)}
+						<RemoveButton
+							label={t("form.removeExample", { number: index + 1 })}
+							onClick={() => setExamples((items) => removeAt(items, index))}
+						/>
 					</div>
 				))}
 			</Section>
@@ -325,14 +321,12 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 									maxLength={500}
 								/>
 
-								{!translation.id && (
-									<RemoveButton
-										label={t("form.removeTranslation", { language })}
-										onClick={() =>
-											onChange({ translations: removeAt(translations, index) })
-										}
-									/>
-								)}
+								<RemoveButton
+									label={t("form.removeTranslation", { language })}
+									onClick={() =>
+										onChange({ translations: removeAt(translations, index) })
+									}
+								/>
 							</div>
 
 							<Field
@@ -400,14 +394,12 @@ const DraftFields = ({ draft, isNew, onChange }: DraftFieldsProps) => {
 							onChange={(language) => changeDictionary(index, { language })}
 						/>
 
-						{!dictionary.id && (
-							<RemoveButton
-								label={t("form.removeDictionary", { number: index + 1 })}
-								onClick={() =>
-									onChange({ dictionaries: removeAt(dictionaries, index) })
-								}
-							/>
-						)}
+						<RemoveButton
+							label={t("form.removeDictionary", { number: index + 1 })}
+							onClick={() =>
+								onChange({ dictionaries: removeAt(dictionaries, index) })
+							}
+						/>
 					</div>
 				))}
 			</Section>

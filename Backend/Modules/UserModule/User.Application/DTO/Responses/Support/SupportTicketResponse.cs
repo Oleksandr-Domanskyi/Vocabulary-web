@@ -4,10 +4,8 @@ public sealed record CreatedSupportTicketResponse(Guid Id);
 
 public sealed record SupportAttachmentResponse(Guid Id);
 
-/// <summary>A picture to send as a file.</summary>
 public sealed record SupportAttachmentFile(string ContentType, byte[] Content);
 
-/// <summary>A ticket in a list: the first message as its subject, the last one to see who answered.</summary>
 public sealed record SupportTicketSummaryResponse(
     Guid Id,
     string Type,

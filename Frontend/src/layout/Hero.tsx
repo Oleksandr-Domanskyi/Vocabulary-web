@@ -7,11 +7,11 @@ import { t, type MessageKey } from "../i18n";
 
 interface HeroProps {
 	page: SidebarPage;
-	/** What is done on the page: the view and adding a word. */
 	children: ReactNode;
 }
 
 const TITLES: Record<SidebarPage, MessageKey> = {
+	today: "pages.today",
 	all: "pages.all",
 	learning: "pages.learning",
 	known: "pages.known",
@@ -19,9 +19,11 @@ const TITLES: Record<SidebarPage, MessageKey> = {
 	archive: "pages.archive",
 	hidden: "pages.hidden",
 	review: "practice.review",
+	quiz: "practice.quiz",
+	spelling: "practice.spelling",
+	listening: "practice.listening",
 };
 
-/** The name of the page and its actions, on one line. The counts are in the sidebar, the streak in the header. */
 const Hero = ({ page, children }: HeroProps) => (
 	<header className={styles.hero}>
 		<h1 className={styles.title}>{t(TITLES[page])}</h1>

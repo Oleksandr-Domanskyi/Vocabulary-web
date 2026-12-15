@@ -4,7 +4,6 @@ import { Volume2 } from "lucide-react";
 
 import type { Word, WordStatus } from "../components/WordCard/WordCard";
 import LanguageTag from "../components/LanguageTag/LanguageTag";
-import WordCard from "../components/WordCard/WordCard";
 import WordImage from "../components/WordImage/WordImage";
 import { useSpeech } from "../hooks/useSpeech";
 import { addDays, REVIEW_DAYS, type Review as WordReview } from "../hooks/useProgress";
@@ -16,28 +15,18 @@ import { locale, t, type MessageKey } from "../i18n";
 
 type Answer = Exclude<WordStatus, "unseen">;
 
-/** A word is recalled or not: two answers, by a number or by the arrow on their side. */
 const ANSWERS: { answer: Answer; label: MessageKey; key: string; arrow: string }[] = [
 	{ answer: "hard", label: "review.forgot", key: "1", arrow: "ArrowLeft" },
 	{ answer: "known", label: "review.remember", key: "2", arrow: "ArrowRight" },
 ];
 
-/** How long the ring shows what the answer did before the next word comes, ms. */
 const SETTLE_MS = 520;
 
 interface ReviewProps {
-	/** The words due today, in the order to recall them; taken once, when the review begins. */
 	words: Word[];
-	/** A word by its ID, for the words answered, which are no longer due. */
 	findWord: (id: string) => Word | undefined;
-	/** The steps of the words in the repetition; a word not in it has not been recalled yet. */
 	reviews: Record<string, WordReview>;
-	/** For the card of the word beside it. */
-	getStatus: (id: string) => WordStatus;
-	isFavorite: (id: string) => boolean;
-	/** Whether any word has been marked at all: without one there is nothing to recall yet. */
 	hasMarked: boolean;
-	/** The next day with words to recall, and how many. */
 	next: { date: string; count: number } | null;
 	onAnswer: (id: string, answer: Answer) => void;
 	onDone: () => void;
@@ -51,20 +40,13 @@ const formatDay = (date: string) => {
 	return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long" }).format(new Date(year, month - 1, day));
 };
 
-/** "завтра", "через 4 дні": in the language of the site, with its plural forms. */
 const inDays = (days: number) => new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(days, "day");
 
-/** The days an answer sends the word away for, from the step it is on. */
 const daysAfter = (answer: Answer, step: number) =>
 	answer === "known" ? REVIEW_DAYS[Math.min(step + 1, REVIEW_DAYS.length - 1)] : REVIEW_DAYS[0];
 
-/** The steps a word climbs: the first interval is where every word starts, so it has no arc. */
 const STEPS = REVIEW_DAYS.length - 1;
 
-/**
- * The steps of a word, lit as far as it has come: each "Пам'ятаю" lights the next one,
- * "Не пам'ятаю" puts them all out.
- */
 const Steps = ({ lit, answer }: { lit: number; answer?: Answer }) => (
 	<ol className={styles.steps} data-answer={answer} title={t("review.step", { step: lit, total: STEPS })}>
 		{Array.from({ length: STEPS }, (_, index) => (
@@ -85,24 +67,12 @@ const Example = ({ text, word }: { text: string; word: string }) => {
 	);
 };
 
-/**
- * The spaced repetition. Not the deck's card: the picture of the word, to bring it back by
- * association, the steps it has come through, and the word large under it. The translation is
- * shown when asked for; the card of the word, as in the list, beside it while the word is
- * pointed at. Each answer says how long it sends the word away for; a word forgotten comes
- * once more at the end.
- */
-const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, next, onAnswer, onDone }: ReviewProps) => {
+const Review = ({ words, findWord, reviews, hasMarked, next, onAnswer, onDone }: ReviewProps) => {
 	const [queue, setQueue] = useState(() => words.map((word) => word.id));
 	const [index, setIndex] = useState(0);
 	const [revealed, setRevealed] = useState(false);
-	// The card of the word beside it: while the word is pointed at, or after a tap on it.
-	const [peeking, setPeeking] = useState(false);
-	// What pressed the word: a click says less (an emulated tap comes as a mouse click).
-	const pressedBy = useRef("");
 	const choices = useRef<HTMLDivElement>(null);
 
-	// The answer opened: the answers stay in sight, under a long definition too.
 	useEffect(() => {
 		if (!revealed) return;
 
@@ -110,17 +80,13 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 
 		return () => window.clearTimeout(timer);
 	}, [revealed]);
-	// The answer to each place of the queue, for the line of the session and the summary.
 	const [results, setResults] = useState<Answer[]>([]);
 	const settling = useRef(false);
-	// The step a word came with: the answers' days are counted from it while the ring already
-	// shows what the answer did.
 	const shown = useRef<{ index: number; step: number } | null>(null);
 
 	const word = index < queue.length ? findWord(queue[index]) : undefined;
 	const { speaking, speak } = useSpeech(word?.word ?? "");
 
-	// A word deleted meanwhile is passed over.
 	const missing = index < queue.length && !word;
 
 	useEffect(() => {
@@ -138,16 +104,13 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 			return updated;
 		});
 
-		// Not known: once more at the end, while it is fresh; only once.
 		if (given === "hard" && queue.indexOf(word.id) === index && !queue.slice(index + 1).includes(word.id)) {
 			setQueue((current) => [...current, word.id]);
 		}
 
-		// The ring shows what the answer did, then the next word comes.
 		window.setTimeout(() => {
 			settling.current = false;
 			setRevealed(false);
-			setPeeking(false);
 			setIndex((current) => current + 1);
 		}, SETTLE_MS);
 	};
@@ -175,7 +138,6 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 		return () => window.removeEventListener("keydown", handleKeyDown);
 	});
 
-	// A button pressed with the mouse gives the keys back to the review.
 	const release = (event: MouseEvent<HTMLButtonElement>) => {
 		if (event.detail > 0) event.currentTarget.blur();
 	};
@@ -199,14 +161,12 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 	}
 
 	if (index >= queue.length) {
-		// A word counts once, by its first answer: one recalled only on its second time was not known.
 		const firstAnswers = queue.flatMap((id, place) => (queue.indexOf(id) === place ? [results[place]] : []));
 
 		return (
 			<div className={styles.end}>
 				<h2>{t("review.finished")}</h2>
 
-				{/* What each word of the session was answered, in its order. */}
 				<ol className={styles.track} data-large>
 					{queue.map((id, place) => (
 						<li key={place} data-answer={results[place]} title={findWord(id)?.word} />
@@ -244,7 +204,6 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 		<MotionConfig reducedMotion="user">
 			<div className={styles.review}>
 				<div className={styles.top}>
-					{/* The session: one mark a word, coloured by its answer. */}
 					<ol className={styles.track} aria-hidden="true">
 						{queue.map((_, place) => (
 							<li key={place} data-answer={results[place]} data-current={place === index || undefined} />
@@ -267,52 +226,15 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 						<div className={styles.recall}>
 							<WordImage word={word} className={styles.picture} />
 							{word.level && <span className={styles.level}>{word.level}</span>}
-
-							{/* The card of the word as in the list, to look at: a hint, not a way out. */}
-							<AnimatePresence>
-								{peeking && (
-									<motion.div
-										className={styles.peek}
-										inert
-										initial={{ opacity: 0, x: -10, scale: 0.97 }}
-										animate={{ opacity: 1, x: 0, scale: 1 }}
-										exit={{ opacity: 0, x: -10, scale: 0.97 }}
-										transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
-										<WordCard
-											word={word}
-											status={getStatus(word.id)}
-											isFavorite={isFavorite(word.id)}
-											onOpen={() => {}}
-											onToggleFavorite={() => {}}
-										/>
-									</motion.div>
-								)}
-							</AnimatePresence>
 						</div>
 
 						<Steps lit={lit} answer={results[index]} />
 
 						<div className={styles.head}>
-							{/* The longest part of the word sets its size, so that it fits the line whole. */}
 							<h2
 								className={styles.word}
 								style={{ "--chars": Math.max(6, ...word.word.split(/\s+/).map((part) => part.length)) } as CSSProperties}>
-								<button
-									type="button"
-									aria-expanded={peeking}
-									onPointerEnter={(event) => event.pointerType === "mouse" && setPeeking(true)}
-									onPointerLeave={(event) => event.pointerType === "mouse" && setPeeking(false)}
-									onFocus={(event) => event.currentTarget.matches(":focus-visible") && setPeeking(true)}
-									onBlur={() => setPeeking(false)}
-									onPointerDown={(event) => {
-										pressedBy.current = event.pointerType;
-									}}
-									onClick={() => {
-										// A finger has no hover: a tap shows the card and hides it.
-										if (pressedBy.current !== "mouse") setPeeking((current) => !current);
-									}}>
-									{word.word}
-								</button>
+								{word.word}
 							</h2>
 
 							<p className={styles.entry}>
@@ -373,7 +295,6 @@ const Review = ({ words, findWord, reviews, getStatus, isFavorite, hasMarked, ne
 					</motion.section>
 				</AnimatePresence>
 
-				{/* Each answer says how long it sends the word away for. */}
 				<div className={styles.choices} ref={choices}>
 					{ANSWERS.map(({ answer: kind, label, key }) => (
 						<button

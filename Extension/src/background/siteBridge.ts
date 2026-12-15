@@ -1,8 +1,3 @@
-// The site of Vocabulary shows the shortcuts of the extension in its settings,
-// but a page cannot read them: it asks selection.js on the page, which asks
-// here. Only the site set in the settings of the extension gets an answer.
-// The shape must match ExtensionInfo in Frontend/src/api/extension.ts.
-
 import { getSettings } from "../shared/settings";
 import { t } from "../shared/i18n";
 
@@ -24,10 +19,8 @@ const answer = async (sender: chrome.runtime.MessageSender): Promise<ExtensionIn
 	return {
 		version: chrome.runtime.getManifest().version,
 		shortcuts: commands.map((command) => ({
-			// Chrome adds a command of its own for the toolbar button, without a description.
 			description:
 				command.name === "_execute_action" ? t("bg.toolbarButton") : (command.description ?? ""),
-			// Empty when the user removed the shortcut.
 			shortcut: command.shortcut ?? "",
 		})),
 	};
@@ -38,6 +31,5 @@ chrome.runtime.onMessage.addListener((message: { target?: string }, sender, send
 
 	answer(sender).then(sendResponse, () => sendResponse(null));
 
-	// The answer comes later.
 	return true;
 });

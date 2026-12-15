@@ -21,10 +21,11 @@ using User.Core.Constants;
 
 namespace User.API.Endpoints;
 
-// A report of a bug or an idea is a short chat: its author and the administrators write
-// in it, with cards and pictures; an administrator sets its status.
 public static class SupportEndpoints
 {
+    private const string GetTicketName = "GetSupportTicket";
+    private const string GetAttachmentName = "GetSupportAttachment";
+
     public static void MapSupportEndpoints(this IEndpointRouteBuilder app)
     {
         var user = app.MapGroup(SupportRoutes.Base)
@@ -45,7 +46,7 @@ public static class SupportEndpoints
             .Produces<SupportTicketSummaryResponse[]>();
 
         user.MapGet(SupportRoutes.Ticket, GetTicket)
-            .WithName("GetSupportTicket")
+            .WithName(GetTicketName)
             .WithSummary("Get a report with its chat, for its author or an administrator")
             .Produces<SupportTicketResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -67,7 +68,7 @@ public static class SupportEndpoints
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
         user.MapGet(SupportRoutes.Attachment, GetAttachment)
-            .WithName("GetSupportAttachment")
+            .WithName(GetAttachmentName)
             .WithSummary("Get a picture of a chat, for its uploader, the author of the report or an administrator")
             .Produces(StatusCodes.Status200OK, contentType: "image/jpeg")
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -96,7 +97,7 @@ public static class SupportEndpoints
         var result = await mediator.Send(new CreateSupportTicketCommand(userId, request), cancellationToken);
 
         return result.IsSuccess
-            ? Results.Created($"{SupportRoutes.Base}{SupportRoutes.Tickets}/{result.Value!.Id}", result.Value)
+            ? Results.CreatedAtRoute(GetTicketName, new { id = result.Value!.Id }, result.Value)
             : ToProblem(result, "Report failed");
     }
 
@@ -125,7 +126,7 @@ public static class SupportEndpoints
         var result = await mediator.Send(new AddSupportMessageCommand(id, userId, IsAdmin(user), request), cancellationToken);
 
         return result.IsSuccess
-            ? Results.Created($"{SupportRoutes.Base}{SupportRoutes.Tickets}/{id}", result.Value)
+            ? Results.CreatedAtRoute(GetTicketName, new { id }, result.Value)
             : ToProblem(result, "Message failed");
     }
 
@@ -137,7 +138,7 @@ public static class SupportEndpoints
         var result = await mediator.Send(new UploadSupportAttachmentCommand(userId, content), cancellationToken);
 
         return result.IsSuccess
-            ? Results.Created($"{SupportRoutes.Base}{SupportRoutes.Attachments}/{result.Value!.Id}", result.Value)
+            ? Results.CreatedAtRoute(GetAttachmentName, new { id = result.Value!.Id }, result.Value)
             : ToProblem(result, "Upload failed");
     }
 
@@ -149,7 +150,6 @@ public static class SupportEndpoints
 
         if (!result.IsSuccess) return ToProblem(result, "Get picture failed");
 
-        // A picture of a chat is private: kept by the browser of the one who asked, never by a proxy.
         response.Headers.CacheControl = "private, max-age=3600";
         response.Headers.XContentTypeOptions = "nosniff";
 
@@ -175,7 +175,6 @@ public static class SupportEndpoints
 
     private static bool IsAdmin(ClaimsPrincipal user) => user.IsInRole(UserRoles.Admin);
 
-    /// <summary>The body, at most one byte past the limit: a longer one is told without reading all of it.</summary>
     private static async Task<byte[]> ReadAtMostAsync(Stream stream, int limit, CancellationToken cancellationToken)
     {
         using var buffer = new MemoryStream();

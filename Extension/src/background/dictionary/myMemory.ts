@@ -1,5 +1,3 @@
-// MyMemory: translation without a key, when the translator of Chrome cannot be used.
-
 import type { Language } from "../../shared/vocabulary";
 import { t } from "../../shared/i18n";
 
@@ -10,7 +8,6 @@ interface MyMemoryResponse {
 	matches?: { translation: string }[];
 }
 
-/** MyMemory takes up to about 500 bytes; longer text goes by sentences. */
 const CHUNK_LENGTH = 400;
 
 const toChunks = (text: string) => {
@@ -52,7 +49,6 @@ const translateChunks = (texts: string[], language: Language) =>
 				throw new Error(t("bg.translatorUnreachable"));
 			}
 
-			// The free limit is counted per IP address and per day.
 			if (Number(data.responseStatus) === 429 || /USED ALL AVAILABLE FREE/i.test(data.responseDetails ?? "")) {
 				throw new Error(t("bg.translatorLimit"));
 			}
@@ -61,8 +57,6 @@ const translateChunks = (texts: string[], language: Language) =>
 				throw new Error(t("bg.translatorRefused", { status: data.responseStatus }));
 			}
 
-			// The best match is sometimes the source text itself; the other
-			// matches then usually contain a real translation.
 			const isSame = (value: string) => value.trim().toLowerCase() === text.trim().toLowerCase();
 			const best = data.responseData.translatedText;
 

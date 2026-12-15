@@ -7,10 +7,8 @@ namespace Vocabulary.API.Extensions;
 
 public static class PictureFilesExtension
 {
-    // A stored file never changes: its name is new for every picture.
     private const string CacheControl = "public, max-age=31536000, immutable";
 
-    /// <summary>Serves the pictures of words at /pictures.</summary>
     public static WebApplication UsePictureFiles(this WebApplication app)
     {
         var storage = app.Services.GetRequiredService<PictureStorage>();

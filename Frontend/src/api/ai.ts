@@ -1,8 +1,3 @@
-// The key of a neural network for filling in words. It stays in this browser
-// only: the backend does not store it. The browser extension reads it from
-// here, so STORAGE_KEY and the shape of AiSettings must match
-// Extension/src/shared/aiKey.ts.
-
 export type AiProvider = "anthropic" | "openai" | "gemini";
 
 export interface AiSettings {

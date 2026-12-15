@@ -10,11 +10,9 @@ import { t } from "../../i18n";
 
 interface PublicProfileCardProps {
 	userId: string;
-	/** A change of the name or the image loads the card again. */
 	version: string;
 }
 
-/** The profile as other users get it from the backend: name, image and level. */
 const PublicProfileCard = ({ userId, version }: PublicProfileCardProps) => {
 	const [profile, setProfile] = useState<PublicUserProfile | null>(null);
 	const [error, setError] = useState<string | null>(null);

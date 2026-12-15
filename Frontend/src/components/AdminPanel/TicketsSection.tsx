@@ -11,10 +11,6 @@ import supportStyles from "../Support/Support.module.css";
 import styles from "./TicketsSection.module.css";
 import { t } from "../../i18n";
 
-/**
- * The reports of the users, the latest first: a click opens the chat of one, where the
- * administrator answers and sets its status.
- */
 const TicketsSection = () => {
 	const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -31,7 +27,6 @@ const TicketsSection = () => {
 			});
 	}, [openId]);
 
-	// Waiting for an answer: the user wrote last, and it is not decided yet.
 	const waiting =
 		tickets?.filter((ticket) => !ticket.lastFromAdmin && (ticket.status === "Open" || ticket.status === "InReview")).length ?? 0;
 

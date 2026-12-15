@@ -1,14 +1,13 @@
 using System.Text.Json;
 using Backend.Shared.Errors;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Vocabulary.Application.Common.Exeptions;
 using Vocabulary.Infrastructure.Common.Exeptions;
 
 namespace Backend.API.Middleware;
 
-/// <summary>
-/// Converts exceptions thrown while processing a request to problem details responses.
-/// </summary>
 public class ExceptionHandlingMiddleware(RequestDelegate next,ILogger<ExceptionHandlingMiddleware> logger,IHostEnvironment environment)
 {
     public async Task InvokeAsync(HttpContext context)
@@ -17,7 +16,6 @@ public class ExceptionHandlingMiddleware(RequestDelegate next,ILogger<ExceptionH
         {
             await next(context);
         }
-        // There is nobody to answer if the response has started or the client has disconnected.
         catch (Exception exception) when (!context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested)
         {
             await ToResult(exception).ExecuteAsync(context);
@@ -37,21 +35,33 @@ public class ExceptionHandlingMiddleware(RequestDelegate next,ILogger<ExceptionH
             case InfrastructureException infrastructureException:
                 return ToProblem(infrastructureException.Error, exception);
 
-            // Malformed request, e.g. invalid JSON. Thrown by minimal APIs in Development.
             case BadHttpRequestException badRequestException:
                 return Results.Problem(
                     detail: badRequestException.Message,
                     statusCode: badRequestException.StatusCode);
 
+            case DbUpdateConcurrencyException:
+                return ToProblem(CommonErrors.Conflict, exception);
+
+            case var _ when exception.GetBaseException() is PostgresException databaseException
+                            && ToError(databaseException) is { } error:
+                return ToProblem(error, exception);
+
             default:
                 logger.LogError(exception, "Unhandled exception.");
 
-                // Internal details must not reach clients outside Development.
                 return Results.Problem(
                     detail: environment.IsDevelopment() ? exception.ToString() : CommonErrors.UnexpectedError.Message,
                     statusCode: StatusCodes.Status500InternalServerError);
         }
     }
+
+    private static Error? ToError(PostgresException exception) => exception.SqlState switch
+    {
+        PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation => CommonErrors.Conflict,
+        PostgresErrorCodes.CharacterNotInRepertoire => CommonErrors.InvalidText,
+        _ => null
+    };
 
     private static IResult ToValidationProblem(ValidationException exception)
     {
@@ -82,14 +92,12 @@ public class ExceptionHandlingMiddleware(RequestDelegate next,ILogger<ExceptionH
         if (statusCode == StatusCodes.Status500InternalServerError)
             logger.LogError(exception, "Application error {Code}.", error.Code);
 
-        // The code lets a client tell errors of one status apart, as a busy painter from one done for the day.
         return Results.Problem(
             detail: error.Message,
             statusCode: statusCode,
             extensions: new Dictionary<string, object?> { ["code"] = error.Code });
     }
 
-    // "Translations[0].TranslatedWord" -> "translations[0].translatedWord"
     private static string ToJsonPath(string propertyName) =>
         string.Join('.', propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }

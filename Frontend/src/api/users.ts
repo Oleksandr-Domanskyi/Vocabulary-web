@@ -22,6 +22,7 @@ export interface UserStatistics {
 	experiencePoints: number;
 	totalActivityCount: number;
 	totalEarnedExperience: number;
+	currentStreak: number;
 }
 
 export interface DayActivity {
@@ -35,58 +36,69 @@ export interface ProfileUpdate {
 	avatarUrl: string | null;
 }
 
-/** Number of actions by date in the YYYY-MM-DD format. */
 export type ActivityByDate = Record<string, number>;
 
-export const getProfile = () => request<UserProfile>("/api/users/me");
+export const getProfile = () => request<UserProfile>("/users/me");
 
 export const updateProfile = (data: ProfileUpdate) =>
-	request<UserProfile>("/api/users/me", { method: "PUT", body: data });
+	request<UserProfile>("/users/me", { method: "PUT", body: data });
 
-/** Deletes the account of the signed-in user and ends the session. */
+export const changePassword = (currentPassword: string, newPassword: string) =>
+	request<void>("/users/me/password", { method: "POST", body: { currentPassword, newPassword } });
+
+export const requestEmailChange = (newEmail: string, password: string) =>
+	request<void>("/users/me/email", { method: "POST", body: { newEmail, password } });
+
+export const changeEmail = (newEmail: string, code: string) =>
+	request<void>("/users/me/email/confirm", { method: "POST", body: { newEmail, code } });
+
 export const deleteAccount = async () => {
-	await request<void>("/api/users/me", { method: "DELETE" });
+	await request<void>("/users/me", { method: "DELETE" });
 
 	clearAiSettings();
 	endSession();
 };
 
 export const getPublicProfile = (userId: string) =>
-	request<PublicUserProfile>(`/api/users/${userId}`);
+	request<PublicUserProfile>(`/users/${userId}`);
 
 export const getRoles = async () => {
-	const { roles } = await request<{ roles: string[] }>("/api/users/me/roles");
+	const { roles } = await request<{ roles: string[] }>("/users/me/roles");
 
 	return roles;
 };
 
-/** Subscription of the user. It is the only claim the backend returns. */
 export const getSubscription = async (): Promise<string | null> => {
 	const { claims } = await request<{
 		claims: { type: string; value: string }[];
-	}>("/api/users/me/claims");
+	}>("/users/me/claims");
 
 	return claims.find(({ type }) => type === "subscription")?.value ?? null;
 };
 
 export const getStreak = async () => {
 	const { currentStreak } = await request<{ currentStreak: number }>(
-		"/api/users/me/streak",
+		"/users/me/streak",
 	);
 
 	return currentStreak;
 };
 
 export const getStatistics = () =>
-	request<UserStatistics>("/api/users/me/statistics");
+	request<UserStatistics>("/users/me/statistics");
 
 export const getActivity = async (): Promise<ActivityByDate> => {
 	const { days } = await request<{ days: DayActivity[] }>(
-		"/api/users/me/activity",
+		"/users/me/activity",
 	);
 
 	return Object.fromEntries(days.map((day) => [day.date, day.activityCount]));
 };
 
+export type ActivityAction = "Learning" | "Known" | "Remembered" | "Forgotten" | "Quiz" | "Spelling" | "Listening";
+
+export const recordActivity = (action: ActivityAction, date: string) =>
+	request<UserStatistics>("/users/me/activity", { method: "POST", body: { action, date } });
+
 export const getDayActivity = (date: string) =>
-	request<DayActivity>(`/api/users/me/activity/${date}`);
+	request<DayActivity>(`/users/me/activity/${date}`);

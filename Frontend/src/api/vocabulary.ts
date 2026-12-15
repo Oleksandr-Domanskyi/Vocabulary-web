@@ -9,7 +9,6 @@ interface VocabularyResponse {
 	wordType: number;
 	level: number;
 	definition: string;
-	/** A fuller explanation, written when the details of the card are first opened. */
 	detailedDefinition: string | null;
 	transcription: string;
 	createdAt: string;
@@ -35,8 +34,6 @@ interface VocabularyResponse {
 	}[];
 }
 
-// Items without an ID are not saved yet.
-
 export interface ExampleDraft {
 	id?: string;
 	sentence: string;
@@ -55,7 +52,6 @@ export interface TranslationDraft {
 	word: string;
 	definition: string;
 	detailedDefinition: string;
-	/** Translations of the examples of the word, in the same order. */
 	examples: ExampleDraft[];
 }
 
@@ -72,8 +68,6 @@ export interface WordDraft {
 	translations: TranslationDraft[];
 }
 
-// The backend serializes enums as numbers and accepts them as names. The order
-// must match the enums in Vocabulary.Core/Entity/Enum.
 export const LEVELS: WordLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 export const WORD_TYPES = [
@@ -88,10 +82,8 @@ export const WORD_TYPES = [
 	{ value: "Interjections", label: "interjection" },
 ];
 
-// In the order of LanguagesType on the backend: the API answers with positions.
 export const LANGUAGES = ["EN", "PL", "UK", "RU", "DE", "ES", "FR", "IT", "PT"];
 
-/** The translation to show: the language chosen in the settings first. */
 const getPriority = (languageCode: number) => {
 	const preferred: string[] = preferredLanguages();
 	const index = preferred.indexOf(LANGUAGES[languageCode]);
@@ -110,6 +102,7 @@ const toWord = (response: VocabularyResponse): Word => {
 		id: response.wordId,
 		userId: response.userId,
 		word: response.word,
+		createdAt: response.createdAt,
 		transcription: response.transcription,
 		translation: translation?.translatedWord ?? "",
 		translationLanguage,
@@ -125,7 +118,6 @@ const toWord = (response: VocabularyResponse): Word => {
 						?.translatedSentences ?? "",
 			),
 		})),
-		// The cards say so, and offer to add it.
 		missingLanguage: translationLanguage === preferred ? null : preferred,
 		definition: asSentence(response.definition),
 		translatedDefinition: asSentence(translation?.translatedDefinition ?? ""),
@@ -152,11 +144,6 @@ const toWord = (response: VocabularyResponse): Word => {
 	};
 };
 
-/**
- * A definition shown as one sentence. Words written before the extension asked
- * for sentences may list phrases joined by ";": the fullest of them is shown,
- * with a capital letter and a full stop. The stored text is not changed.
- */
 const asSentence = (text: string) => {
 	if (!text.includes(";")) return text;
 
@@ -172,10 +159,6 @@ const asSentence = (text: string) => {
 	return sentence ? `${sentence[0].toLocaleUpperCase()}${sentence.slice(1)}.` : text;
 };
 
-/**
- * The word shown with its translation into the language: the word, the
- * definition and the examples. The word must have that translation.
- */
 export const inLanguage = (word: Word, language: string): Word => {
 	const translation = word.translations.find((item) => item.language === language);
 
@@ -185,7 +168,6 @@ export const inLanguage = (word: Word, language: string): Word => {
 		...word,
 		translation: translation.word,
 		translationLanguage: language,
-		// Chosen on purpose: no tag of another language, no "Нет перевода".
 		missingLanguage: null,
 		translatedDefinition: translation.definition,
 		translatedDetailedDefinition: translation.detailedDefinition,
@@ -241,7 +223,6 @@ const toRequest = (draft: WordDraft) => ({
 	wordType: draft.wordType,
 	englishLevel: draft.level,
 	definition: draft.definition,
-	// Sent always: an update without it would erase it.
 	detailedDefinition: draft.detailedDefinition || null,
 	transcription: draft.transcription,
 	imageUrl: draft.imageUrl || null,
@@ -264,11 +245,9 @@ const toRequest = (draft: WordDraft) => ({
 	})),
 });
 
-/** Adds the IDs assigned by the backend to the new items of the draft. */
 const addIds = (draft: WordDraft, saved: VocabularyResponse): WordDraft => {
 	const knownIds = new Set(draft.examples.map(({ id }) => id));
 
-	// The backend appends new examples in the order of the request.
 	const newIds = saved.examples
 		.map(({ id }) => id)
 		.filter((id) => !knownIds.has(id));
@@ -308,45 +287,62 @@ const addIds = (draft: WordDraft, saved: VocabularyResponse): WordDraft => {
 	};
 };
 
-/** Words of the common catalog and personal words of the user, newest first. */
-export const getWords = async (userId: string): Promise<Word[]> => {
-	const words = await request<VocabularyResponse[]>("/api/vocabulary");
+interface VocabularyPage {
+	items: VocabularyResponse[];
+	totalCount: number;
+}
 
-	// The backend returns the words of all users in no particular order.
-	return words
-		.filter((word) => word.userId === null || word.userId === userId)
-		.sort(
-			(a, b) =>
-				Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
-				a.word.localeCompare(b.word),
-		)
-		.map(toWord);
+const PAGE_SIZE = 200;
+
+const getWordsPage = async (userId: string, page: number) => {
+	const { items, totalCount } = await request<VocabularyPage>(
+		`/vocabulary/page?${new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })}`,
+	);
+
+	return {
+		words: items.filter((word) => word.userId === null || word.userId === userId).map(toWord),
+		pages: Math.ceil(totalCount / PAGE_SIZE),
+	};
+};
+
+export const joinWords = (first: Word[], second: Word[]) => {
+	const ids = new Set(first.map((word) => word.id));
+
+	return [...first, ...second.filter((word) => !ids.has(word.id))];
+};
+
+export const getFirstWords = (userId: string) => getWordsPage(userId, 1);
+
+export const getOtherWords = async (userId: string, pages: number) => {
+	const others = Array.from({ length: Math.max(pages - 1, 0) }, (_, index) => getWordsPage(userId, index + 2));
+
+	return (await Promise.all(others)).flatMap(({ words }) => words);
+};
+
+export const getWords = async (userId: string): Promise<Word[]> => {
+	const { words, pages } = await getFirstWords(userId);
+
+	return joinWords(words, await getOtherWords(userId, pages));
 };
 
 export const getWordDraft = async (id: string) =>
-	toDraft(await request<VocabularyResponse>(`/api/vocabulary/${id}`));
+	toDraft(await request<VocabularyResponse>(`/vocabulary/${id}`));
 
-/** Creates a personal word, or a word of the common catalog without a user. */
 export const createWord = async (draft: WordDraft, userId: string | null) =>
 	toWord(
-		await request<VocabularyResponse>("/api/vocabulary", {
+		await request<VocabularyResponse>("/vocabulary", {
 			method: "POST",
 			body: { userId, ...toRequest(draft) },
 		}),
 	);
 
-/**
- * Updates a word. The backend needs the ID of an example to save its
- * translations, so new examples are saved first; onExamplesSaved then receives
- * the draft with the IDs, so that a retry does not add the same items again.
- */
 export const updateWord = async (
 	id: string,
 	draft: WordDraft,
 	onExamplesSaved: (draft: WordDraft) => void,
 ): Promise<Word> => {
 	const put = (body: ReturnType<typeof toRequest>) =>
-		request<VocabularyResponse>(`/api/vocabulary/${id}`, {
+		request<VocabularyResponse>(`/vocabulary/${id}`, {
 			method: "PUT",
 			body: { id, ...body },
 		});
@@ -374,13 +370,15 @@ export const updateWord = async (
 	return toWord(await put(toRequest(withIds)));
 };
 
+export const changeWord = async (id: string, change: (draft: WordDraft) => WordDraft) =>
+	updateWord(id, change(await getWordDraft(id)), () => {});
+
 export const deleteWord = async (word: Word) => {
 	try {
-		await request(`/api/vocabulary/${word.id}`, { method: "DELETE" });
+		await request(`/vocabulary/${word.id}`, { method: "DELETE" });
 	} catch (error) {
 		if (!(error instanceof ApiError)) throw error;
 
-		// Already deleted, e.g. in another tab.
 		if (error.status === 404) return;
 
 		throw error;

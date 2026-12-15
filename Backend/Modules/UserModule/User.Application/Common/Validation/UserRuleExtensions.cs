@@ -3,13 +3,8 @@ using User.Core.Constants;
 
 namespace User.Application.Common.Validation;
 
-/// <summary>
-/// Rules shared by several user validators.
-/// User name and password rules mirror the options in UserIdentityExtension.
-/// </summary>
 public static class UserRuleExtensions
 {
-    // Length of the UserName and Email columns created by Identity.
     private const int IdentityMaxLength = 256;
 
     public static IRuleBuilderOptions<T, string> UserName<T>(this IRuleBuilder<T, string> rule) =>
@@ -33,6 +28,11 @@ public static class UserRuleExtensions
             .Matches("[^a-zA-Z0-9]").WithMessage("'{PropertyName}' must contain at least one special character.")
             .Must(password => password is null || password.Distinct().Count() >= 4)
             .WithMessage("'{PropertyName}' must contain at least 4 different characters.");
+
+    public static IRuleBuilderOptions<T, string> EmailCode<T>(this IRuleBuilder<T, string> rule) =>
+        rule.NotNull()
+            .Matches("^[0-9]{6}$")
+            .WithMessage("The code is six digits.");
 
     public static IRuleBuilderOptions<T, string> Role<T>(this IRuleBuilder<T, string> rule) =>
         rule.NotEmpty()

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Vocabulary.API.Extensions;
 using Vocabulary.API.Routes;
 using Vocabulary.Application.CQRS.Query.GetDetailedDefinition;
@@ -11,7 +12,7 @@ namespace Vocabulary.API.Endpoints;
 
 public static class TextEndpoints
 {
-    public static void MapTextEndpoints(this WebApplication app)
+    public static void MapTextEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup(TextRoutes.BaseRoute)
             .WithTags(RouteNames.Texts)

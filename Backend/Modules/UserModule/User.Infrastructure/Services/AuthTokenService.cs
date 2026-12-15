@@ -15,8 +15,6 @@ public sealed class AuthTokenService(IRefreshTokenService refreshTokenService, I
 {
     private readonly JwtOptions _options = options.Value;
 
-    // Token generation
-
     public async Task<AuthTokensResponse> IssueAsync(UserModel user, IReadOnlyList<string> roles, IReadOnlyList<Claim> claims, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -69,8 +67,6 @@ public sealed class AuthTokenService(IRefreshTokenService refreshTokenService, I
         return new AuthTokensResponse(accessToken, refreshToken, accessExpiresAt);
     }
 
-    // Token rotation
-
     public async Task<AuthTokensResponse?> RefreshAsync(string rawRefreshToken, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -103,8 +99,6 @@ public sealed class AuthTokenService(IRefreshTokenService refreshTokenService, I
         return await IssueAsync(user, roles, claims, cancellationToken);
     }
 
-    // Logout
-
     public async Task<bool> LogoutAsync(string rawRefreshToken, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -114,8 +108,6 @@ public sealed class AuthTokenService(IRefreshTokenService refreshTokenService, I
 
         return await refreshTokenService.RevokeAsync(HashToken(rawRefreshToken));
     }
-
-    // Hashing
 
     private static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

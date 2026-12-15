@@ -1,0 +1,22 @@
+{
+	"confirmEmail": {
+		"subject": "{code} é o seu código do Vocabulary",
+		"body": "Olá, {name}!\n\nO seu código para confirmar o e-mail no Vocabulary: {code}\n\nFunciona durante alguns minutos. Se expirou, peça um novo no seu perfil.\nSe você não criou uma conta no Vocabulary, ignore esta mensagem."
+	},
+	"resetPassword": {
+		"subject": "{code} é o seu código para redefinir a senha do Vocabulary",
+		"body": "Olá, {name}!\n\nO seu código para definir uma nova senha no Vocabulary: {code}\n\nFunciona durante alguns minutos.\nSe não foi você, ignore esta mensagem. A sua senha continua a mesma."
+	},
+	"changeEmail": {
+		"subject": "{code} é o seu código do Vocabulary",
+		"body": "Olá, {name}!\n\nO seu código para mudar a conta do Vocabulary para este endereço: {code}\n\nFunciona durante alguns minutos.\nSe não foi você, ignore esta mensagem."
+	},
+	"emailChanged": {
+		"subject": "O e-mail da sua conta do Vocabulary foi alterado",
+		"body": "Olá, {name}!\n\nA sua conta do Vocabulary agora usa {email} em vez deste endereço.\n\nSe não foi você, redefina a senha e escreva para o suporte."
+	},
+	"passwordChanged": {
+		"subject": "A senha da sua conta do Vocabulary foi alterada",
+		"body": "Olá, {name}!\n\nA senha da sua conta do Vocabulary acabou de ser alterada. Todos os outros dispositivos foram desconectados.\n\nSe não foi você, redefina a senha e escreva para o suporte."
+	}
+}

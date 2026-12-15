@@ -26,7 +26,6 @@
 	line-height: 1;
 }
 
-/* A painting being drawn: a soft light passes over its place. */
 .drawing {
 	position: relative;
 	overflow: hidden;
@@ -54,7 +53,6 @@
 	color: var(--muted);
 }
 
-/* Small places, as the rows of the list, keep only the letter. */
 @container (max-width: 150px) {
 	.caption {
 		display: none;

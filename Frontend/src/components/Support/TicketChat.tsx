@@ -11,15 +11,12 @@ import formStyles from "../../../styles/Form.module.css";
 import styles from "./Support.module.css";
 import { t } from "../../i18n";
 
-// New answers come in while the chat is open.
 const REFRESH_MS = 8000;
 
 interface TicketChatProps {
 	ticketId: string;
-	/** "admin": writes as the support and sets the status. */
 	mode: "user" | "admin";
 	words?: CardWord[];
-	/** Just sent: the thanks under the first message. */
 	justCreated?: boolean;
 	onBack: () => void;
 }
@@ -50,7 +47,6 @@ const TicketChat = ({ ticketId, mode, words, justCreated = false, onBack }: Tick
 		return () => window.clearInterval(timer);
 	}, [load]);
 
-	// The latest message in sight, when one comes.
 	const count = ticket?.messages.length ?? 0;
 
 	useEffect(() => {

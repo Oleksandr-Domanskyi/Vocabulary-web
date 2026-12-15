@@ -16,7 +16,7 @@ export interface UsersPage {
 export const ROLES = ["User", "Admin"];
 export const SUBSCRIPTIONS = ["Default", "Pro", "Business"];
 
-const getPath = (userId: string) => `/api/admin/users/${userId}`;
+const getPath = (userId: string) => `/admin/users/${userId}`;
 
 const toClaim = (subscription: string) => ({
 	type: "subscription",
@@ -25,7 +25,7 @@ const toClaim = (subscription: string) => ({
 
 export const getUsers = (searchTerm: string, page: number) =>
 	request<UsersPage>(
-		`/api/admin/users?${new URLSearchParams({ searchTerm, page: String(page) })}`,
+		`/admin/users?${new URLSearchParams({ searchTerm, page: String(page) })}`,
 	);
 
 export const addRole = (userId: string, role: string) =>

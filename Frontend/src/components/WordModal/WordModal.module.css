@@ -13,7 +13,6 @@
 	backdrop-filter: blur(6px);
 }
 
-/* Room at both sides for the arrows. */
 .window {
 	position: relative;
 
@@ -24,7 +23,6 @@
 
 .side {
 	position: absolute;
-	/* The middle of the card, under the bar of 54 px. */
 	top: calc(50% + 27px);
 	z-index: 1;
 
@@ -110,7 +108,6 @@
 
 	height: clamp(430px, calc(100dvh - 120px), 600px);
 
-	/* The card follows a finger sideways; up and down stays the scroll. */
 	touch-action: pan-y;
 
 	transition: transform 180ms var(--ease);
@@ -120,13 +117,10 @@
 	transition: none;
 }
 
-/* Shown only on a phone. */
 .handle {
 	display: none;
 }
 
-/* What letting go of the card does, at the edge it goes to: the next or the previous word,
-   or closing. It lights up when letting go does it, and is dim where there is no word. */
 .hint {
 	position: fixed;
 	top: 50%;
@@ -194,9 +188,6 @@
 	color: var(--muted);
 }
 
-/* A phone: the card takes the whole screen, like a sheet of the phone itself. It has no
-   buttons around it: a finger swipes it sideways to the next word and down to close it,
-   and the back gesture closes it too. */
 @media (max-width: 760px) {
 	.overlay {
 		padding: 0;
@@ -217,7 +208,6 @@
 	.stage {
 		height: 100%;
 
-		/* Every move of a finger is the card's; the explanation keeps its own scroll. */
 		touch-action: none;
 	}
 

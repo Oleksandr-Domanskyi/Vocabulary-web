@@ -1,9 +1,7 @@
 import type { Language } from "./vocabulary";
 
 export interface Settings {
-	/** The backend, for the extension's own sign-in. */
 	apiUrl: string;
-	/** The site, whose session the extension uses when it is open. */
 	siteUrl: string;
 	language: Language;
 }
@@ -14,7 +12,6 @@ const DEFAULTS: Settings = {
 	language: "UK",
 };
 
-/** Values that were never saved come from DEFAULTS. */
 export const getSettings = (): Promise<Settings> => chrome.storage.local.get<Settings>(DEFAULTS);
 
 export const saveSettings = (settings: Settings) => chrome.storage.local.set(settings);

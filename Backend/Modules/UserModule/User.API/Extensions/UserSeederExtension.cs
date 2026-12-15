@@ -20,7 +20,6 @@ public static class UserSeederExtension
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var context = services.GetRequiredService<UserDbContext>();
 
-        // Null when SeedUser:Enabled is false: there is no demo user then.
         return await UserSeed.SeedAsync(
             userManager,
             roleManager,

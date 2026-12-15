@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Vocabulary.API.Extensions;
 using Vocabulary.API.Routes;
 using Vocabulary.Application.CQRS.Command.UploadPicture;
@@ -15,10 +16,9 @@ namespace Vocabulary.API.Endpoints;
 
 public static class PictureEndpoints
 {
-    // The site cuts the logo strip only from a picture of Pollinations.
     private const string PainterHeader = "X-Painter";
 
-    public static void MapPictureEndpoints(this WebApplication app)
+    public static void MapPictureEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup(PictureRoutes.BaseRoute)
             .WithTags(RouteNames.Pictures)

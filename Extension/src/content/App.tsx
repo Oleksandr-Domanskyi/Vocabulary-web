@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 
 import type { Choice } from "../shared/choice";
 import { background, type Session } from "../shared/messages";
-import type { Language } from "../shared/vocabulary";
+import { findSaved, savedKeys } from "../shared/saved";
+import type { Language, SavedWord } from "../shared/vocabulary";
 import Floating from "./ui/Floating";
 import {
 	focusSentence,
@@ -20,22 +21,20 @@ import { choosePhrase } from "./word/phrases";
 import PhrasePicker from "./word/PhrasePicker";
 import SelectionLayer from "./select/SelectionLayer";
 import TextCard from "./text/TextCard";
+import SavedCard from "./word/SavedCard";
+import { useSavedWord } from "./word/useSavedWord";
 import WordCard from "./word/WordCard";
 import { t } from "../shared/i18n";
 
-/** A word for the dictionary, or a text to translate whole. */
 export type Mode = "word" | "text";
 
 interface Card {
 	phase: "card";
 	area: Area;
 	mode: Mode;
-	/** The sentence of the word, with the word chosen in it. */
 	passage: Passage;
 	range: TokenRange;
-	/** The whole selected text, for the text mode. */
 	text: string;
-	/** The view this one was opened from, to go back to. */
 	from: Mode | null;
 }
 
@@ -43,19 +42,16 @@ type State = { phase: "selecting" } | { phase: "message"; area: Area; text: stri
 
 interface AppProps {
 	host: HTMLElement;
-	/** The button pressed at the selection; none for the hotkey and the menu. */
 	choice?: Choice;
 	onClose: () => void;
 }
 
 const NO_TEXT = () => t("card.noText");
 
-/** Selecting this many words means a text, fewer mean a word. */
 const TEXT_FROM_WORDS = 5;
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-/** Recognizes the text in a screenshot of the area, without the overlay in it. */
 const recognizeArea = async (area: Area, host: HTMLElement) => {
 	host.style.visibility = "hidden";
 	await nextFrame();
@@ -75,11 +71,6 @@ const recognizeArea = async (area: Area, host: HTMLElement) => {
 	}
 };
 
-/**
- * The card for what was selected: a click or a few words open the word, a
- * longer selection the text. The word card shows only the sentence of the
- * word, however much was selected.
- */
 const toCard = (area: Area, selected: Passage, mode?: Mode, text = selected.fullText): Card => {
 	const { passage, range } = focusSentence(selected, choosePhrase(selected));
 
@@ -94,10 +85,6 @@ const toCard = (area: Area, selected: Passage, mode?: Mode, text = selected.full
 	};
 };
 
-/**
- * Text selected with the mouse opens the card at once, without the frame:
- * the one of the button pressed at it, or the one its length suggests.
- */
 const initialState = (host: HTMLElement, choice?: Choice): State => {
 	const selected = readSelectedText(host);
 
@@ -110,17 +97,63 @@ const initialState = (host: HTMLElement, choice?: Choice): State => {
 	return toCard(selected.area, selected.passage, choice === "word" ? "word" : choice === "text" ? "text" : undefined);
 };
 
+type WordSlotProps = ComponentProps<typeof WordCard> & { saved: SavedWord[]; onWordAdded: () => Promise<void> };
+
+const WordSlot = ({ saved, onWordAdded, ...props }: WordSlotProps) => {
+	const found = useSavedWord(saved, props.phrase);
+	const [addedWord, setAddedWord] = useState<string | null>(null);
+	const [inContext, setInContext] = useState(false);
+
+	const added = addedWord ? findSaved(saved, addedWord) : null;
+	const match = found ?? added;
+
+	if (match === undefined) return <p className="status">{t("card.loading")}</p>;
+
+	if (match && !inContext) {
+		return (
+			<SavedCard
+				word={match}
+				language={props.language}
+				picker={props.picker}
+				onBack={props.onBack}
+				onTranslateText={props.onTranslateText}
+				onTranslateInContext={() => setInContext(true)}
+				onClose={props.onClose}
+				justAdded={addedWord !== null}
+			/>
+		);
+	}
+
+	return (
+		<WordCard
+			{...props}
+			onSavedView={match ? () => setInContext(false) : null}
+			onAdded={(word) => void onWordAdded().then(() => setAddedWord(word))}
+		/>
+	);
+};
+
 const App = ({ host, choice, onClose }: AppProps) => {
 	const [state, setState] = useState<State>(() => initialState(host, choice));
 	const [session, setSession] = useState<Session | null>(null);
 	const [language, setLanguage] = useState<Language | null>(null);
+	const [saved, setSaved] = useState<SavedWord[] | null>(null);
 
 	useEffect(() => {
-		background.call("session", {}).then((loaded) => {
+		background.call("session", {}).then(async (loaded) => {
+			const words = loaded.signedIn ? await background.call("savedWords", {}).catch(() => []) : [];
+
+			setSaved(words);
 			setSession(loaded);
 			setLanguage((current) => current ?? loaded.language);
 		});
 	}, []);
+
+	const keys = useMemo(() => savedKeys(saved ?? []), [saved]);
+
+	const reloadSaved = async () => {
+		setSaved(await background.call("savedWords", {}).catch(() => saved ?? []));
+	};
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
@@ -136,8 +169,6 @@ const App = ({ host, choice, onClose }: AppProps) => {
 		return () => document.removeEventListener("keydown", handleKeyDown, true);
 	}, [onClose]);
 
-	// A press on the page, outside the card, closes it. While selecting, the
-	// layer covers the page, so every press lands inside it.
 	const selecting = state.phase === "selecting";
 
 	useEffect(() => {
@@ -175,7 +206,7 @@ const App = ({ host, choice, onClose }: AppProps) => {
 		return <SelectionLayer language={language} onSelect={handleSelect} />;
 	}
 
-	if (state.phase === "message" || !session || !language) {
+	if (state.phase === "message" || !session || !language || !saved) {
 		const message = state.phase === "message" ? state : { text: t("card.loading"), error: false };
 
 		return (
@@ -194,11 +225,9 @@ const App = ({ host, choice, onClose }: AppProps) => {
 
 	const card = state;
 
-	/** From a word to its paragraph, and back. */
 	const openText = () => setState({ ...card, mode: "text", from: "word" });
 	const backToWord = () => setState({ ...card, mode: "word", from: null });
 
-	/** From a word of the text to its card, and back to the same text. */
 	const openWord = (paragraph: string, wordIndex: number) => {
 		const { passage, range } = focusSentence(passageAt(paragraph, wordIndex), [wordIndex, wordIndex]);
 
@@ -214,14 +243,13 @@ const App = ({ host, choice, onClose }: AppProps) => {
 				area={card.area}
 				label={card.mode === "word" ? t("card.wordTranslation") : t("card.textTranslation")}
 				wide={card.mode === "text"}>
-				{/* The view this one came from stays, hidden, so that going back does
-				    not ask the neural network again. */}
 				{(card.mode === "text" || card.from === "text") && (
 					<div hidden={card.mode !== "text"}>
 						<TextCard
 							text={card.text}
 							language={language}
 							ai={session.ai}
+							saved={keys}
 							onBack={card.from === "word" ? backToWord : null}
 							onPickWord={openWord}
 							onLanguageChange={setLanguage}
@@ -232,9 +260,10 @@ const App = ({ host, choice, onClose }: AppProps) => {
 
 				{(card.mode === "word" || card.from === "word") && (
 					<div hidden={card.mode !== "word"}>
-						<WordCard
-							// A new phrase is a new word: the card loads it from the start.
+						<WordSlot
 							key={phrase}
+							saved={saved}
+							onWordAdded={reloadSaved}
 							phrase={phrase}
 							context={card.passage.text}
 							before={card.passage.tokens.slice(Math.max(0, card.range[0] - 4), card.range[0]).map((token) => token.text)}
@@ -249,6 +278,7 @@ const App = ({ host, choice, onClose }: AppProps) => {
 								<PhrasePicker
 									passage={card.passage}
 									range={card.range}
+									saved={keys}
 									onChange={(range) => setState({ ...card, range })}
 								/>
 							}

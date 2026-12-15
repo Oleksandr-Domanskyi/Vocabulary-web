@@ -1,0 +1,22 @@
+{
+	"confirmEmail": {
+		"subject": "{code} to Twój kod Vocabulary",
+		"body": "Witaj, {name}!\n\nTwój kod do potwierdzenia adresu e-mail w Vocabulary: {code}\n\nDziała przez kilka minut. Jeśli wygasł, poproś o nowy w swoim profilu.\nJeśli konto w Vocabulary nie zostało założone przez Ciebie, zignoruj tę wiadomość."
+	},
+	"resetPassword": {
+		"subject": "{code} to Twój kod do resetu hasła Vocabulary",
+		"body": "Witaj, {name}!\n\nTwój kod do ustawienia nowego hasła w Vocabulary: {code}\n\nDziała przez kilka minut.\nJeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło pozostanie bez zmian."
+	},
+	"changeEmail": {
+		"subject": "{code} to Twój kod Vocabulary",
+		"body": "Witaj, {name}!\n\nTwój kod do przeniesienia konta Vocabulary na ten adres: {code}\n\nDziała przez kilka minut.\nJeśli to nie Ty, zignoruj tę wiadomość."
+	},
+	"emailChanged": {
+		"subject": "Adres e-mail Twojego konta Vocabulary został zmieniony",
+		"body": "Witaj, {name}!\n\nTwoje konto Vocabulary używa teraz adresu {email} zamiast tego.\n\nJeśli to nie Ty, zresetuj hasło i napisz do pomocy."
+	},
+	"passwordChanged": {
+		"subject": "Hasło do Twojego konta Vocabulary zostało zmienione",
+		"body": "Witaj, {name}!\n\nHasło do Twojego konta Vocabulary zostało właśnie zmienione. Na wszystkich innych urządzeniach nastąpiło wylogowanie.\n\nJeśli to nie Ty, zresetuj hasło i napisz do pomocy."
+	}
+}

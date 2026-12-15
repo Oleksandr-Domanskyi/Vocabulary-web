@@ -6,7 +6,6 @@ using Vocabulary.Infrastructure.Pictures;
 
 namespace Vocabulary.Application.CQRS.Command.UploadPicture;
 
-// The first bytes decide, not the content type: only pictures are kept.
 public class UploadPictureCommandHandler(PictureStorage storage) : IRequestHandler<UploadPictureCommand, PictureResponse>
 {
     private readonly PictureStorage _storage = storage;

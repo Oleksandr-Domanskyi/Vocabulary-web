@@ -346,8 +346,6 @@
 	opacity: 0.4;
 }
 
-/* The more activity, the brighter the day. */
-
 .intensity0 {
 	background: var(--fill);
 }
@@ -418,4 +416,41 @@
 	.monthNavigation button {
 		padding: 11px;
 	}
+}
+
+.codeNote {
+	margin: 0;
+
+	font-size: 14px;
+	overflow-wrap: anywhere;
+
+	color: var(--muted);
+}
+
+.resendButton {
+	align-self: center;
+	padding: 4px 8px;
+
+	font: inherit;
+	font-size: 14px;
+
+	color: var(--muted);
+	background: none;
+	border: 0;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.resendButton:hover:enabled {
+	color: var(--ink);
+}
+
+.resendButton:focus-visible {
+	outline: 2px solid var(--action);
+	outline-offset: 2px;
+}
+
+.resendButton:disabled {
+	cursor: default;
+	opacity: 0.6;
 }

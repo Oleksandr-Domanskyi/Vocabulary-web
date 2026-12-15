@@ -2,8 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Vocabulary.Infrastructure.Pictures;
 
-// A word keeps only the link to its picture: /pictures/{owner}/{name}. Each user
-// has a folder, so deleting a word removes only a picture of its owner.
 public sealed partial class PictureStorage
 {
     public const string UrlPrefix = "/pictures/";
@@ -28,10 +26,9 @@ public sealed partial class PictureStorage
         return $"{UrlPrefix}{owner:N}/{name}";
     }
 
-    /// <summary>Deletes the stored picture of the owner behind the link; any other link is left alone.</summary>
     public void Delete(string? url, Guid owner)
     {
-        var ownPrefix = $"{UrlPrefix}{owner:N}/";
+        var ownPrefix = LinkPrefix(owner);
 
         if (url is null || !url.StartsWith(ownPrefix, StringComparison.Ordinal)) return;
 
@@ -45,11 +42,25 @@ public sealed partial class PictureStorage
         }
         catch (IOException)
         {
-            // A file in use stays; the word is changed anyway.
         }
     }
 
-    /// <summary>The extension of a WebP, JPEG or PNG picture by its first bytes, or null.</summary>
+    public void DeleteAll(Guid owner, IReadOnlyCollection<string> except)
+    {
+        var folder = Path.Combine(Root, owner.ToString("N"));
+
+        if (!Directory.Exists(folder)) return;
+
+        foreach (var name in Directory.EnumerateFiles(folder).Select(path => Path.GetFileName(path)))
+        {
+            var link = $"{LinkPrefix(owner)}{name}";
+
+            if (!except.Contains(link)) Delete(link, owner);
+        }
+    }
+
+    public static string LinkPrefix(Guid owner) => $"{UrlPrefix}{owner:N}/";
+
     public static string? ExtensionOf(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length >= 12 && bytes[..4].SequenceEqual("RIFF"u8) && bytes[8..12].SequenceEqual("WEBP"u8)) return "webp";
@@ -67,7 +78,6 @@ public sealed partial class PictureStorage
         _ => null
     };
 
-    /// <summary>A link this storage gives: /pictures/{owner}/{name}.</summary>
     public static bool IsStoredLink(string url) => StoredLink().IsMatch(url);
 
     [GeneratedRegex("^[0-9a-f]{32}\\.(webp|jpg|png)$")]

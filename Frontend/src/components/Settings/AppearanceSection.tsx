@@ -11,7 +11,6 @@ import { t } from "../../i18n";
 
 type Colors = { bg: string; surface: string; ink: string; accent: string };
 
-/** A small page in the colours of a theme: a panel with lines of text and a button. */
 const Miniature = ({ colors }: { colors: Colors }) => (
 	<span className={styles.miniature} style={{ background: colors.bg }}>
 		<span className={styles.miniPanel} style={{ background: colors.surface }}>
@@ -27,7 +26,6 @@ const Preview = ({ theme }: { theme: Theme }) => {
 
 	if (preview) return <Miniature colors={preview} />;
 
-	// The system theme: half of each theme it may be.
 	return (
 		<span className={styles.splitPreview}>
 			<Miniature colors={THEMES.graphite.preview} />
@@ -36,7 +34,6 @@ const Preview = ({ theme }: { theme: Theme }) => {
 	);
 };
 
-/** The language of the interface: the one of the browser, or one chosen here. */
 const LanguageCard = () => {
 	const [chosen, setChosen] = useState<UiLanguage | "">(() => getChosenLanguage() ?? "");
 

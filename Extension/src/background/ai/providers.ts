@@ -1,7 +1,3 @@
-// One request with a JSON schema for the answer, to the provider of the
-// user's key. Claude goes through the official SDK; OpenAI and Gemini through
-// their REST APIs.
-
 import Anthropic from "@anthropic-ai/sdk";
 
 import { AI_PROVIDER_NAMES, type AiSettings } from "../../shared/aiKey";
@@ -39,14 +35,9 @@ const parseJson = (settings: AiSettings, text: string | undefined) => {
 	return JSON.parse(text) as unknown;
 };
 
-// Claude
-
-/** Models that take the server-side fallback on a refusal ("default" routing). */
 const FALLBACK_MODELS = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
 
 const askClaude = async (settings: AiSettings, request: StructuredRequest) => {
-	// The key is the user's own and stays in their browser, which is the case
-	// this option exists for.
 	const client = new Anthropic({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true });
 
 	try {
@@ -84,8 +75,6 @@ const askClaude = async (settings: AiSettings, request: StructuredRequest) => {
 	}
 };
 
-// OpenAI: the Responses API with a strict JSON schema.
-
 interface OpenAiResponse {
 	error?: { message?: string };
 	output?: { content?: { type: string; text?: string }[] }[];
@@ -119,8 +108,6 @@ const askOpenAi = async (settings: AiSettings, request: StructuredRequest) => {
 
 	return parseJson(settings, text);
 };
-
-// Gemini: generateContent with a JSON schema for the answer.
 
 interface GeminiResponse {
 	error?: { message?: string };

@@ -1,15 +1,9 @@
-// Which words make the word of the card: one word, or a phrasal verb such as
-// "get off" or "get out of" (data/phrasal-verbs.csv). Other word groups are
-// not dictionary entries.
-
 import { phrasalVerbLength } from "../../language/phrasalVerbs";
 import type { Passage, TokenRange } from "../select/passage";
 
-/** The words must not be split by punctuation: "got. Off" is no phrase. */
 const isJoined = ({ text, tokens }: Passage, index: number) =>
 	/^\s*$/.test(text.slice(tokens[index].end, tokens[index + 1].start));
 
-/** The words from the index on, while nothing but spaces stands between them. */
 const joinedWordsFrom = (passage: Passage, index: number) => {
 	const words = [passage.tokens[index].text];
 
@@ -20,11 +14,9 @@ const joinedWordsFrom = (passage: Passage, index: number) => {
 	return words;
 };
 
-/** A longer range with a phrasal verb around one selected word, or null. */
 export const suggestPhrase = (passage: Passage, [first, last]: TokenRange): TokenRange | null => {
 	if (first !== last) return null;
 
-	// The verb itself was selected, or the word after it: "off" in "get off".
 	for (const verb of [first, first - 1]) {
 		if (verb < 0 || (verb < first && !isJoined(passage, verb))) continue;
 
@@ -36,7 +28,6 @@ export const suggestPhrase = (passage: Passage, [first, last]: TokenRange): Toke
 	return null;
 };
 
-/** Words that do not make a card of their own. */
 const FUNCTION_WORDS = new Set(
 	(
 		"a an the and or but nor so yet of to in on at by for from with as into onto than then " +
@@ -45,12 +36,6 @@ const FUNCTION_WORDS = new Set(
 	).split(" "),
 );
 
-/**
- * The word of the card from the selected words. Several words make a phrase
- * only when they are a phrasal verb; otherwise two words side by side, such
- * as "superficial likenesses", are no dictionary entry, and the first word
- * that means something is taken.
- */
 export const choosePhrase = (passage: Passage): TokenRange => {
 	const [first, last] = passage.selection;
 
@@ -58,7 +43,6 @@ export const choosePhrase = (passage: Passage): TokenRange => {
 
 	const phrasal = suggestPhrase(passage, [first, first]);
 
-	// "get off" of "get out of" is a phrasal verb too.
 	if (phrasal && phrasal[0] === first && last <= phrasal[1]) return [first, last];
 
 	for (let index = first; index <= last; index++) {

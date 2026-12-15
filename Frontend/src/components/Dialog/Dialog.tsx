@@ -8,7 +8,6 @@ interface DialogProps {
 	title: string;
 	onClose: () => void;
 	children: ReactNode;
-	/** As wide as a form, whatever it holds: a view that changes inside keeps its width. */
 	wide?: boolean;
 }
 

@@ -2,7 +2,6 @@ import { t } from "../../i18n";
 import { HEIGHT, WEBP_QUALITY, WIDTH } from "./config";
 import { fail } from "./painters";
 
-/** The picture cut to WIDTH x HEIGHT from its middle, as WebP; cutBottom px of it are dropped first. */
 export const toPictureFile = async (drawn: Blob, cutBottom = 0): Promise<Blob> => {
 	const bitmap = await createImageBitmap(drawn);
 	const canvas = document.createElement("canvas");

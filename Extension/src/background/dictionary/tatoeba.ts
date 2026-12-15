@@ -1,8 +1,5 @@
-// Tatoeba: example sentences, many of them translated by people.
-
 import { EXAMPLE_COUNT, type Example, type Language } from "../../shared/vocabulary";
 
-// ISO 639-3 codes, which Tatoeba uses.
 const TATOEBA_LANGUAGES: Record<Language, string> = {
 	UK: "ukr",
 	RU: "rus",
@@ -19,12 +16,10 @@ interface TatoebaSentence {
 	translations?: { lang: string; text: string }[] | { lang: string; text: string }[][];
 }
 
-/** The sentences of the word; with `target`, only those translated into it by people. */
 const search = async (word: string, target: string | null): Promise<TatoebaSentence[]> => {
 	const url = new URL("https://api.dev.tatoeba.org/unstable/sentences");
 
 	url.searchParams.set("lang", "eng");
-	// "=" finds the exact form of one word; quotes find a phrase.
 	url.searchParams.set("q", /\s/.test(word) ? `"${word}"` : `=${word}`);
 	if (target) url.searchParams.set("trans:lang", target);
 	url.searchParams.set("sort", "relevance");
@@ -41,12 +36,6 @@ const search = async (word: string, target: string | null): Promise<TatoebaSente
 	}
 };
 
-/**
- * Examples of the word. Sentences translated by people come first; a word
- * whose sentences are seldom translated into the language, as "specifically"
- * into Polish, gets others too, with no translation: the card translates them.
- * The API is marked unstable, so a failure only leaves fewer examples.
- */
 export const findExamples = async (word: string, language: Language): Promise<Example[]> => {
 	const target = TATOEBA_LANGUAGES[language];
 	const [translated, any] = await Promise.all([search(word, target), search(word, null)]);
@@ -62,7 +51,6 @@ export const findExamples = async (word: string, language: Language): Promise<Ex
 
 	return [...examples]
 		.map(([sentence, translation]) => ({ sentence, translation }))
-		// Translated by people first, then the rest in the order of relevance.
 		.sort((a, b) => Number(Boolean(b.translation)) - Number(Boolean(a.translation)))
 		.slice(0, EXAMPLE_COUNT);
 };

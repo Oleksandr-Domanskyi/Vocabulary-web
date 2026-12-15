@@ -8,7 +8,6 @@ namespace User.Infrastructure.Repositories;
 
 public sealed class UserRepository(UserManager<UserModel> userManager, SignInManager<UserModel> signInManager) : IUserRepository
 {
-    // Queries
     public Task<UserModel?> GetByIdAsync(Guid id) =>
         userManager.FindByIdAsync(id.ToString());
 
@@ -18,7 +17,6 @@ public sealed class UserRepository(UserManager<UserModel> userManager, SignInMan
     public Task<UserModel?> GetByUserNameAsync(string userName) =>
         userManager.FindByNameAsync(userName);
 
-    // CRUD
     public Task<IdentityResult> CreateAsync(UserModel user, string password) =>
         userManager.CreateAsync(user, password);
 
@@ -28,14 +26,42 @@ public sealed class UserRepository(UserManager<UserModel> userManager, SignInMan
     public Task<IdentityResult> DeleteAsync(UserModel user) =>
         userManager.DeleteAsync(user);
 
-    // Authentication
     public Task<SignInResult> CheckPasswordSignInAsync(UserModel user, string password) =>
         signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
 
     public Task<bool> IsEmailConfirmedAsync(UserModel user) =>
         userManager.IsEmailConfirmedAsync(user);
 
-    // Roles
+    public Task<string> GenerateEmailConfirmationTokenAsync(UserModel user) =>
+        userManager.GenerateEmailConfirmationTokenAsync(user);
+
+    public Task<IdentityResult> ConfirmEmailAsync(UserModel user, string token) =>
+        userManager.ConfirmEmailAsync(user, token);
+
+    public Task<string> GeneratePasswordResetTokenAsync(UserModel user) =>
+        userManager.GeneratePasswordResetTokenAsync(user);
+
+    public Task<IdentityResult> ResetPasswordAsync(UserModel user, string token, string newPassword) =>
+        userManager.ResetPasswordAsync(user, token, newPassword);
+
+    public Task<IdentityResult> ChangePasswordAsync(UserModel user, string currentPassword, string newPassword) =>
+        userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+
+    public Task<string> GenerateChangeEmailTokenAsync(UserModel user, string newEmail) =>
+        userManager.GenerateChangeEmailTokenAsync(user, newEmail);
+
+    public Task<IdentityResult> ChangeEmailAsync(UserModel user, string newEmail, string token) =>
+        userManager.ChangeEmailAsync(user, newEmail, token);
+
+    public Task<bool> IsLockedOutAsync(UserModel user) =>
+        userManager.IsLockedOutAsync(user);
+
+    public Task<IdentityResult> AccessFailedAsync(UserModel user) =>
+        userManager.AccessFailedAsync(user);
+
+    public Task<IdentityResult> ResetAccessFailedCountAsync(UserModel user) =>
+        userManager.ResetAccessFailedCountAsync(user);
+
     public Task<IList<string>> GetRolesAsync(UserModel user) =>
         userManager.GetRolesAsync(user);
 
@@ -48,7 +74,6 @@ public sealed class UserRepository(UserManager<UserModel> userManager, SignInMan
     public Task<IdentityResult> RemoveFromRoleAsync(UserModel user, string role) =>
         userManager.RemoveFromRoleAsync(user, role);
 
-    // Claims
     public Task<IList<Claim>> GetClaimsAsync(UserModel user) =>
         userManager.GetClaimsAsync(user);
 
@@ -58,7 +83,6 @@ public sealed class UserRepository(UserManager<UserModel> userManager, SignInMan
     public Task<IdentityResult> RemoveClaimsAsync(UserModel user, IEnumerable<Claim> claims) =>
         userManager.RemoveClaimsAsync(user, claims);
 
-    // Security
     public Task<string> GetSecurityStampAsync(UserModel user) =>
         userManager.GetSecurityStampAsync(user);
 

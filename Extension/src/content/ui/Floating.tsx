@@ -8,12 +8,10 @@ const GAP = 10;
 interface FloatingProps {
 	area: Area;
 	label: string;
-	/** The text mode needs more room for paragraphs. */
 	wide?: boolean;
 	children: ReactNode;
 }
 
-/** A panel next to the selected area: below it if it fits, otherwise above. */
 const Floating = ({ area, label, wide = false, children }: FloatingProps) => {
 	const ref = useRef<HTMLElement>(null);
 
@@ -32,7 +30,6 @@ const Floating = ({ area, label, wide = false, children }: FloatingProps) => {
 
 		place();
 
-		// The card grows when its data arrives.
 		const observer = new ResizeObserver(place);
 
 		observer.observe(panel);

@@ -8,10 +8,6 @@ using User.Infrastructure.Database;
 
 namespace User.Infrastructure.Seeder;
 
-/// <summary>
-/// Development demo account: Identity password hashing, role, subscription and activity.
-/// Credentials are read from configuration; never hard-code a test password.
-/// </summary>
 public static class UserSeed
 {
     public static async Task<Guid?> SeedAsync(
@@ -21,11 +17,9 @@ public static class UserSeed
         IConfiguration configuration,
         CancellationToken cancellationToken = default)
     {
-        // The roles are needed by registration, with or without the demo user.
         await EnsureRoleAsync(roleManager, UserRoles.User);
         await EnsureRoleAsync(roleManager, UserRoles.Admin);
 
-        // A server in production runs without the demo user and its known password.
         if (!configuration.GetValue<bool>("SeedUser:Enabled"))
             return null;
 
@@ -42,7 +36,7 @@ public static class UserSeed
                 Id = Guid.NewGuid(),
                 Email = email,
                 UserName = userName,
-                EmailConfirmed = true, // Development-only demo user.
+                EmailConfirmed = true,
                 Level = 1,
                 ExperiencePoints = 0,
                 CreatedAt = DateTime.UtcNow,
@@ -71,7 +65,6 @@ public static class UserSeed
                 "Assign default subscription");
         }
 
-        // Seed activity only if the demo user has no activity yet.
         if (!await context.UserActivities
             .AnyAsync(x => x.UserId == user.Id, cancellationToken))
         {
@@ -93,7 +86,6 @@ public static class UserSeed
             context.UserActivities.AddRange(activities);
             await context.SaveChangesAsync(cancellationToken);
 
-            // Do not overwrite existing user progression.
             if (user.ExperiencePoints == 0)
             {
                 user.ExperiencePoints = activities.Sum(x => x.EarnedExperience);

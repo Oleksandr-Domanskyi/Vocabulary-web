@@ -2,10 +2,6 @@ namespace Vocabulary.Infrastructure.Pictures;
 
 public static class StreamExtensions
 {
-    /// <summary>
-    /// The bytes of the stream, at most <paramref name="limit"/> + 1 of them: a longer
-    /// result tells the stream is too long without reading all of it.
-    /// </summary>
     public static async Task<byte[]> ReadAtMostAsync(this Stream stream, int limit, CancellationToken cancellationToken)
     {
         using var buffer = new MemoryStream();

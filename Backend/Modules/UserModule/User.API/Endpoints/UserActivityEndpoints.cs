@@ -5,12 +5,15 @@ using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using User.API.Extensions;
 using User.API.Routes;
 using User.Application.Common.Result;
 using User.Application.CQRS.Activity.GetCurrentUserActivity;
 using User.Application.CQRS.Activity.GetCurrentUserActivityByDate;
 using User.Application.CQRS.Activity.GetCurrentUserStatistics;
 using User.Application.CQRS.Activity.GetCurrentUserStreak;
+using User.Application.CQRS.Activity.RecordActivity;
+using User.Application.DTO.Requests.Activity;
 using User.Application.DTO.Responses.Activity;
 
 namespace User.API.Endpoints;
@@ -37,6 +40,23 @@ public static class UserActivityEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost(
+                UserActivityRoutes.Activity,
+                RecordActivity)
+            .WithName("RecordActivity")
+            .WithSummary("Record a learning action")
+            .WithDescription(
+                "Counts one learning action of the authenticated user for today " +
+                "(Learning, Known, Remembered, Forgotten, Quiz, Spelling or Listening) and awards its experience points, " +
+                "up to a daily limit. The date is the current day of the user (UTC without it). Returns the updated statistics.")
+            .Produces<UserStatisticsResponse>(
+                StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireRateLimiting(UserRateLimitExtension.ActivityPolicy);
 
         group.MapGet(
                 UserActivityRoutes.ActivityByDate,
@@ -93,6 +113,19 @@ public static class UserActivityEndpoints
 
         if (!result.IsSuccess)
             return ToProblem(result, "Get user activity failed");
+
+        return Results.Ok(result.Value);
+    }
+
+    private static async Task<IResult> RecordActivity(RecordActivityRequest request, ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var result = await mediator.Send(new RecordActivityCommand(userId, request.Action, request.Date), cancellationToken);
+
+        if (!result.IsSuccess)
+            return ToProblem(result, "Record activity failed");
 
         return Results.Ok(result.Value);
     }

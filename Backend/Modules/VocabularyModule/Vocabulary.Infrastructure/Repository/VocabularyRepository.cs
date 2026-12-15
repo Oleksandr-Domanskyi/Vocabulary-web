@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Ardalis.Specification.EntityFrameworkCore;
 using Backend.Shared.Errors;
 using Microsoft.EntityFrameworkCore;
@@ -14,11 +15,24 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
 {
     private readonly VocabularyDbContext _context = context;
 
-    public Task<List<VocabularyModel>> GetAllAsync()
+    public Task<List<VocabularyModel>> GetAllAsync(Guid? readerId)
     {
         return _context.VocabularyModels
-            .WithSpecification(new VocabularyGetAllSpecification())
+            .WithSpecification(new VocabularyGetAllSpecification(readerId))
             .ToListAsync();
+    }
+
+    public Task<List<VocabularyModel>> GetPageAsync(Guid? readerId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        return _context.VocabularyModels
+            .WithSpecification(new VocabularyPageSpecification(readerId, page, pageSize))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<int> CountAsync(Guid? readerId, CancellationToken cancellationToken)
+    {
+        return _context.VocabularyModels
+            .CountAsync(x => readerId == null || x.UserId == null || x.UserId == readerId, cancellationToken);
     }
 
     public Task<VocabularyModel?> GetByWordAsync(string word)
@@ -45,7 +59,6 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
 
         _context.VocabularyModels.Add(item);
 
-        // Link each translation example to its corresponding original example.
         foreach (var translation in item.Translations)
         {
             for (var i = 0; i < translation.TranslationExamples.Count; i++)
@@ -62,17 +75,15 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
 
     public async Task<VocabularyModel> UpdateAsync(VocabularyModel item)
     {
-        _context.VocabularyModels.Update(item);
         await _context.SaveChangesAsync();
         return item;
     }
 
     public async Task<bool> DeleteAsync(Guid id)
     {
-        var item = await _context.VocabularyModels.FindAsync(id) ??
-             throw new InfrastructureException(CommonErrors.NotFound(nameof(VocabularyModel), id));
+        if (await RemoveAsync(x => x.Id == id) == 0)
+            throw new InfrastructureException(CommonErrors.NotFound(nameof(VocabularyModel), id));
 
-        await RemoveAsync(item);
         return true;
     }
 
@@ -82,31 +93,37 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
             .FirstOrDefaultAsync(x => x.Word == word) ??
                 throw new InfrastructureException(CommonErrors.NotFound(nameof(VocabularyModel), word));
 
-        await RemoveAsync(item);
-        return true;
+        return await RemoveAsync(x => x.Id == item.Id) > 0;
     }
 
-    /// <summary>
-    /// Deletes the word with all its children. The translations of its examples
-    /// go first: they point to the examples without a cascade
-    /// (TranslationExampleConfiguration), so the cascade from the word to its
-    /// examples alone is refused by the database.
-    /// </summary>
-    private async Task RemoveAsync(VocabularyModel item)
+    public Task DeleteByUserAsync(Guid userId) => RemoveAsync(x => x.UserId == userId);
+
+    public Task<List<string>> GetPictureLinksAsync(string prefix)
+    {
+        return _context.VocabularyModels
+            .Where(x => x.ImageUrl != null && x.ImageUrl.StartsWith(prefix))
+            .Select(x => x.ImageUrl!)
+            .ToListAsync();
+    }
+
+    private async Task<int> RemoveAsync(Expression<Func<VocabularyModel, bool>> condition)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
 
+        var words = _context.VocabularyModels.Where(condition);
+
         var translationIds = _context.Set<TranslationModel>()
-            .Where(translation => translation.VocabularyId == item.Id)
+            .Where(translation => words.Any(word => word.Id == translation.VocabularyId))
             .Select(translation => translation.Id);
 
         await _context.Set<TranslationExample>()
             .Where(example => translationIds.Contains(example.TranslationId))
             .ExecuteDeleteAsync();
 
-        _context.VocabularyModels.Remove(item);
-        await _context.SaveChangesAsync();
+        var removed = await words.ExecuteDeleteAsync();
 
         await transaction.CommitAsync();
+
+        return removed;
     }
 }

@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Vocabulary.API.Extensions;
 
-// Pictures and texts are made in seconds; more requests than this are not a person.
 public static class VocabularyRateLimitExtension
 {
     public const string GenerationPolicy = "generation";

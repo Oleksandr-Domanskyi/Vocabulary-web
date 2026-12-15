@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-import { forgotPassword, login, register, resetPassword } from "../../api/auth";
+import { accountErrorMessage, forgotPassword, login, register, resetPassword } from "../../api/auth";
 import { ApiError } from "../../api/client";
 import CenteredCard from "../../layout/CenteredCard";
 
@@ -74,7 +74,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 			setError(
 				error.status === 400 && mode === "login" ?
 					t("auth.loginFailed")
-				:	error.message,
+				:	accountErrorMessage(error),
 			);
 		} finally {
 			setSubmitting(false);
@@ -125,8 +125,11 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 						<input
 							className={formStyles.input}
 							value={token}
-							onChange={(event) => setToken(event.target.value)}
+							onChange={(event) => setToken(event.target.value.trim())}
 							autoComplete="one-time-code"
+							inputMode="numeric"
+							pattern="[0-9]{6}"
+							maxLength={6}
 							required
 						/>
 					</label>

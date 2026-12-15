@@ -1,5 +1,3 @@
-/* Styles of the shadow root; the palette follows Frontend/styles/index.css. */
-
 :host {
 	all: initial;
 }
@@ -9,17 +7,20 @@
 }
 
 .layer {
-	--glass: rgba(27, 29, 32, 0.95);
-	--fill: rgba(255, 255, 255, 0.07);
-	--fill-hover: rgba(255, 255, 255, 0.13);
-	--line: rgba(255, 255, 255, 0.12);
-	--ink: #f2f3f5;
-	--muted: #b6bbc2;
-	--accent: #9aa2ff;
-	--action: #eceef1;
-	--on-action: #191b1e;
-	--known: #8bd3a8;
-	--danger: #f29a9a;
+	--inset: rgba(0, 0, 0, 0.18);
+	--inset-strong: rgba(0, 0, 0, 0.25);
+	--shimmer: rgba(255, 255, 255, 0.16);
+	--scroll: rgba(255, 255, 255, 0.18);
+	--dot: rgba(255, 255, 255, 0.25);
+	--warn: #e9d3a6;
+	--warn-icon: var(--learning);
+	--warn-fill: color-mix(in srgb, var(--learning) 10%, transparent);
+	--on-known: #10261a;
+	--known-fill: color-mix(in srgb, var(--known) 10%, transparent);
+	--accent-ring: color-mix(in srgb, var(--accent) 25%, transparent);
+	--card-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+	--panel-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+
 	--radius: 6px;
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--spring: cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -32,7 +33,25 @@
 	color: var(--ink);
 }
 
-/* Selecting */
+:host([data-theme="light"]) .layer {
+	--inset: rgba(22, 26, 33, 0.04);
+	--inset-strong: rgba(22, 26, 33, 0.07);
+	--shimmer: rgba(22, 26, 33, 0.1);
+	--scroll: rgba(22, 26, 33, 0.2);
+	--dot: rgba(22, 26, 33, 0.22);
+	--warn: #85570f;
+	--on-known: #ffffff;
+	--card-shadow: 0 18px 48px rgba(22, 26, 33, 0.18);
+	--panel-shadow: 0 14px 36px rgba(22, 26, 33, 0.2);
+}
+
+:host([data-theme="midnight"]) .layer {
+	--on-known: #0b2318;
+}
+
+:host([data-theme="coffee"]) .layer {
+	--on-known: #13261a;
+}
 
 .selecting {
 	cursor: crosshair;
@@ -52,7 +71,7 @@
 	border-radius: 2px;
 	box-shadow:
 		0 0 0 100vmax rgba(12, 13, 15, 0.45),
-		0 0 0 3px rgba(154, 162, 255, 0.25);
+		0 0 0 3px var(--accent-ring);
 }
 
 .hint {
@@ -69,7 +88,7 @@
 
 	white-space: nowrap;
 	color: var(--muted);
-	background: var(--glass);
+	background: var(--popover-glass);
 
 	border: 1px solid var(--line);
 	border-radius: 10px;
@@ -79,7 +98,6 @@
 	animation: hintIn 260ms var(--ease);
 }
 
-/* The name of the mode at the top of a card */
 .mode-label {
 	display: inline-flex;
 	align-items: center;
@@ -94,8 +112,6 @@
 	color: var(--accent);
 }
 
-/* The panel */
-
 .passive {
 	pointer-events: none;
 }
@@ -105,20 +121,19 @@
 
 	width: 380px;
 	max-width: calc(100vw - 24px);
-	/* A very low window: the card stays inside it and its content scrolls, thinly. */
 	max-height: calc(100vh - 24px);
 	overflow-y: auto;
 	scrollbar-width: thin;
-	scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+	scrollbar-color: var(--scroll) transparent;
 
 	padding: 14px 16px;
 
-	background: var(--glass);
+	background: var(--popover-glass);
 	backdrop-filter: blur(16px);
 
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+	box-shadow: var(--card-shadow);
 	pointer-events: auto;
 
 	transform-origin: top left;
@@ -135,8 +150,6 @@
 	flex: 1;
 	margin: 6px 0;
 }
-
-/* Controls */
 
 button,
 select {
@@ -185,8 +198,6 @@ button {
 	width: 20px;
 	height: 20px;
 }
-
-/* The word card: the sentence first, then the word */
 
 .context-head {
 	align-items: flex-start;
@@ -248,8 +259,6 @@ button {
 	text-decoration: underline;
 }
 
-/* Inside the details: examples or dictionaries, one at a time */
-
 .details {
 	padding: 4px 0;
 	margin-bottom: 12px;
@@ -309,11 +318,7 @@ button {
 	animation: rise 240ms var(--ease);
 }
 
-/* The word card: heading, meta */
-
 .head {
-	/* Above the animated sections, which make layers of their own: the panel
-	   of the status icon opens over them. */
 	position: relative;
 	z-index: 2;
 
@@ -351,8 +356,6 @@ button {
 	animation: fadeIn 300ms ease-out;
 }
 
-/* The sentence for choosing the word */
-
 .picker {
 	margin-bottom: 12px;
 }
@@ -364,7 +367,7 @@ button {
 	font-size: 12.5px;
 	line-height: 1.6;
 	color: var(--muted);
-	background: rgba(0, 0, 0, 0.18);
+	background: var(--inset);
 
 	border-radius: var(--radius);
 }
@@ -394,6 +397,40 @@ button {
 	background: var(--accent);
 }
 
+.passage-toggle {
+	display: inline-grid;
+	place-items: center;
+
+	width: 20px;
+	height: 18px;
+	margin-left: 4px;
+	padding: 0;
+	vertical-align: -3px;
+
+	color: var(--muted);
+	background: var(--fill);
+
+	border: 0;
+	border-radius: 4px;
+
+	transition:
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.passage-toggle:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.passage-toggle svg {
+	transition: transform 200ms var(--ease);
+}
+
+.passage-toggle.open svg {
+	transform: rotate(180deg);
+}
+
 .suggestion {
 	margin-top: 6px;
 	padding: 3px 10px;
@@ -417,10 +454,6 @@ button {
 .suggestion:hover {
 	border-color: var(--accent);
 }
-
-/* Part of speech, level and the language */
-
-/* "В тексте: went · Past Simple": the form of the text under the dictionary form */
 
 .inflection {
 	margin: -4px 0 10px;
@@ -479,14 +512,12 @@ button {
 }
 
 .language:hover:enabled {
-	border-color: rgba(255, 255, 255, 0.24);
+	border-color: var(--line-strong);
 }
 
 .language option {
-	background: #26292d;
+	background: var(--surface);
 }
-
-/* The word: shown, not edited */
 
 .content p {
 	margin: 0;
@@ -513,7 +544,7 @@ button {
 	padding: 10px 12px;
 	margin-bottom: 12px;
 
-	background: rgba(0, 0, 0, 0.18);
+	background: var(--inset);
 
 	border-radius: var(--radius);
 }
@@ -539,7 +570,7 @@ button {
 	height: 6px;
 	padding: 0;
 
-	background: rgba(255, 255, 255, 0.25);
+	background: var(--dot);
 
 	border: 0;
 	border-radius: 50%;
@@ -554,7 +585,6 @@ button {
 	transform: scale(1.4);
 }
 
-/* Three lines are kept, so that the card does not jump between examples. */
 .example {
 	min-height: 0;
 }
@@ -582,8 +612,6 @@ mark {
 	font-weight: 600;
 	background: none;
 }
-
-/* "Open the entry in a dictionary": what the links mean is said in words */
 
 .sources {
 	display: flex;
@@ -632,8 +660,6 @@ mark {
 	background: var(--fill-hover);
 }
 
-/* The text mode */
-
 .card {
 	transition: width 260ms var(--ease);
 }
@@ -671,7 +697,7 @@ mark {
 	margin-bottom: 10px;
 	padding: 2px;
 
-	background: rgba(0, 0, 0, 0.25);
+	background: var(--inset-strong);
 
 	border-radius: 6px;
 }
@@ -697,7 +723,6 @@ mark {
 	background: var(--fill-hover);
 }
 
-/* Long texts scroll here, not the card. */
 .text-body {
 	display: grid;
 	gap: 12px;
@@ -720,7 +745,7 @@ mark {
 .text-pair.bilingual {
 	padding: 8px 12px;
 
-	background: rgba(0, 0, 0, 0.18);
+	background: var(--inset);
 
 	border-left: 3px solid var(--accent);
 	border-radius: 0 var(--radius) var(--radius) 0;
@@ -745,11 +770,9 @@ mark {
 }
 
 .text-body::-webkit-scrollbar-thumb {
-	background: rgba(255, 255, 255, 0.18);
+	background: var(--scroll);
 	border-radius: 3px;
 }
-
-/* A folded section: the definition of the word */
 
 .disclosure {
 	margin-bottom: 12px;
@@ -775,8 +798,6 @@ mark {
 	color: var(--ink);
 }
 
-/* Text mode: the labels of the bilingual view and the limit */
-
 .text-label {
 	display: block;
 	margin-bottom: 2px;
@@ -798,8 +819,8 @@ mark {
 	padding: 6px 10px;
 
 	font-size: 12px;
-	color: #e9d3a6;
-	background: rgba(226, 191, 125, 0.1);
+	color: var(--warn);
+	background: var(--warn-fill);
 
 	border-radius: var(--radius);
 }
@@ -814,8 +835,8 @@ mark {
 }
 
 .badge.unknown {
-	color: #e2bf7d;
-	background: rgba(226, 191, 125, 0.12);
+	color: var(--warn-icon);
+	background: var(--warn-fill);
 }
 
 .disclosure-toggle svg {
@@ -846,18 +867,14 @@ mark {
 	margin: 0;
 }
 
-/* Inside the folded block: an outer padding would stay visible when closed. */
 .disclosure .definition > p:first-child {
 	margin-top: 4px;
 }
 
-/* Sections appear one after another when the word arrives. */
 .reveal {
 	animation: rise 360ms var(--ease) both;
 	animation-delay: calc(var(--i, 0) * 60ms);
 }
-
-/* Placeholders while the word is prepared */
 
 .skeletons {
 	display: grid;
@@ -869,7 +886,7 @@ mark {
 	display: block;
 	height: 14px;
 
-	background: linear-gradient(90deg, var(--fill) 25%, rgba(255, 255, 255, 0.16) 50%, var(--fill) 75%);
+	background: linear-gradient(90deg, var(--fill) 25%, var(--shimmer) 50%, var(--fill) 75%);
 	background-size: 300% 100%;
 
 	border-radius: 4px;
@@ -885,8 +902,6 @@ mark {
 	height: 22px;
 }
 
-/* Messages before the card: recognizing, no text found */
-
 .status {
 	margin: 0;
 
@@ -898,8 +913,6 @@ mark {
 	color: var(--danger);
 	animation: shake 320ms var(--ease);
 }
-
-/* The state of the card: an icon with a panel */
 
 .status-root {
 	position: relative;
@@ -940,7 +953,7 @@ mark {
 }
 
 .status-icon.warning {
-	color: #e2bf7d;
+	color: var(--warn-icon);
 	animation: nudge 600ms var(--ease);
 }
 
@@ -954,11 +967,11 @@ mark {
 	padding: 12px 14px;
 
 	font-size: 13px;
-	background: #1f2225;
+	background: var(--popover);
 
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+	box-shadow: var(--panel-shadow);
 
 	transform-origin: top right;
 	animation: panelIn 180ms var(--ease);
@@ -982,14 +995,12 @@ mark {
 	margin: 0;
 	padding-left: 18px;
 
-	color: #e9d3a6;
+	color: var(--warn);
 }
 
 .status-fine {
 	color: var(--known);
 }
-
-/* The footer: dictionaries and actions */
 
 .footer {
 	display: flex;
@@ -1048,18 +1059,161 @@ mark {
 }
 
 .button.primary:hover:not(:disabled) {
-	background: #fff;
+	background: var(--action-hover);
 }
 
 .button.added {
-	color: #10261a;
+	color: var(--on-known);
 	background: var(--known);
 	border-color: var(--known);
 
 	animation: pop 360ms var(--spring);
 }
 
-/* Motion */
+.saved-note {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 7px 10px;
+
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--known);
+	background: var(--known-fill);
+
+	border-radius: var(--radius);
+}
+
+.saved-note svg {
+	flex: none;
+}
+
+.saved-identity {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.saved-identity .heading {
+	margin-bottom: 6px;
+}
+
+.saved-identity-text {
+	min-width: 0;
+}
+
+.saved-thumb {
+	position: relative;
+
+	flex: none;
+	width: 72px;
+	height: 54px;
+	overflow: hidden;
+
+	background: var(--fill);
+
+	border-radius: var(--radius);
+}
+
+.saved-thumb.loading {
+	background: linear-gradient(90deg, var(--fill) 25%, var(--shimmer) 50%, var(--fill) 75%);
+	background-size: 300% 100%;
+
+	animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.saved-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+
+	animation: fadeIn 300ms ease-out;
+}
+
+.speak-button {
+	display: grid;
+	place-items: center;
+	align-self: center;
+	flex: none;
+
+	width: 28px;
+	height: 28px;
+	margin: -4px 0 -4px -4px;
+	padding: 0;
+
+	color: var(--muted);
+	background: none;
+
+	border: 0;
+	border-radius: 50%;
+
+	transition:
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.speak-button:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.speak-button.speaking {
+	color: var(--accent);
+}
+
+.speak-button.speaking svg {
+	animation: pulse 900ms ease-in-out infinite;
+}
+
+.add-hint {
+	margin: 0 0 10px;
+
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--muted);
+}
+
+.add-hint.warning {
+	color: var(--warn);
+}
+
+.context-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: -4px 0 12px;
+	padding: 2px 0;
+
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--accent);
+	background: none;
+
+	border: 0;
+}
+
+.context-link:hover {
+	text-decoration: underline;
+}
+
+.saved-note.added {
+	animation: pop 400ms var(--spring);
+}
+
+@keyframes pulse {
+	50% {
+		transform: scale(1.15);
+	}
+}
+
+.token.saved {
+	text-decoration: underline dotted var(--known);
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 3px;
+}
 
 @keyframes fadeIn {
 	from {

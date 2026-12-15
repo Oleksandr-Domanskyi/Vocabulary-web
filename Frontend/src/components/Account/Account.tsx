@@ -19,7 +19,6 @@ export interface AccountProps {
 	subscription: string | null;
 	statistics: UserStatistics;
 	streak: number;
-	/** Words learned today, and the goal of the day from the settings. */
 	dailyProgress: number;
 	dailyGoal: number;
 	activity: ActivityByDate;
@@ -27,14 +26,11 @@ export interface AccountProps {
 	learningWords: number;
 	favoriteWords: number;
 	onConfirmEmail: (token: string) => Promise<void>;
-	/** To the settings of the account: profile, subscription, neural network, extension. */
 	onOpenSettings: () => void;
-	/** A report of a bug or an idea; on a phone the menu is the only way to it. */
 	onReport: () => void;
 	onLogout: () => void;
 }
 
-// The backend does not provide the experience required for the next level.
 export const REQUIRED_XP = 1000;
 
 const RING_RADIUS = 16;
@@ -110,7 +106,6 @@ const Account = ({
 				aria-expanded={isOpen}
 				aria-haspopup="dialog"
 				aria-label={t("account.openProfile")}>
-				{/* The day: the ring fills with the words learned today; the number is the streak. */}
 				<span
 					className={styles.streak}
 					data-done={dailyProgress >= dailyGoal || undefined}

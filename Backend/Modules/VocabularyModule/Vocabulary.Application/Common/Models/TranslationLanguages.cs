@@ -2,7 +2,6 @@ using Vocabulary.Core.Entity.Enum;
 
 namespace Vocabulary.Application.Common.Models;
 
-/// <summary>The languages a text is translated into, by their codes, with their names for a prompt.</summary>
 public static class TranslationLanguages
 {
     public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>

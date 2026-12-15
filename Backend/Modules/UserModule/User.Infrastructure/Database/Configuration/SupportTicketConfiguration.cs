@@ -13,7 +13,6 @@ public sealed class SupportTicketConfiguration : IEntityTypeConfiguration<Suppor
 
         builder.HasKey(x => x.Id);
 
-        // The administrator reads them by status, the latest first; a user reads their own.
         builder.HasIndex(x => new { x.Status, x.UpdatedAt });
         builder.HasIndex(x => new { x.UserId, x.UpdatedAt });
 

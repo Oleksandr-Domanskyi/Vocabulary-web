@@ -1,6 +1,5 @@
 namespace User.Application.Common;
 
-/// <summary>The pictures a chat takes: WebP, JPEG and PNG, told by their first bytes, not by a header.</summary>
 public static class SupportImages
 {
     public static string? ContentTypeOf(ReadOnlySpan<byte> bytes)

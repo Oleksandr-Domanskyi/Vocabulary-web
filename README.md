@@ -4,7 +4,7 @@
 
 Vocabulary (**wordflow** in the interface) is a web application for learning English words and expressions, with a browser extension that collects them while you read.
 
-You build your own vocabulary from the words you meet in articles, documentation and everyday reading, rather than working through a fixed list. Each word gets a card with a painted picture of its meaning, a translation, a definition, examples and links to dictionaries. You learn the cards in a deck, and spaced repetition brings each word back just before you would forget it.
+You build your own vocabulary from the words you meet in articles, documentation and everyday reading, rather than working through a fixed list. Each word gets a card with a painted picture of its meaning, a translation, a definition, examples and links to dictionaries. You mark each word as you learn it, and spaced repetition brings it back just before you would forget it.
 
 <p align="center">
   <img src="docs/images/grid.png" alt="The vocabulary as cards with pictures" width="900" />
@@ -29,7 +29,7 @@ You build your own vocabulary from the words you meet in articles, documentation
 
 ## Your Vocabulary
 
-Every word is a card with its picture, CEFR level, translation and learning status: **New**, **Don't know**, **Learning** or **Know**. The same words can be shown as cards, as a compact list, or as a deck for studying one card at a time.
+Every word is a card with its picture, CEFR level, translation and learning status: **New**, **Don't know**, **Learning** or **Know**. The same words can be shown as cards, as a compact list, or as a board with a column for each status: drag a card to another column to change its status.
 
 <p align="center">
   <img src="docs/images/list.png" alt="The vocabulary as a list" width="900" />
@@ -79,7 +79,7 @@ A word can have translations into several languages. When it has none in the lan
 
 ## Spaced Repetition
 
-Every word you mark comes back for review on a schedule of 1, 2, 4, 7, 15, 30 and 60 days. The review looks different from the deck on purpose: you see the picture and the word, recall the meaning, and only then open the answer.
+Every word you mark comes back for review on a schedule of 1, 2, 4, 7, 15, 30 and 60 days. The review looks different from the word window on purpose: you see the picture and the word, recall the meaning, and only then open the answer.
 
 <table align="center">
   <tr>
@@ -97,6 +97,7 @@ Every word you mark comes back for review on a schedule of 1, 2, 4, 7, 15, 30 an
 - A forgotten word appears once more at the end of the session, and the session ends with a summary.
 - Pointing at the word shows its card beside the picture, as a hint.
 - Keyboard: `Space` opens the answer, `1` or `←` is "Forgot", `2` or `→` is "Remember".
+- Exercises beside the review: a quiz, spelling and listening.
 
 
 ## Browser Extension
@@ -198,7 +199,12 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 ### Accounts and Support
 
 - Registration and sign-in with JWT access tokens and rotating refresh tokens.
-- User and Admin roles. Administrators edit the common catalog, answer support tickets and manage users' roles and plans.
+- Email confirmation with a six-digit code from ASP.NET Identity, sent at registration; a new code can be requested from the profile.
+- Password change with the current password, in the settings.
+- Password reset by an emailed code, from the sign-in page or from the settings. Wrong codes lock the account for a while, and a new password signs out every other device.
+- Email change: the current password, then a code sent to the new address; the old address is told of the change.
+- User and Admin roles. Administrators edit the common catalog, answer support tickets and manage users: search, roles, plans, ending all sessions.
+- Letters come in the language of the interface.
 - Bug reports and ideas are support tickets: a small chat with administrators, with attached cards and pictures.
 
 
@@ -220,6 +226,7 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 - **ASP.NET Core Identity** and **JWT**
 - **MediatR** and **FluentValidation**
 - **Ardalis.Specification**
+- **API versions** in the address (`/api/v1`, Asp.Versioning) and `ETag` caching of reads
 - **Swagger** in development
 - **Cloudflare Workers AI** and **Pollinations** for pictures and texts made on the server
 
@@ -253,6 +260,8 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | no | Token lifetimes, 15 minutes and 30 days by default |
 | `Cloudflare:AccountId`, `Cloudflare:ApiToken` | no | Workers AI for pictures; without them Pollinations draws |
 | `Pictures:Path` | no | Where pictures are stored, `pictures` by default |
+| `Smtp:Host`, `Smtp:From`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, `Smtp:EnableSsl` | no | Mail server for confirmation codes (port 587 with STARTTLS by default); without it the codes are written to the console in Development |
+| `Logs:Path` | no | Folder of the log files, `logs` by default; a file a day, the last 14 are kept |
 
 Migrations are not in the repository either. Create and apply them for both modules:
 
@@ -278,7 +287,7 @@ npm install
 npm run dev
 ```
 
-The site calls the API through the Vite proxy at `/api`. To point it to another address, set `API_PROXY_TARGET` in `Frontend/.env.local`.
+The site calls the API at `/api/v1` through the Vite proxy at `/api`. To point it to another address, set `API_PROXY_TARGET` in `Frontend/.env.local`.
 
 ### Browser Extension
 
@@ -309,9 +318,6 @@ docs/images/              screenshots for this README
 
 ## Planned Features
 
-- **Synchronization.** Learning marks (known, learning, favorites, archived, hidden) and repetition steps are kept in the browser for now; they will be stored on the server, so they follow you to other devices.
-- **Practice modes.** Quiz, spelling and listening.
-- **Accounts.** Email confirmation and password reset.
 - **Plans.** Payments, so that users can change their plan themselves.
 - **Profile pictures.** Uploading a picture to the server.
 
@@ -320,9 +326,9 @@ docs/images/              screenshots for this README
 
 🚧 **The project is under active development.**
 
-The site, the backend and the browser extension work together: words, accounts, pictures and support tickets are stored on the server.
+The site, the backend and the browser extension work together: words, learning marks, repetition steps, accounts, pictures and support tickets are stored on the server. Marks made offline are sent when the connection returns.
 
-Learning marks and repetition steps are still stored in the browser. The practice modes, email confirmation, password reset and payments are not built yet.
+Payments are not built yet.
 
 
 ## Motivation

@@ -23,7 +23,6 @@
 	background: var(--fill-hover);
 }
 
-/* The flame inside a ring that fills with the words learned today; the streak beside it. */
 .streak {
 	position: relative;
 

@@ -1,7 +1,3 @@
-// The built-in AI APIs of Chrome, which @types/chrome does not describe yet:
-// https://developer.chrome.com/docs/ai/translator-api
-// https://developer.chrome.com/docs/ai/prompt-api
-
 type AiAvailability = "available" | "downloadable" | "downloading" | "unavailable";
 
 interface AiDownloadMonitor {

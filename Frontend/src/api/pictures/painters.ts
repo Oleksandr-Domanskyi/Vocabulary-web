@@ -1,8 +1,5 @@
-// Who draws: the user's key of OpenAI or Gemini, or the painter of the backend
-// (FLUX of Cloudflare when the backend has it, otherwise Pollinations).
-
 import type { AiSettings } from "../ai";
-import { ApiError, getFreshTokens } from "../client";
+import { API_BASE, ApiError, getFreshTokens } from "../client";
 import { t } from "../../i18n";
 import {
 	GEMINI_IMAGE_MODEL,
@@ -17,7 +14,6 @@ import {
 
 export const fail = (status: number, message: string) => new ApiError(status, message);
 
-/** The key was refused or its money is over: drawing stops until the next visit. */
 export const isKeyProblem = (error: unknown) => error instanceof ApiError && KEY_PROBLEM_STATUSES.includes(error.status);
 
 const post = async (url: string, headers: Record<string, string>, body: unknown) => {
@@ -64,7 +60,6 @@ const drawWithOpenAi = async (settings: AiSettings, prompt: string) => {
 	return fromBase64(image, "image/webp");
 };
 
-/** The first base64 image in the answer of Gemini, wherever it is. */
 const findImage = (value: unknown): { data: string; type: string } | null => {
 	if (!value || typeof value !== "object") return null;
 
@@ -90,8 +85,6 @@ const findImage = (value: unknown): { data: string; type: string } | null => {
 };
 
 const drawWithGemini = async (settings: AiSettings, prompt: string) => {
-	// generateContent, not the newer /interactions: that one refuses requests
-	// of web pages (its CORS preflight answers 403). The shape is cut later.
 	const data = await post(
 		`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent`,
 		{ "x-goog-api-key": settings.apiKey },
@@ -108,13 +101,11 @@ const drawWithGemini = async (settings: AiSettings, prompt: string) => {
 	return fromBase64(image.data, image.type);
 };
 
-/** The picture by the key that draws: OpenAI or Gemini. */
 export const drawWithKey = (settings: AiSettings, prompt: string) =>
 	settings.provider === "openai" ? drawWithOpenAi(settings, prompt) : drawWithGemini(settings, prompt);
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The same word gets the same seed, so its painting is the same if drawn again. */
 export const seedOf = (text: string) => {
 	let hash = 0;
 
@@ -126,24 +117,17 @@ export const seedOf = (text: string) => {
 const PAINTER_BUSY = "busy";
 export const PAINTER_DONE_FOR_TODAY = "done for today";
 
-/** The code of the backend when its painter (Cloudflare) has used up the free pictures of the day. */
 const DONE_FOR_TODAY_CODE = "Vocabulary.Infrastructure.PainterDoneForToday";
 
-/** The painter has no more pictures today: the word waits for tomorrow, without asking again. */
 export const isPainterDoneForToday = (error: unknown) => error instanceof ApiError && error.message === PAINTER_DONE_FOR_TODAY;
 
-/**
- * One painting through the backend: FLUX of Cloudflare when the backend has it,
- * otherwise Pollinations, whose refusals only the backend sees. Only a picture
- * of Pollinations has a logo strip to cut.
- */
 const askPainter = async (prompt: string, seed: number): Promise<{ drawn: Blob; cut: number }> => {
 	const { accessToken } = await getFreshTokens();
 	const query = new URLSearchParams({ prompt, seed: String(seed) });
 	let response: Response;
 
 	try {
-		response = await fetch(`/api/pictures/painting?${query}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+		response = await fetch(`${API_BASE}/pictures/painting?${query}`, { headers: { Authorization: `Bearer ${accessToken}` } });
 	} catch {
 		throw fail(0, t("pictures.serverUnavailable"));
 	}
@@ -158,7 +142,6 @@ const askPainter = async (prompt: string, seed: number): Promise<{ drawn: Blob; 
 	return { drawn: await response.blob(), cut: response.headers.get("X-Painter") === "pollinations" ? PAINTER_CUT : 0 };
 };
 
-/** Pollinations draws one picture in 45 seconds: a busy answer is tried again later. */
 export const drawWithPainter = async (prompt: string, seed: number) => {
 	for (let attempt = 1; ; attempt++) {
 		try {

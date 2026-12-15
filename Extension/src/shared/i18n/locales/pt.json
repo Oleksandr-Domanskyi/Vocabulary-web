@@ -45,6 +45,9 @@
 	"text.byChrome": "Tradutor do Chrome",
 	"text.byOnline": "Tradutor online MyMemory",
 	"text.openWord": "Abrir o cartão da palavra",
+	"saved.mark": "Já está no seu dicionário",
+	"saved.open": "Abrir no dicionário",
+	"saved.inText": "No seu dicionário: abrir o cartão",
 	"text.failed": "Não foi possível traduzir o texto.",
 	"text.toWord": "Para a palavra",
 	"text.translated": "Traduzido por:",
@@ -169,5 +172,15 @@
 	"options.shortcut": "Atalho de teclado",
 	"options.notAssigned": "não definido",
 	"options.otherWays": "Você também pode clicar no ícone da extensão ou selecionar um texto e escolher «Vocabulary: traduzir» no menu do botão direito.",
-	"options.changeShortcuts": "Alterar os atalhos"
+	"options.changeShortcuts": "Alterar os atalhos",
+	"word.speak": "Pronunciar",
+	"word.missingShort": "Para adicionar a palavra, falta: {parts}.",
+	"saved.added": "Adicionada ao seu dicionário",
+	"saved.inContext": "Outro significado? Traduzir nesta frase",
+	"saved.backToCard": "Ao cartão do dicionário",
+	"saved.contextNote": "Esta palavra já está no seu dicionário. Aqui está a tradução nesta frase.",
+	"phrase.expand": "Mostrar a frase inteira",
+	"phrase.collapse": "Recolher a frase",
+	"options.highlight": "Sublinhar as palavras do dicionário nas páginas",
+	"options.highlightHint": "As palavras que já estão no seu dicionário ficam sublinhadas com pontos em qualquer site. A página em si não muda."
 }

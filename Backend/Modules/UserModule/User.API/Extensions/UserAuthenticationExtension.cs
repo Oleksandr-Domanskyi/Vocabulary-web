@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using User.Application.Contracts;
 
 namespace User.API.Extensions;
 
@@ -53,6 +54,20 @@ public static class UserAuthenticationExtension
                         NameClaimType = "sub",
                         RoleClaimType = "role"
                     };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var accounts = context.HttpContext.RequestServices.GetRequiredService<IUserAccountService>();
+
+                        if (!Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var userId) ||
+                            !await accounts.ExistsAsync(userId, context.HttpContext.RequestAborted))
+                        {
+                            context.Fail("The account no longer exists.");
+                        }
+                    }
+                };
             });
 
         return services;

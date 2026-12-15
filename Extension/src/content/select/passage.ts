@@ -1,28 +1,18 @@
-// The text around the selection: the sentence with the selected words, so
-// that a phrasal verb can be found next to the word and the neural network
-// sees the meaning. Which of the selected words make the word of the card is
-// decided by choosePhrase (word/phrases.ts).
-
 import { collapseSpaces, WORD_PATTERN } from "../../shared/text";
 
 export interface Token {
 	text: string;
-	/** Offsets in Passage.text. */
 	start: number;
 	end: number;
 }
 
-/** Indices of the first and the last token, inclusive. */
 export type TokenRange = [number, number];
 
 export interface Passage {
 	text: string;
 	tokens: Token[];
-	/** The words the user selected, within the sentence. */
 	selection: TokenRange;
-	/** How many words were selected: many mean a text to translate whole. */
 	selectedWords: number;
-	/** The whole text for the text mode: the selection or its paragraphs. */
 	fullText: string;
 }
 
@@ -45,7 +35,6 @@ export const tokenize = (text: string): Token[] =>
 		end: match.index + match[0].length,
 	}));
 
-/** Cuts the text to the sentence with the selection, at most MAX_TOKENS words. */
 const toSentence = (text: string, tokens: Token[], [first, selectedLast]: TokenRange): Sentence => {
 	const last = Math.min(selectedLast, first + MAX_TOKENS - 1);
 	const isSentenceEnd = (between: string) => /[.!?;]/.test(between);
@@ -56,7 +45,6 @@ const toSentence = (text: string, tokens: Token[], [first, selectedLast]: TokenR
 	let to = last;
 	while (to < tokens.length - 1 && !isSentenceEnd(text.slice(tokens[to].end, tokens[to + 1].start))) to++;
 
-	// Very long sentences keep the words nearest to the selection.
 	const spare = Math.max(0, MAX_TOKENS - (last - first + 1));
 	from = Math.max(from, first - Math.ceil(spare / 2));
 	to = Math.min(to, last + Math.floor(spare / 2));
@@ -80,11 +68,9 @@ type IsSelected = (node: Text, start: number, end: number) => boolean;
 
 const blockOf = (node: Text) => node.parentElement!.closest(BLOCKS) ?? node.parentElement!;
 
-/** The paragraphs as the user sees them, one per line. */
 const paragraphsOf = (blocks: Element[]) =>
 	blocks.map((block) => collapseSpaces((block as HTMLElement).innerText ?? block.textContent ?? "")).join("\n\n");
 
-/** The sentence of the block of a text node, with the selected words marked. */
 const readBlock = (node: Text, isSelected: IsSelected): (Sentence & { selectedWords: number }) | null => {
 	const block = blockOf(node);
 
@@ -110,7 +96,6 @@ const readBlock = (node: Text, isSelected: IsSelected): (Sentence & { selectedWo
 		: { ...toSentence(text, tokens, [selected[0], selected.at(-1)!]), selectedWords: selected.length };
 };
 
-/** The text nodes in the area of the page, or in a range, with a selected word. */
 const findNodes = (root: Node, isSelected: IsSelected, ignore: Node, accept: (node: Text) => boolean) => {
 	const found: Text[] = [];
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -129,7 +114,6 @@ const findNodes = (root: Node, isSelected: IsSelected, ignore: Node, accept: (no
 	return found;
 };
 
-/** The sentence of the first node, and the paragraphs of all of them. */
 const readNodes = (nodes: Text[], isSelected: IsSelected): Passage | null => {
 	const sentence = nodes.length > 0 ? readBlock(nodes[0], isSelected) : null;
 
@@ -150,11 +134,6 @@ const intersects = (a: Area, b: DOMRect) =>
 const contains = (rect: Area | DOMRect, x: number, y: number) =>
 	x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-/**
- * Reads the words under the area from the page: those whose middle is inside
- * it, or, for a click, the word under it. Returns null when there is no text,
- * for example over a picture.
- */
 export const readPassageFromPage = (area: Area, ignore: Node): Passage | null => {
 	const centerX = (area.left + area.right) / 2;
 	const centerY = (area.top + area.bottom) / 2;
@@ -178,7 +157,6 @@ export const readPassageFromPage = (area: Area, ignore: Node): Passage | null =>
 	return readNodes(nodes, isSelected);
 };
 
-/** The text the user selected with the mouse, with where it is on the screen. */
 export const readSelectedText = (ignore: Node): { passage: Passage; area: Area } | null => {
 	const selection = window.getSelection();
 
@@ -188,7 +166,6 @@ export const readSelectedText = (ignore: Node): { passage: Passage; area: Area }
 
 	const selected = selection.getRangeAt(0);
 
-	// Words wholly inside the selection.
 	const isSelected: IsSelected = (node, start, end) => {
 		try {
 			return selected.comparePoint(node, start) === 0 && selected.comparePoint(node, end) === 0;
@@ -206,7 +183,6 @@ export const readSelectedText = (ignore: Node): { passage: Passage; area: Area }
 
 	if (!found) return null;
 
-	// The text mode translates exactly what was selected, paragraphs kept.
 	const fullText = selection
 		.toString()
 		.split(/\n\s*\n|\n/)
@@ -220,11 +196,6 @@ export const readSelectedText = (ignore: Node): { passage: Passage; area: Area }
 	return { passage, area: { left, top, right, bottom } };
 };
 
-/**
- * The paragraph the selection starts in: the line of the nearest block that
- * contains the selected words, so that a block of several paragraphs joined
- * by line breaks gives only the one.
- */
 export const readSelectedParagraph = (): string | null => {
 	const selection = window.getSelection();
 
@@ -245,7 +216,6 @@ export const readSelectedParagraph = (): string | null => {
 	return lines.find((line) => line.includes(selected)) ?? (lines.join(" ") || null);
 };
 
-/** A word clicked in a paragraph of the text mode: its sentence, the paragraph for the text. */
 export const passageAt = (paragraph: string, wordIndex: number): Passage => {
 	const tokens = tokenize(paragraph);
 
@@ -256,7 +226,6 @@ export const passageAt = (paragraph: string, wordIndex: number): Passage => {
 	};
 };
 
-/** A passage from recognized text: everything in the area was selected. */
 export const readPassageFromText = (recognized: string): Passage | null => {
 	const text = collapseSpaces(recognized);
 	const tokens = tokenize(text);
@@ -274,11 +243,6 @@ export const readPassageFromText = (recognized: string): Passage | null => {
 	};
 };
 
-/**
- * The passage cut to the one sentence with the chosen words: a long
- * selection must not fill the card of a word. The text for the text mode
- * stays whole.
- */
 export const focusSentence = (passage: Passage, [first, last]: TokenRange): { passage: Passage; range: TokenRange } => {
 	const { text, tokens } = passage;
 	const isSentenceEnd = (index: number) => /[.!?]/.test(text.slice(tokens[index].end, tokens[index + 1].start));

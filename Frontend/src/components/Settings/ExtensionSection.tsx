@@ -7,13 +7,11 @@ import formStyles from "../../../styles/Form.module.css";
 import styles from "./Settings.module.css";
 import { t } from "../../i18n";
 
-/** What works without a shortcut of Chrome: the extension does it on the page. */
 const pageControls = () => [
 	{ action: t("extension.translateSelection"), keys: t("extension.translateSelectionKeys") },
 	{ action: t("extension.closeCard"), keys: t("extension.closeCardKeys") },
 ];
 
-/** "Alt+Shift+S" as separate keys. */
 const Keys = ({ shortcut }: { shortcut: string }) =>
 	shortcut ?
 		<span className={styles.keys}>
@@ -26,7 +24,6 @@ const Keys = ({ shortcut }: { shortcut: string }) =>
 	:	<span className={styles.muted}>{t("extension.notAssigned")}</span>;
 
 const ExtensionSection = () => {
-	// undefined: still asking.
 	const [info, setInfo] = useState<ExtensionInfo | null | undefined>(undefined);
 	const [copied, setCopied] = useState(false);
 

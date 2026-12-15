@@ -5,8 +5,6 @@ using Vocabulary.Infrastructure.External.Pollinations;
 
 namespace Vocabulary.Application.CQRS.Query.GetPainting;
 
-// Cloudflare when the server has it, and only Cloudflare: its pictures are far better, so when it
-// does not draw the word waits. A server without it draws with the free Pollinations.
 public class GetPaintingQueryHandler(ICloudflarePainter cloudflare, IPollinationsClient pollinations)
     : IRequestHandler<GetPaintingQuery, PaintingResponse>
 {

@@ -1,4 +1,3 @@
-/* The pages of the words, the ways to practise them, and at the bottom one line of signs. */
 .SideBar {
 	position: sticky;
 	top: 65px;
@@ -27,21 +26,13 @@
 }
 
 .navigation,
-.modes {
+.practice {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 }
 
-.modes {
-	margin: 0;
-	padding: 0;
-
-	list-style: none;
-}
-
-.navItem,
-.mode {
+.navItem {
 	position: relative;
 
 	display: flex;
@@ -78,8 +69,6 @@
 	outline-offset: -2px;
 }
 
-/* The page shown: its ground and a line of the accent at the left edge. It is one element,
-   which slides from the page left to the page chosen; what is written lies over it. */
 .navItem.active {
 	color: var(--ink);
 }
@@ -133,7 +122,6 @@
 	text-overflow: ellipsis;
 }
 
-/* Quiet: the names are read, the counts only glanced at. */
 .navCount {
 	font-size: 12.5px;
 	font-variant-numeric: tabular-nums;
@@ -147,7 +135,6 @@
 	opacity: 1;
 }
 
-/* The archive and the hidden words, under their line. */
 .fold {
 	display: flex;
 	flex-direction: column;
@@ -184,57 +171,6 @@
 	color: var(--muted);
 }
 
-/* The ways not made yet, folded under one quiet line. */
-.groupToggle {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-
-	width: 100%;
-	min-height: 34px;
-	margin-top: 2px;
-	padding: 0 12px;
-
-	font-size: 13px;
-	font-weight: 500;
-	text-align: left;
-	white-space: nowrap;
-
-	color: var(--muted);
-	background: none;
-
-	border: none;
-	border-radius: var(--radius);
-
-	transition: color 160ms ease;
-}
-
-.groupToggle:hover {
-	color: var(--ink);
-}
-
-.groupToggle:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
-}
-
-.soonCount {
-	margin-left: auto;
-
-	font-size: 12px;
-	font-variant-numeric: tabular-nums;
-
-	opacity: 0.75;
-}
-
-/* A way to practise that is not made yet: quieter. */
-.mode {
-	cursor: default;
-
-	opacity: 0.72;
-}
-
-/* The bottom: a report, the settings and narrowing the sidebar, as signs in one line. */
 .footer {
 	display: flex;
 	align-items: center;
@@ -285,7 +221,6 @@
 	margin-left: auto;
 }
 
-/* The name of a sign, by it. */
 .tip {
 	position: fixed;
 	z-index: 2000;
@@ -311,7 +246,6 @@
 	translate: -50% -100%;
 }
 
-/* "Ещё" and what it opens are a phone's, as is the review among the tabs. */
 .phoneOnly,
 .moreButton,
 .shade,
@@ -319,7 +253,6 @@
 	display: none;
 }
 
-/* Narrowed to the signs: the names come as tips; the practice, not made yet, waits. */
 .SideBar[data-rail] {
 	width: 64px;
 	padding-inline: 10px;
@@ -334,14 +267,19 @@
 .SideBar[data-rail] .navLabel,
 .SideBar[data-rail] .navCount,
 .SideBar[data-rail] .chevron,
-.SideBar[data-rail] .groupTitle,
-.SideBar[data-rail] .groupToggle,
-.SideBar[data-rail] .modes {
+.SideBar[data-rail] .groupTitle {
 	display: none;
 }
 
 .SideBar[data-rail] .navItem:hover .navIcon {
 	transform: none;
+}
+
+.SideBar[data-rail] .practice {
+	margin-top: -12px;
+	padding-top: 12px;
+
+	border-top: 1px solid var(--line);
 }
 
 .SideBar[data-rail] .highlight::before {
@@ -357,8 +295,6 @@
 	margin-left: 0;
 }
 
-/* A phone: the pages are a bar at the bottom, under the thumb; it steps aside while the words
-   are scrolled down. The set-aside pages, the report and the settings are behind "Ещё". */
 @media (max-width: 900px) {
 	.SideBar,
 	.SideBar[data-rail] {
@@ -441,7 +377,6 @@
 		display: flex;
 	}
 
-	/* The page shown: its sign on a small pill of its ground, no line at the edge. */
 	.navigation .highlight {
 		inset: auto;
 		top: 3px;

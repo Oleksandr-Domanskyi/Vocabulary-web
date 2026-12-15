@@ -6,7 +6,7 @@
 			"type": "coreclr",
 			"request": "launch",
 			"preLaunchTask": "build Backend.API",
-			"program": "${workspaceFolder}/Backend/Backend.API/bin/Debug/net10.0/Backend.API.dll",
+			"program": "${workspaceFolder}/Backend/Backend.API/bin/Debug/net11.0/Backend.API.dll",
 			"cwd": "${workspaceFolder}/Backend/Backend.API",
 			"console": "internalConsole",
 			"env": {

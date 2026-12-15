@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { GalleryHorizontal, LayoutGrid, List, Plus, Search, X } from "lucide-react";
+import { LayoutGrid, List, Plus, Search, X } from "lucide-react";
 
 import { LEVELS } from "../api/vocabulary";
 import Select from "../components/Select/Select";
@@ -17,8 +17,9 @@ import { t } from "../i18n";
 
 export type LevelFilter = "all" | WordLevel;
 
-/** Words with a translation into a language, which the cards then show. */
 export type TranslationFilter = "all" | TranslationLanguage;
+
+export type SortOrder = "newest" | "oldest" | "alphabet";
 
 interface ToolbarProps {
 	search: string;
@@ -30,19 +31,27 @@ interface ToolbarProps {
 	translationFilter: TranslationFilter;
 	onTranslationChange: (value: TranslationFilter) => void;
 
+	sortOrder: SortOrder;
+	onSortChange: (value: SortOrder) => void;
+
 	onReset: () => void;
 
 	filteredWordsCount: number;
+
 }
 
-// Functions, so that the texts follow the language of the interface.
 const levelOptions = (): { value: LevelFilter; label: string; buttonLabel?: string }[] => [
 	{ value: "all", label: t("toolbar.any"), buttonLabel: t("toolbar.all") },
 	...LEVELS.map((level) => ({ value: level, label: level })),
 ];
 
+const sortOptions = (): { value: SortOrder; label: string; buttonLabel: string }[] => [
+	{ value: "newest", label: t("toolbar.newest"), buttonLabel: t("toolbar.newestShort") },
+	{ value: "oldest", label: t("toolbar.oldest"), buttonLabel: t("toolbar.oldestShort") },
+	{ value: "alphabet", label: t("toolbar.alphabet"), buttonLabel: t("toolbar.alphabetShort") },
+];
+
 const views = (): { mode: ViewMode; title: string; label: string; icon: typeof List }[] => [
-	{ mode: "deck", title: t("toolbar.deckTitle"), label: t("deck.label"), icon: GalleryHorizontal },
 	{ mode: "grid", title: t("toolbar.gridTitle"), label: t("toolbar.gridLabel"), icon: LayoutGrid },
 	{ mode: "list", title: t("toolbar.listTitle"), label: t("toolbar.listLabel"), icon: List },
 ];
@@ -54,6 +63,8 @@ const Toolbar = ({
 	onLevelChange,
 	translationFilter,
 	onTranslationChange,
+	sortOrder,
+	onSortChange,
 	onReset,
 	filteredWordsCount,
 }: ToolbarProps) => {
@@ -113,7 +124,15 @@ const Toolbar = ({
 				onChange={onTranslationChange}
 			/>
 
-			{/* The line keeps its place, so that the cards do not move. */}
+			<Select
+				label={t("toolbar.sort")}
+				value={sortOrder}
+				defaultValue="newest"
+				keepLabel
+				options={sortOptions()}
+				onChange={onSortChange}
+			/>
+
 			<p className={styles.result} role="status">
 				{filtersActive && (
 					<>
@@ -137,7 +156,6 @@ interface PageActionsProps {
 	onAddWord: () => void;
 }
 
-/** How the words are shown, and adding a word: beside the name of the page. */
 export const PageActions = ({ viewMode, onViewModeChange, onAddWord }: PageActionsProps) => {
 	const VIEWS = views();
 	const viewIndex = VIEWS.findIndex(({ mode }) => mode === viewMode);

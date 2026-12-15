@@ -1,6 +1,5 @@
 const rules = new Intl.PluralRules("ru");
 
-/** The form of the noun for the number: 1 слово, 2 слова, 5 слов. */
 export const pluralNoun = (
 	count: number,
 	one: string,
@@ -16,7 +15,6 @@ export const pluralNoun = (
 	);
 };
 
-/** "5 слов": the number with the form of the noun for it. */
 export const plural = (
 	count: number,
 	one: string,

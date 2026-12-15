@@ -1,8 +1,39 @@
-/*
- * Themes of the site: each one replaces the palette of :root in index.css.
- * "Графит" is :root itself. The theme is set on <html data-theme="...">
- * by src/utils/theme.ts, and before the first paint by index.html.
- */
+:root {
+	color-scheme: dark;
+
+	--bg: #191b1e;
+	--surface: #26292d;
+	--glass: rgba(27, 29, 32, 0.84);
+	--fill: rgba(255, 255, 255, 0.07);
+	--fill-hover: rgba(255, 255, 255, 0.13);
+	--line: rgba(255, 255, 255, 0.12);
+
+	--ink: #f2f3f5;
+	--muted: #b6bbc2;
+
+	--accent: #9aa2ff;
+	--action: #eceef1;
+	--action-hover: #ffffff;
+	--on-action: #191b1e;
+
+	--known: #8bd3a8;
+	--learning: #e2bf7d;
+	--danger: #f29a9a;
+
+	--backdrop: rgba(12, 13, 15, 0.78);
+
+	--popover: rgb(33, 36, 40);
+	--popover-glass: rgba(33, 36, 40, 0.94);
+	--shadow: rgba(0, 0, 0, 0.45);
+	--line-strong: rgba(255, 255, 255, 0.24);
+	--line-hover: rgba(255, 255, 255, 0.4);
+
+	--placeholder: rgba(46, 49, 54, 0.82);
+	--placeholder-ink: rgba(255, 255, 255, 0.14);
+
+	--picture-opacity: 0.16;
+	--picture-filter: grayscale(1);
+}
 
 :root[data-theme="light"] {
 	color-scheme: light;
@@ -112,6 +143,10 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+	:root {
+		--glass: #1f2225;
+	}
+
 	:root[data-theme="light"] {
 		--glass: #ffffff;
 	}

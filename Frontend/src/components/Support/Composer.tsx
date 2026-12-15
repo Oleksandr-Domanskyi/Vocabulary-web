@@ -14,8 +14,6 @@ const MAX_IMAGE = 2 * 1024 * 1024;
 const IMAGE_TYPES = ["image/webp", "image/jpeg", "image/png"];
 const SHOWN_WORDS = 8;
 
-// showModal() focuses the element with the autofocus attribute; React's autoFocus runs
-// before the dialog opens and writes no attribute.
 const focusOnOpen = (element: HTMLElement | null) => element?.setAttribute("autofocus", "");
 
 interface Picture {
@@ -24,18 +22,14 @@ interface Picture {
 }
 
 interface ComposerProps {
-	/** The words of the user, to attach one; none: no card button. */
 	words?: CardWord[];
-	/** Above the text: the choice of a bug or an idea for a new report. */
 	children?: ReactNode;
 	submitLabel: string;
-	/** A chat sends with Enter; a new report with its button. */
 	sendOnEnter?: boolean;
 	focusOnStart?: boolean;
 	onSend: (content: MessageContent) => Promise<void>;
 }
 
-/** A message: text, a card and a picture; one of them at least. */
 const Composer = ({ words, children, submitLabel, sendOnEnter = false, focusOnStart = false, onSend }: ComposerProps) => {
 	const [text, setText] = useState("");
 	const [card, setCard] = useState<CardWord | null>(null);
@@ -46,7 +40,6 @@ const Composer = ({ words, children, submitLabel, sendOnEnter = false, focusOnSt
 	const [error, setError] = useState<string | null>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 
-	// The local link of the preview lives while that picture is shown.
 	const preview = picture?.preview;
 
 	useEffect(() => () => {
@@ -80,7 +73,6 @@ const Composer = ({ words, children, submitLabel, sendOnEnter = false, focusOnSt
 		} catch (error) {
 			if (!(error instanceof ApiError)) throw error;
 
-			// The server reads the bytes: a file named .jpg may be no picture at all.
 			setPicture(null);
 			setError(
 				error.status === 413 ? t("support.imageTooLarge")

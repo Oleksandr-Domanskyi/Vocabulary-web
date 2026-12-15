@@ -22,7 +22,6 @@ const LearningGoalsCard = ({ preferences, onChange }: LearningGoalsCardProps) =>
 	const [language, setLanguage] = useState(preferences.language);
 	const { pending, status, save } = useSave();
 
-	// A language chosen in the header shows here too.
 	useEffect(() => {
 		setDailyGoal(String(preferences.dailyGoal));
 		setLanguage(preferences.language);

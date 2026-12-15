@@ -7,8 +7,14 @@ namespace User.Infrastructure.Database.Configuration;
 
 public sealed class UserModelConfiguration : IEntityTypeConfiguration<UserModel>
 {
+    public const string EmailIndex = "EmailIndex";
+
     public void Configure(EntityTypeBuilder<UserModel> builder)
     {
+        builder.HasIndex(x => x.NormalizedEmail)
+            .HasDatabaseName(EmailIndex)
+            .IsUnique();
+
         builder.Property(x => x.AvatarUrl)
             .HasMaxLength(2048)
             .IsRequired(false);

@@ -8,6 +8,7 @@ public static class SwaggerExtension
         this IServiceCollection services)
     {
         services.AddEndpointsApiExplorer();
+        services.ConfigureOptions<SwaggerVersionsOptions>();
 
         services.AddSwaggerGen(options =>
         {

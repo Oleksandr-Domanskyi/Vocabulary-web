@@ -4,7 +4,6 @@ using User.Core.Constants;
 
 namespace User.Application.Common.Validation;
 
-/// <summary>A message of a ticket, the first one or a reply.</summary>
 public sealed class SupportMessageContentValidator : AbstractValidator<ISupportMessageContent>
 {
     public SupportMessageContentValidator()
@@ -14,7 +13,6 @@ public sealed class SupportMessageContentValidator : AbstractValidator<ISupportM
             .Must((content, text) => !string.IsNullOrWhiteSpace(text) || content.WordId is not null || content.AttachmentId is not null)
             .WithMessage("A message needs text, a card or a picture.");
 
-        // A card is its ID and its word together.
         RuleFor(x => x.Word)
             .NotEmpty()
             .MaximumLength(SupportTicketLimits.Word)

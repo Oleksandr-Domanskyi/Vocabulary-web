@@ -3,4 +3,4 @@ using Vocabulary.Core.DTO.Response;
 
 namespace Vocabulary.Application.CQRS.Query.GetAllVocabulary;
 
-public class GetAllVocabularyQuery : IRequest<List<VocabularyResponse>>;
+public sealed record GetAllVocabularyQuery(Guid? ReaderId) : IRequest<List<VocabularyResponse>>;

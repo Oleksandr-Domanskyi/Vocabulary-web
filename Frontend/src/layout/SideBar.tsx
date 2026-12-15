@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
 	LayoutGrid,
+	Sun,
 	Clock3,
 	CircleCheck,
 	Heart,
@@ -12,10 +13,10 @@ import {
 	Repeat,
 	ListChecks,
 	PencilLine,
+	Dumbbell,
 	Headphones,
 	MessageSquareWarning,
 	Settings,
-	Lock,
 	ChevronDown,
 	Ellipsis,
 	PanelLeftClose,
@@ -26,19 +27,16 @@ import {
 import styles from "./SideBar.module.css";
 import { t, type MessageKey } from "../i18n";
 
-/** The ways to practise that are not made yet. */
-const SOON_MODES: { label: MessageKey; hint: MessageKey; icon: LucideIcon }[] = [
-	{ label: "practice.quiz", hint: "practice.quizHint", icon: ListChecks },
-	{ label: "practice.spelling", hint: "practice.spellingHint", icon: PencilLine },
-	{ label: "practice.listening", hint: "practice.listeningHint", icon: Headphones },
-];
+export type SidebarPage = "today" | "all" | "learning" | "known" | "favorites" | "archive" | "hidden" | "review" | "quiz" | "spelling" | "listening";
 
-export type SidebarPage = "all" | "learning" | "known" | "favorites" | "archive" | "hidden" | "review";
-
-/** The pages put aside: kept, but out of the way of learning. */
 const LATER_PAGES: SidebarPage[] = ["archive", "hidden"];
 
-/** How the sidebar was left: its folds open or shut, the sidebar narrowed or not. */
+const EXERCISES: { id: SidebarPage; icon: LucideIcon; label: MessageKey; hint: MessageKey }[] = [
+	{ id: "quiz", icon: ListChecks, label: "practice.quiz", hint: "practice.quizHint" },
+	{ id: "spelling", icon: PencilLine, label: "practice.spelling", hint: "practice.spellingHint" },
+	{ id: "listening", icon: Headphones, label: "practice.listening", hint: "practice.listeningHint" },
+];
+
 const OPEN_KEY = "vocabulary.sidebar.open";
 
 const readOpen = (): Record<string, boolean> => {
@@ -61,7 +59,6 @@ const useOpen = (group: string, initial: boolean) => {
 	return [open, toggle] as const;
 };
 
-/** A phone: the pages are a bar at the bottom, the rest behind "Ещё". The same width as in the styles. */
 const PHONE = "(max-width: 900px)";
 
 const subscribePhone = (onChange: () => void) => {
@@ -72,7 +69,6 @@ const subscribePhone = (onChange: () => void) => {
 
 const usePhone = () => useSyncExternalStore(subscribePhone, () => matchMedia(PHONE).matches);
 
-/** A group opens and closes by its height. */
 const FOLD = {
 	initial: { height: 0, opacity: 0 },
 	animate: { height: "auto", opacity: 1 },
@@ -80,7 +76,6 @@ const FOLD = {
 	transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
 } as const;
 
-/** The name of a button that shows only its sign: at its right, or above it. */
 interface Tip {
 	text: string;
 	x: number;
@@ -103,7 +98,6 @@ const NavItem = ({ icon: Icon, label, count, active, nested, children, className
 		className={`${styles.navItem} ${active ? styles.active : ""} ${nested ? styles.nested : ""} ${className}`}
 		aria-current={active ? "page" : undefined}
 		{...button}>
-		{/* One mark of the page shown, which slides from the page left to the page chosen. */}
 		{active && (
 			<motion.span
 				layoutId="sidebar-active"
@@ -116,9 +110,7 @@ const NavItem = ({ icon: Icon, label, count, active, nested, children, className
 
 		<span className={styles.navLabel}>{label}</span>
 
-		{/* An empty page shows no count: a row of noughts says nothing. */}
 		{!!count && (
-			// A count that changes comes in anew.
 			<motion.span
 				key={count}
 				className={styles.navCount}
@@ -141,19 +133,12 @@ interface SideBarProps {
 	favoriteWords?: number;
 	archivedWords?: number;
 	hiddenWords?: number;
-	/** Words whose day to be recalled has come. */
 	reviewWords?: number;
 	onNavigate: (page: SidebarPage) => void;
-	/** A report of a bug or an idea to the administrator. */
 	onReport: () => void;
 	onOpenSettings: () => void;
 }
 
-/**
- * The pages of the words. On a wide screen a column at the left, which narrows to its signs
- * (Ctrl+B); on a phone a bar at the bottom, under the thumb, which steps aside while the
- * words are scrolled down.
- */
 const SideBar = ({
 	activePage,
 	totalWords = 0,
@@ -169,15 +154,12 @@ const SideBar = ({
 }: SideBarProps) => {
 	const inLater = LATER_PAGES.includes(activePage);
 	const [laterOpen, toggleLater] = useOpen("later", inLater);
-	// The ways to practise not made yet: folded until they are.
-	const [soonOpen, toggleSoon] = useOpen("practice", false);
+	const inExercises = EXERCISES.some((exercise) => exercise.id === activePage);
+	const [exercisesOpen, toggleExercises] = useOpen("exercises", inExercises);
 	const [rail, toggleRail] = useOpen("rail", false);
-	// On a phone: the set-aside pages, the report and the settings, over the bar.
 	const [moreOpen, setMoreOpen] = useState(false);
 	const [barHidden, setBarHidden] = useState(false);
 	const [tip, setTip] = useState<Tip | null>(null);
-	// Only one line at a time is marked as the page shown: on a phone "Ещё" stands for the
-	// set-aside pages, on a wide screen their fold.
 	const phone = usePhone();
 
 	useEffect(() => {
@@ -195,7 +177,6 @@ const SideBar = ({
 		return () => window.removeEventListener("keydown", handleKeyDown);
 	});
 
-	// Scrolling the words down hides the bar of a phone; scrolling up brings it back.
 	useEffect(() => {
 		let last = window.scrollY;
 
@@ -225,7 +206,6 @@ const SideBar = ({
 		return () => window.removeEventListener("keydown", handleKeyDown);
 	}, [moreOpen]);
 
-	/** Shows the name of a button that shows only its sign; a finger has no hover, so not for it. */
 	const tipFor = (text: string, above = false) => ({
 		onMouseEnter: (event: MouseEvent<HTMLElement>) => {
 			if (!matchMedia("(hover: hover)").matches) return;
@@ -243,7 +223,6 @@ const SideBar = ({
 		onBlur: () => setTip(null),
 	});
 
-	/** A page's name and count, shown when the sidebar is narrowed to its signs. */
 	const railTip = (label: string, count?: number) => (rail ? tipFor(count ? `${label} · ${count}` : label) : {});
 
 	const go = (page: SidebarPage) => {
@@ -252,13 +231,14 @@ const SideBar = ({
 	};
 
 	const pages = [
+		{ id: "today", label: t("pages.today"), icon: Sun, count: undefined },
 		{ id: "all", label: t("pages.all"), icon: LayoutGrid, count: totalWords },
 		{ id: "learning", label: t("pages.learning"), icon: Clock3, count: learningWords },
 		{ id: "known", label: t("pages.known"), icon: CircleCheck, count: knownWords },
 		{ id: "favorites", label: t("pages.favorites"), icon: Heart, count: favoriteWords },
 	] as const;
 
-	const PHONE_ORDER: Partial<Record<SidebarPage | "more", number>> = phone ? { all: 1, learning: 2, review: 3, known: 4, more: 5 } : {};
+	const PHONE_ORDER: Partial<Record<SidebarPage | "more", number>> = phone ? { today: 1, all: 2, review: 3, learning: 4, more: 5 } : {};
 
 	const later = [
 		{ id: "archive", label: t("pages.archive"), icon: ArchiveX, count: archivedWords },
@@ -274,13 +254,12 @@ const SideBar = ({
 					{pages.map((page) => (
 						<NavItem
 							key={page.id}
-							// On a phone the favourites are behind "Ещё", to leave a place for the review.
-							className={page.id === "favorites" ? styles.wide : ""}
+							className={page.id === "favorites" || page.id === "known" ? styles.wide : ""}
 							style={{ order: PHONE_ORDER[page.id] }}
 							icon={page.icon}
 							label={page.label}
 							count={page.count}
-							active={(page.id !== "favorites" || !phone) && activePage === page.id}
+							active={((page.id !== "favorites" && page.id !== "known") || !phone) && activePage === page.id}
 							onClick={() => go(page.id)}
 							{...railTip(page.label, page.count)}
 						/>
@@ -296,8 +275,6 @@ const SideBar = ({
 						onClick={() => go("review")}
 					/>
 
-					{/* The archive and the hidden words, folded in one line; when it is shut on one of
-					    them, the line itself is the page shown. */}
 					<NavItem
 						className={styles.wide}
 						icon={Archive}
@@ -334,20 +311,17 @@ const SideBar = ({
 						)}
 					</AnimatePresence>
 
-					{/* A phone: the rest is behind "Ещё". */}
 					<NavItem
 						className={styles.moreButton}
 						style={{ order: PHONE_ORDER.more }}
 						icon={Ellipsis}
 						label={t("sidebar.more")}
-						active={phone && (inLater || activePage === "favorites") && !moreOpen}
+						active={phone && (inLater || activePage === "favorites" || activePage === "known" || inExercises) && !moreOpen}
 						aria-expanded={moreOpen}
 						onClick={() => setMoreOpen(!moreOpen)}
 					/>
 				</nav>
 
-				{/* The ways to practise the words: the review, and under it those not made yet, shown
-				    and marked, not offered. */}
 				<section className={`${styles.practice} ${styles.wide}`} aria-labelledby="sidebar-practice">
 					<h2 id="sidebar-practice" className={styles.groupTitle}>
 						{t("sidebar.practice")}
@@ -363,36 +337,41 @@ const SideBar = ({
 						{...railTip(t("practice.review"), reviewWords)}
 					/>
 
-					<button type="button" className={styles.groupToggle} aria-expanded={soonOpen} onClick={toggleSoon}>
-						<Lock size={13} aria-hidden="true" />
-						{t("common.soon")}
-						<span className={styles.soonCount}>{SOON_MODES.length}</span>
-
+					<NavItem
+						icon={Dumbbell}
+						label={t("sidebar.exercises")}
+						active={!phone && !exercisesOpen && inExercises}
+						aria-expanded={exercisesOpen}
+						onClick={toggleExercises}
+						{...railTip(t("sidebar.exercises"))}>
 						<ChevronDown
-							size={15}
+							size={16}
 							className={styles.chevron}
-							data-open={soonOpen || undefined}
+							data-open={exercisesOpen || undefined}
 							aria-hidden="true"
 						/>
-					</button>
+					</NavItem>
 
 					<AnimatePresence initial={false}>
-						{soonOpen && (
-							<motion.ul key="soon" className={`${styles.modes} ${styles.fold}`} {...FOLD}>
-								{SOON_MODES.map(({ label, hint, icon: Icon }) => (
-									<li key={label} className={styles.mode} title={`${t(hint)}. ${t("common.soon")}`}>
-										<Icon size={18} className={styles.navIcon} aria-hidden="true" />
-
-										<span className={styles.navLabel}>{t(label)}</span>
-									</li>
+						{exercisesOpen && (
+							<motion.div key="exercises" className={styles.fold} {...FOLD}>
+								{EXERCISES.map((exercise) => (
+									<NavItem
+										key={exercise.id}
+										nested
+										icon={exercise.icon}
+										label={t(exercise.label)}
+										active={!phone && activePage === exercise.id}
+										title={t(exercise.hint)}
+										onClick={() => go(exercise.id)}
+										{...railTip(t(exercise.label))}
+									/>
 								))}
-							</motion.ul>
+							</motion.div>
 						)}
 					</AnimatePresence>
 				</section>
 
-				{/* At the bottom, out of the way of the words, in one line: a report when something is
-				    wrong, the settings, and narrowing the sidebar. */}
 				<div className={styles.footer}>
 					<button
 						type="button"
@@ -469,7 +448,7 @@ const SideBar = ({
 								animate={{ opacity: 1, y: 0 }}
 								exit={{ opacity: 0, y: 16 }}
 								transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
-								{[pages[3], ...later].map((page) => (
+								{[pages[3], pages[4], ...later].map((page) => (
 									<NavItem
 										key={page.id}
 										icon={page.icon}
@@ -479,6 +458,27 @@ const SideBar = ({
 										onClick={() => go(page.id)}
 									/>
 								))}
+
+								<NavItem
+									icon={ListChecks}
+									label={t("practice.quiz")}
+									active={activePage === "quiz"}
+									onClick={() => go("quiz")}
+								/>
+
+								<NavItem
+									icon={PencilLine}
+									label={t("practice.spelling")}
+									active={activePage === "spelling"}
+									onClick={() => go("spelling")}
+								/>
+
+								<NavItem
+									icon={Headphones}
+									label={t("practice.listening")}
+									active={activePage === "listening"}
+									onClick={() => go("listening")}
+								/>
 
 								<hr className={styles.rule} />
 

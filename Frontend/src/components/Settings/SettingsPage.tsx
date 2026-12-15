@@ -52,6 +52,7 @@ interface SettingsPageProps {
 	onSectionChange: (section: SettingsSection) => void;
 	onBack: () => void;
 	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
+	onProfileChanged: () => Promise<void>;
 	onDeleteAccount: () => Promise<void>;
 }
 
@@ -66,6 +67,7 @@ const SettingsPage = ({
 	onSectionChange,
 	onBack,
 	onUpdateProfile,
+	onProfileChanged,
 	onDeleteAccount,
 }: SettingsPageProps) => (
 	<div className={styles.page}>
@@ -110,6 +112,7 @@ const SettingsPage = ({
 					preferences={preferences}
 					onPreferencesChange={onPreferencesChange}
 					onUpdateProfile={onUpdateProfile}
+					onProfileChanged={onProfileChanged}
 					onOpenSubscription={() => onSectionChange("subscription")}
 				/>
 			)}

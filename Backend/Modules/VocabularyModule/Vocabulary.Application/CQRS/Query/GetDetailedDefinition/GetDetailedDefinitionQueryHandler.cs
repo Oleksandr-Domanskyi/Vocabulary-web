@@ -1,4 +1,5 @@
 using MediatR;
+using Vocabulary.Application.Common.Caching;
 using Vocabulary.Application.Common.Errors;
 using Vocabulary.Application.Common.Exeptions;
 using Vocabulary.Application.Common.Models;
@@ -8,24 +9,23 @@ using Vocabulary.Infrastructure.External.Pollinations;
 
 namespace Vocabulary.Application.CQRS.Query.GetDetailedDefinition;
 
-// The site writes the definition with the user's key; without one, the free text
-// model writes it here. A definition written already is only translated.
-public class GetDetailedDefinitionQueryHandler(IPollinationsClient pollinations)
+public class GetDetailedDefinitionQueryHandler(IPollinationsClient pollinations, TextAnswerCache answers)
     : IRequestHandler<GetDetailedDefinitionQuery, DefinitionResponse>
 {
     private readonly IPollinationsClient _pollinations = pollinations;
+    private readonly TextAnswerCache _answers = answers;
 
     public async Task<DefinitionResponse> Handle(GetDetailedDefinitionQuery request, CancellationToken cancellationToken)
     {
         var word = request.Definition;
         var definition = string.IsNullOrWhiteSpace(word.Detailed)
             ? await Ask(PromptFiles.Definition, PromptFiles.WordQuestion(word.Word, word.Definition, word.Example), cancellationToken)
+              ?? throw new VocabularyException(VocabularyApplicationErrors.TextModelUnavailable)
             : word.Detailed.Trim();
 
-        // Asked apart: one answer of two parts is less reliable.
         var translation = word.Language is null
             ? null
-            : await _pollinations.AskAsync(
+            : await Ask(
                 PromptFiles.DefinitionTranslation(TranslationLanguages.Names[word.Language]),
                 definition,
                 cancellationToken);
@@ -33,7 +33,6 @@ public class GetDetailedDefinitionQueryHandler(IPollinationsClient pollinations)
         return new DefinitionResponse(definition, translation);
     }
 
-    private async Task<string> Ask(string system, string question, CancellationToken cancellationToken) =>
-        await _pollinations.AskAsync(system, question, cancellationToken)
-        ?? throw new VocabularyException(VocabularyApplicationErrors.TextModelUnavailable);
+    private Task<string?> Ask(string system, string question, CancellationToken cancellationToken) =>
+        _answers.GetOrAskAsync(system, question, () => _pollinations.AskAsync(system, question, cancellationToken));
 }

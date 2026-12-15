@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 
-/** Calls the handlers on the arrow keys, unless they are needed elsewhere. */
 export const useArrowKeys = (onPrevious: () => void, onNext: () => void) => {
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {

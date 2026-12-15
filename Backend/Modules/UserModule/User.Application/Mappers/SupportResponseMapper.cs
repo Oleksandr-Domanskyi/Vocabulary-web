@@ -48,7 +48,6 @@ public static class SupportResponseMapper
         message.AttachmentId,
         message.CreatedAt);
 
-    // A message of a card or a picture alone is told by what it carries.
     private static string Preview(SupportMessage? message) =>
         message is null ? ""
         : message.Text.Length > 0 ? message.Text

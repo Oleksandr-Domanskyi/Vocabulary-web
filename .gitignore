@@ -53,8 +53,6 @@ TestResults/
 .env.production.local
 *.log
 
-CLAUDE.md
-
 # ASP.NET configuration
 appsettings.json
 appsettings.Development.json

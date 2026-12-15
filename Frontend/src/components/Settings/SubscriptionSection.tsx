@@ -5,18 +5,15 @@ import styles from "./Settings.module.css";
 import { t, type MessageKey } from "../../i18n";
 
 interface SubscriptionSectionProps {
-	/** The "subscription" claim; null for users without one. */
 	subscription: string | null;
 }
 
-// The values must match SubscriptionTypes in the user module of the backend.
 const PLANS = [
 	{ id: "Default", name: "plans.default" },
 	{ id: "Pro", name: "Pro" },
 	{ id: "Business", name: "Business" },
 ];
 
-/** The name of the plan for people: "Default" is the basic plan; a value the site does not know stays as it is. */
 export const planName = (subscription: string | null) => {
 	const id = subscription ?? "Default";
 	const name = PLANS.find((plan) => plan.id === id)?.name ?? id;

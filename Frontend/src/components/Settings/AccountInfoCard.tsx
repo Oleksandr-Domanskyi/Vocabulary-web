@@ -19,7 +19,6 @@ interface AccountInfoCardProps {
 const formatDate = (date: string) =>
 	new Date(date).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 
-/** What the backend knows of the account; nothing here can be changed. */
 const AccountInfoCard = ({ user, roles, subscription, statistics, onOpenSubscription }: AccountInfoCardProps) => {
 	const [copied, setCopied] = useState(false);
 
@@ -73,7 +72,6 @@ const AccountInfoCard = ({ user, roles, subscription, statistics, onOpenSubscrip
 					</dd>
 				</div>
 
-				{/* The ID is for administration, not for the user. */}
 				{roles.includes("Admin") && (
 					<div className={styles.fact}>
 						<dt>ID</dt>

@@ -1,7 +1,3 @@
-// Gemini Nano built into Chrome (Prompt API). It runs on the computer and
-// writes only in English, so it prepares the English part of a word; the
-// translations are made by the translator built into Chrome.
-
 import { LEVELS, toWordType, WORD_TYPES, type GeneratedEntry, type Level } from "./vocabulary";
 import { t, type MessageKey } from "./i18n";
 
@@ -41,7 +37,6 @@ const STATUS_KEYS: Record<Exclude<ModelStatus, "available">, MessageKey> = {
 	downloading: "model.downloading",
 };
 
-/** Why the model of Chrome cannot work now, in the language of the interface. */
 export const statusText = (status: Exclude<ModelStatus, "available">) => t(STATUS_KEYS[status]);
 
 export const getModelStatus = async (): Promise<ModelStatus> => {
@@ -56,7 +51,6 @@ export const getModelStatus = async (): Promise<ModelStatus> => {
 	}
 };
 
-/** Chrome downloads the model only right after a user action, such as a click. */
 export const downloadModel = async (onProgress: (loaded: number) => void) => {
 	const model = globalThis.LanguageModel;
 
@@ -71,7 +65,6 @@ export const downloadModel = async (onProgress: (loaded: number) => void) => {
 	session.destroy();
 };
 
-// The samples are from the words of the seed, so that new words look the same.
 const buildPrompt = (word: string, context: string) => `You prepare entries for an English vocabulary app for language learners.
 
 Word or phrase: "${word}"
@@ -105,7 +98,6 @@ export const generateEntry = async (word: string, context: string): Promise<Gene
 	let session: AiLanguageModel | null = null;
 
 	try {
-		// A clone starts without the previous words in its context.
 		session = await (await basePromise).clone();
 
 		const answer: Answer = JSON.parse(

@@ -16,11 +16,9 @@ public static class InfrastructureErrors
     private const string PainterFailedCode = "PainterFailed";
     private const string PainterDoneForTodayCode = "PainterDoneForToday";
 
-    // The site tries a busy painter again later (503); a failed one it reports.
     public static Error PainterBusy =>
         ErrorFactory.Create(BaseCode, PainterBusyCode, "The painter is busy. Try again later.", ErrorType.Unavailable);
 
-    // The free allocation of the day is used up: the word waits for the next day, not for a minute.
     public static Error PainterDoneForToday =>
         ErrorFactory.Create(BaseCode, PainterDoneForTodayCode, "The painter has drawn its pictures for today. Try again tomorrow.", ErrorType.Unavailable);
 

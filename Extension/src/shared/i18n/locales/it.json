@@ -45,6 +45,9 @@
 	"text.byChrome": "Traduttore di Chrome",
 	"text.byOnline": "Traduttore online MyMemory",
 	"text.openWord": "Apri la scheda della parola",
+	"saved.mark": "Già nel tuo dizionario",
+	"saved.open": "Apri nel dizionario",
+	"saved.inText": "Nel tuo dizionario: apri la scheda",
 	"text.failed": "Non è stato possibile tradurre il testo.",
 	"text.toWord": "Alla parola",
 	"text.translated": "Tradotto da:",
@@ -169,5 +172,15 @@
 	"options.shortcut": "Scorciatoia da tastiera",
 	"options.notAssigned": "non assegnata",
 	"options.otherWays": "Puoi anche fare clic sull'icona dell'estensione, oppure selezionare del testo e scegliere «Vocabulary: traduci» nel menu del tasto destro.",
-	"options.changeShortcuts": "Cambia le scorciatoie"
+	"options.changeShortcuts": "Cambia le scorciatoie",
+	"word.speak": "Pronuncia",
+	"word.missingShort": "Per aggiungere la parola manca: {parts}.",
+	"saved.added": "Aggiunta al tuo dizionario",
+	"saved.inContext": "Altro significato? Traduci in questa frase",
+	"saved.backToCard": "Alla scheda del dizionario",
+	"saved.contextNote": "Questa parola è già nel tuo dizionario. Qui c'è la traduzione in questa frase.",
+	"phrase.expand": "Mostra tutta la frase",
+	"phrase.collapse": "Comprimi la frase",
+	"options.highlight": "Sottolinea le parole del dizionario nelle pagine",
+	"options.highlightHint": "Le parole già nel tuo dizionario vengono sottolineate a puntini su qualsiasi sito. La pagina in sé non cambia."
 }

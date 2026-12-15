@@ -6,10 +6,6 @@ using Vocabulary.Core.Entity.Enum;
 using Vocabulary.Core.Entity.Translation;
 
 namespace Vocabulary.Application.Mappers.Vocabulary;
-/// <summary>
-/// Synchronizes vocabulary translations and their associated examples.
-/// Preserves existing entity IDs and creates new translations when needed.
-/// </summary>
 public static partial class VocabularyRelationsMapper
 {
     private static TranslationModel CreateTranslation(TranslationRequest request, Guid vocabularyId)

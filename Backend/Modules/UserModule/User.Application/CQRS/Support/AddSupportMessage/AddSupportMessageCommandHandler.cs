@@ -21,7 +21,6 @@ public sealed class AddSupportMessageCommandHandler(ISupportTicketService servic
         if (data.AttachmentId is { } attachmentId && !await service.CanSendAttachmentAsync(attachmentId, request.UserId))
             return SupportErrors.AttachmentNotYours<SupportMessageResponse>();
 
-        // An administrator answering their own ticket writes as its author.
         var fromAdmin = request.IsAdmin && ticket.UserId != request.UserId;
 
         var message = await service.AddMessageAsync(

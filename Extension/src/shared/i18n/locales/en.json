@@ -45,6 +45,9 @@
 	"text.byChrome": "Chrome translator",
 	"text.byOnline": "MyMemory online translator",
 	"text.openWord": "Open the word card",
+	"saved.mark": "Already in your dictionary",
+	"saved.open": "Open in the dictionary",
+	"saved.inText": "In your dictionary: open the card",
 	"text.failed": "The text could not be translated.",
 	"text.toWord": "To the word",
 	"text.translated": "Translated by:",
@@ -167,5 +170,15 @@
 	"options.shortcut": "Hotkey",
 	"options.notAssigned": "not set",
 	"options.otherWays": "You can also click the extension icon, or select text and choose “Vocabulary: translate” in the right-click menu.",
-	"options.changeShortcuts": "Change shortcuts"
+	"options.changeShortcuts": "Change shortcuts",
+	"word.speak": "Pronounce",
+	"word.missingShort": "To add the word, it still needs {parts}.",
+	"saved.added": "Added to your dictionary",
+	"saved.inContext": "Different meaning? Translate in this sentence",
+	"saved.backToCard": "Back to your card",
+	"saved.contextNote": "This word is already in your dictionary. This is its translation in this sentence.",
+	"phrase.expand": "Show the whole sentence",
+	"phrase.collapse": "Collapse the sentence",
+	"options.highlight": "Underline words from your dictionary on web pages",
+	"options.highlightHint": "Words already in your dictionary get a dotted underline on any site. The page itself is not changed."
 }

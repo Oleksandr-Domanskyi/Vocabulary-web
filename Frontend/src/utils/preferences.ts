@@ -1,8 +1,5 @@
-// Learning preferences: the daily goal and the language of the translation to
-// show first. The backend has no place for them, so they are kept in this
-// browser, like the key of the neural network.
+import { getLanguage } from "../i18n";
 
-/** The languages of LanguagesType on the backend, but English, by their own names. */
 export const TRANSLATION_LANGUAGES = {
 	RU: "Русский",
 	UK: "Українська",
@@ -16,7 +13,6 @@ export const TRANSLATION_LANGUAGES = {
 
 export type TranslationLanguage = keyof typeof TRANSLATION_LANGUAGES;
 
-/** Short names to show: "UA" for Ukrainian, as "UK" reads as the United Kingdom. */
 export const LANGUAGE_SHORT_NAMES: Record<TranslationLanguage, string> = {
 	RU: "RU",
 	UK: "UA",
@@ -29,20 +25,24 @@ export const LANGUAGE_SHORT_NAMES: Record<TranslationLanguage, string> = {
 };
 
 export interface Preferences {
-	/** Words to learn a day, shown in the sidebar. */
 	dailyGoal: number;
-	/** The translation shown on the cards, and offered first for a new word. */
 	language: TranslationLanguage;
 }
 
 export const DAILY_GOAL_LIMITS = { min: 1, max: 200 };
 
-/** As the site worked before the preferences existed. */
-const DEFAULTS: Preferences = { dailyGoal: 10, language: "RU" };
+const FALLBACK_LANGUAGE: TranslationLanguage = "RU";
+
+const defaultLanguage = (): TranslationLanguage => {
+	const fromInterface = getLanguage().toUpperCase();
+
+	return fromInterface in TRANSLATION_LANGUAGES ? (fromInterface as TranslationLanguage) : FALLBACK_LANGUAGE;
+};
+
+const DEFAULTS = (): Preferences => ({ dailyGoal: 10, language: defaultLanguage() });
 
 const STORAGE_KEY = "vocabulary.preferences";
 
-/** A stored value that is not valid any more gives way to the default. */
 export const getPreferences = (): Preferences => {
 	try {
 		const stored: Partial<Preferences> = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
@@ -52,12 +52,12 @@ export const getPreferences = (): Preferences => {
 			dailyGoal:
 				Number.isInteger(goal) && goal >= DAILY_GOAL_LIMITS.min && goal <= DAILY_GOAL_LIMITS.max ?
 					goal
-				:	DEFAULTS.dailyGoal,
+				:	DEFAULTS().dailyGoal,
 			language:
-				stored.language && stored.language in TRANSLATION_LANGUAGES ? stored.language : DEFAULTS.language,
+				stored.language && stored.language in TRANSLATION_LANGUAGES ? stored.language : defaultLanguage(),
 		};
 	} catch {
-		return DEFAULTS;
+		return DEFAULTS();
 	}
 };
 
@@ -69,7 +69,6 @@ export const clearPreferences = () => {
 	localStorage.removeItem(STORAGE_KEY);
 };
 
-/** The languages of the translation, the preferred one first. */
 export const preferredLanguages = (): TranslationLanguage[] => {
 	const first = getPreferences().language;
 

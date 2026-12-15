@@ -1,9 +1,6 @@
-// Translations made on the site: by the neural network of the key saved in the
-// settings (askAi.ts), or by MyMemory without a key.
-
 import { askForJson, fail } from "./askAi";
 import { getAiSettings } from "./ai";
-import { getWordDraft, updateWord } from "./vocabulary";
+import { changeWord, getWordDraft, type WordDraft } from "./vocabulary";
 import type { Word } from "../components/WordCard/WordCard";
 import { TRANSLATION_LANGUAGES, type TranslationLanguage } from "../utils/preferences";
 import { t } from "../i18n";
@@ -29,7 +26,6 @@ const SCHEMA = {
 const systemFor = (language: TranslationLanguage) =>
 	`You translate English texts for learners into ${LANGUAGE_NAMES[language]}. Translate naturally, as a native speaker would write, not word for word. The first text is a word or phrase of a vocabulary card: give its usual dictionary equivalent in the meaning of the definition that follows it, one to three words. Return the translations in the order of the texts.`;
 
-/** MyMemory, without a key: one request a text, a daily limit per address. */
 const askMyMemory = (texts: string[], language: TranslationLanguage) =>
 	Promise.all(
 		texts.map(async (text) => {
@@ -58,7 +54,6 @@ const askMyMemory = (texts: string[], language: TranslationLanguage) =>
 		}),
 	);
 
-/** Translates the texts, keeping their order; empty texts stay empty. */
 export const translateTexts = async (texts: string[], language: TranslationLanguage): Promise<string[]> => {
 	const filled = texts.filter((text) => text.trim());
 
@@ -84,39 +79,39 @@ export const translateTexts = async (texts: string[], language: TranslationLangu
 
 const capitalize = (text: string) => (text ? text[0].toLocaleUpperCase() + text.slice(1) : text);
 
-/**
- * Adds a translation of the word into the language: the word, its definition
- * and every example, as the backend wants one translation for each example.
- */
 export const addTranslation = async (word: Word, language: TranslationLanguage): Promise<Word> => {
+	const checkMissing = ({ translations }: WordDraft) => {
+		if (translations.some((translation) => translation.language === language)) {
+			throw fail(t("translate.exists", { language: TRANSLATION_LANGUAGES[language] }));
+		}
+	};
+
 	const draft = await getWordDraft(word.id);
 
-	if (draft.translations.some((translation) => translation.language === language)) {
-		throw fail(t("translate.exists", { language: TRANSLATION_LANGUAGES[language] }));
-	}
+	checkMissing(draft);
 
-	// An empty detailed definition stays empty.
 	const [translatedWord, translatedDefinition, translatedDetailed, ...examples] = await translateTexts(
 		[draft.word, draft.definition, draft.detailedDefinition, ...draft.examples.map((example) => example.sentence)],
 		language,
 	);
 
-	return updateWord(
-		word.id,
-		{
-			...draft,
+	const translatedExamples = new Map(draft.examples.map(({ id }, index) => [id, examples[index]]));
+
+	return changeWord(word.id, (current) => {
+		checkMissing(current);
+
+		return {
+			...current,
 			translations: [
-				...draft.translations,
+				...current.translations,
 				{
 					language,
 					word: capitalize(translatedWord),
 					definition: translatedDefinition,
 					detailedDefinition: translatedDetailed,
-					examples: examples.map((sentence) => ({ sentence })),
+					examples: current.examples.map(({ id }) => ({ sentence: translatedExamples.get(id) ?? "" })),
 				},
 			],
-		},
-		// The examples of a saved word have their IDs already.
-		() => {},
-	);
+		};
+	});
 };

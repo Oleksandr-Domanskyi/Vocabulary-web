@@ -6,7 +6,6 @@ import formStyles from "../../../styles/Form.module.css";
 
 export type SaveStatus = { text: string; kind: "error" | "success" } | null;
 
-/** Runs a change and tells how it went: errors of the backend become a message. */
 export const useSave = () => {
 	const [pending, setPending] = useState(false);
 	const [status, setStatus] = useState<SaveStatus>(null);

@@ -1,10 +1,7 @@
-// Builds src/background/dictionary/cefrLevels.json from the CSV files in data/ (see
-// data/NOTICE.md): word → [[part of speech, CEFR level], ...].
 import { readFileSync, writeFileSync } from "node:fs";
 
 const FILES = ["cefrj-vocabulary-profile-1.5.csv", "octanove-vocabulary-profile-c1c2-1.0.csv"];
 
-// The part-of-speech names of the lists → the values the backend accepts.
 const PARTS = {
 	noun: "Nouns",
 	verb: "Verbs",
@@ -23,7 +20,6 @@ const PARTS = {
 
 const LEVELS = new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
 
-/** Rows of a CSV file with quoted fields, which may hold commas. */
 const parseCsv = (text) => {
 	const rows = [];
 	let row = [];
@@ -78,7 +74,6 @@ for (const file of FILES) {
 
 		const part = PARTS[row[pos]?.trim()] ?? null;
 
-		// "a.m./A.M./am/AM": spellings of one word.
 		for (const spelling of row[word].split("/")) {
 			const key = spelling.trim().toLowerCase();
 
@@ -86,7 +81,6 @@ for (const file of FILES) {
 
 			const entries = (levels[key] ??= []);
 
-			// The first list wins for the same part of speech: CEFR-J before Octanove.
 			if (!entries.some(([existing]) => existing === part)) {
 				entries.push([part, level]);
 				count++;

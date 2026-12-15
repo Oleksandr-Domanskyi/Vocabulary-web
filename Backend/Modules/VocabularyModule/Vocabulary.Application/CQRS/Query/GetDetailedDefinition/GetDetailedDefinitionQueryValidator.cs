@@ -22,7 +22,6 @@ public sealed class GetDetailedDefinitionQueryValidator : AbstractValidator<GetD
                     .Must(language => language is null || TranslationLanguages.Names.ContainsKey(language))
                     .WithMessage($"'{{PropertyName}}' must be one of: {string.Join(", ", TranslationLanguages.Names.Keys)}.");
 
-                // A written definition comes only to be translated.
                 definition.RuleFor(x => x.Language)
                     .NotNull()
                     .When(x => !string.IsNullOrWhiteSpace(x.Detailed));

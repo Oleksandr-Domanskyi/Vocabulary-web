@@ -21,7 +21,6 @@ const AiSection = () => {
 	const [apiKey, setApiKey] = useState(saved?.apiKey ?? "");
 	const [connected, setConnected] = useState(saved !== null);
 	const [message, setMessage] = useState<string | null>(null);
-	// Why the last pictures were not drawn; a new key is tried afresh.
 	const [pictureProblem, setPictureProblem] = useState(getPictureProblem);
 
 	const changeProvider = (next: AiProvider) => {

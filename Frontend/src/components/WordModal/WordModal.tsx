@@ -7,13 +7,10 @@ import WordPanel, { type WordPanelProps } from "../WordPanel/WordPanel";
 import styles from "./WordModal.module.css";
 import { t } from "../../i18n";
 
-/** How far a card is swiped to go to the next or the previous word, px. */
 const THROW_DISTANCE = 90;
-/** How far it is pulled down to close the window, px. */
 const CLOSE_DISTANCE = 120;
 const THROW_MS = 180;
 
-/** A touch that starts here is a press, not a swipe. */
 const INTERACTIVE = "button, a, input, textarea, select";
 
 interface WordModalProps extends WordPanelProps {
@@ -34,9 +31,6 @@ const WordModal = ({
 }: WordModalProps) => {
 	useArrowKeys(onPrevious, onNext);
 
-	// A finger swipes the card sideways to the next word (to the left) or the previous one,
-	// and down to close it, as a phone closes a sheet. A mouse has the arrows and Esc, and
-	// drags over the explanation to select its text.
 	const [offset, setOffset] = useState(0);
 	const [drop, setDrop] = useState(0);
 	const [axis, setAxis] = useState<"x" | "y" | null>(null);
@@ -44,14 +38,12 @@ const WordModal = ({
 	const swiped = useRef(false);
 
 	const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-		// A swipe that ended without a click must not eat the next tap.
 		swiped.current = false;
 
 		const target = event.target as Element;
 
 		if (event.pointerType !== "touch" || target.closest(INTERACTIVE)) return;
 
-		// Over a text that scrolls, up and down is its scroll, not closing; sideways still turns the word.
 		press.current = { x: event.clientX, y: event.clientY, id: event.pointerId, overScroll: scrollsAt(target, event.currentTarget) };
 	};
 
@@ -78,7 +70,6 @@ const WordModal = ({
 		}
 
 		if ((axis ?? (Math.abs(dx) > Math.abs(dy) ? "x" : "y")) === "x") {
-			// A side without a word gives way only a little.
 			const blocked = (dx > 0 && !hasPrevious) || (dx < 0 && !hasNext);
 
 			setOffset(blocked ? dx / 5 : dx);
@@ -95,7 +86,6 @@ const WordModal = ({
 
 		if (!was) return;
 
-		// The tap that ends a swipe is not a tap on the picture.
 		swiped.current = true;
 
 		if (was === "y") {
@@ -120,7 +110,6 @@ const WordModal = ({
 		}, THROW_MS);
 	};
 
-	// The back gesture or button of a phone closes the window, not the page.
 	const close = useRef(onClose);
 	close.current = onClose;
 
@@ -140,7 +129,6 @@ const WordModal = ({
 		};
 	}, []);
 
-	// While a finger pulls the card, an arrow at the edge it goes to says what letting go does.
 	const hint = hintOf(axis, offset, drop, hasPrevious, hasNext);
 
 	const handleClickCapture = (event: MouseEvent<HTMLDivElement>) => {
@@ -153,7 +141,6 @@ const WordModal = ({
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
-			// The key belongs to the dialog opened over the word.
 			if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
 				onClose();
 			}
@@ -171,7 +158,6 @@ const WordModal = ({
 	return (
 		<div className={styles.overlay} onMouseDown={handleOverlayClick}>
 			<div className={styles.window}>
-				{/* The previous and the next word, at the sides of the card; on a phone, above it. */}
 				<button
 					type="button"
 					className={styles.side}
@@ -220,7 +206,6 @@ const WordModal = ({
 					onPointerCancel={handlePointerUp}
 					onClickCapture={handleClickCapture}
 					onDragStart={(event) => event.preventDefault()}>
-					{/* On a phone: the handle that says the card is pulled down to close. */}
 					<span className={styles.handle} aria-hidden="true" />
 					<WordPanel key={panelProps.word.id} {...panelProps} />
 				</div>
@@ -247,11 +232,8 @@ const WordModal = ({
 interface Hint {
 	side: "previous" | "next" | "close";
 	label: string;
-	/** From 0 to 1: it comes in as the finger goes. */
 	shown: number;
-	/** Letting go now does it. */
 	ready: boolean;
-	/** There is no word on that side. */
 	blocked: boolean;
 }
 
@@ -267,7 +249,6 @@ const hintOf = (axis: "x" | "y" | null, offset: number, drop: number, hasPreviou
 	const next = offset < 0;
 	const exists = next ? hasNext : hasPrevious;
 	const label = exists ? t(next ? "deck.next" : "deck.previous") : t(next ? "modal.noNext" : "modal.noPrevious");
-	// A side without a word moves the card a fifth, so its note comes in as fast.
 	const distance = Math.abs(offset) * (exists ? 1 : 5);
 
 	return {
@@ -279,7 +260,6 @@ const hintOf = (axis: "x" | "y" | null, offset: number, drop: number, hasPreviou
 	};
 };
 
-/** Whether the element is in a text that scrolls up and down, inside the card. */
 const scrollsAt = (element: Element, card: Element) => {
 	for (let node: Element | null = element; node && node !== card; node = node.parentElement) {
 		if (/auto|scroll/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return true;

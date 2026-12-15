@@ -1,13 +1,9 @@
-// The values the backend accepts; they must match the enums in
-// Backend/Modules/VocabularyModule/Vocabulary.Core/Entity/Enum.
-
 export const EXAMPLE_COUNT = 3;
 
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
 export type Level = (typeof LEVELS)[number];
 
-/** Backend value → label, as the site shows it. */
 export const WORD_TYPES = {
 	Nouns: "noun",
 	Verbs: "verb",
@@ -25,7 +21,6 @@ export type WordType = keyof typeof WORD_TYPES;
 export const toWordType = (label: string): WordType | null =>
 	(Object.keys(WORD_TYPES) as WordType[]).find((type) => WORD_TYPES[type] === label) ?? null;
 
-/** Languages of the translation, by their own names. */
 export const LANGUAGES = {
 	UK: "Українська",
 	RU: "Русский",
@@ -44,7 +39,6 @@ export interface Example {
 	translation: string;
 }
 
-/** A dictionary entry about the word: a source in the word's card. */
 export interface Dictionary {
 	name: string;
 	url: string;
@@ -53,7 +47,6 @@ export interface Dictionary {
 export interface WordDraft {
 	word: string;
 	transcription: string;
-	/** Null when no source knows it: no guess is shown or saved. */
 	wordType: WordType | null;
 	level: Level | null;
 	language: Language;
@@ -64,7 +57,6 @@ export interface WordDraft {
 	dictionaries: Dictionary[];
 }
 
-/** A word written whole by a neural network with the user's key. */
 export interface WrittenEntry {
 	word: string;
 	transcription: string;
@@ -76,7 +68,6 @@ export interface WrittenEntry {
 	examples: Example[];
 }
 
-/** The English part of a word written by the neural network. */
 export interface GeneratedEntry {
 	word: string;
 	wordType: WordType;
@@ -86,12 +77,29 @@ export interface GeneratedEntry {
 }
 
 export interface DictionaryEntry {
-	/** The dictionary form in small letters: "JOBS" → "job". */
 	headword: string;
 	transcription: string;
 	wordType: WordType | null;
-	/** From the CEFR-J list; null for words it does not have. */
 	level: Level | null;
 	definition: string;
 	examples: string[];
+}
+
+export interface SavedTranslation {
+	language: Language;
+	word: string;
+	definition: string;
+	examples: string[];
+}
+
+export interface SavedWord {
+	id: string;
+	word: string;
+	transcription: string;
+	wordType: WordType | null;
+	level: Level | null;
+	definition: string;
+	examples: string[];
+	image: string | null;
+	translations: SavedTranslation[];
 }

@@ -18,7 +18,6 @@ public sealed class CloudflarePainter(
     public const string Painter = "cloudflare";
 
     private const string Model = "@cf/black-forest-labs/flux-1-schnell";
-    // The most the model takes: more detail, about 96 Neurons a picture.
     private const int Steps = 8;
     private const int MaxLoggedLength = 300;
 
@@ -43,7 +42,6 @@ public sealed class CloudflarePainter(
 
             if (!response.IsSuccessStatusCode)
             {
-                // The answer tells why (a used up allocation, a wrong token), never the token.
                 var detail = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 logger.LogWarning("Workers AI did not draw ({Status}): {Detail}",
@@ -69,8 +67,6 @@ public sealed class CloudflarePainter(
         }
     }
 
-    // 429: the free allocation of the day is used up (code 4006); a 5xx passes; the rest is
-    // a wrong token or prompt, which waiting does not mend.
     private static Backend.Shared.Errors.Error ErrorOf(System.Net.HttpStatusCode status) => (int)status switch
     {
         429 => InfrastructureErrors.PainterDoneForToday,

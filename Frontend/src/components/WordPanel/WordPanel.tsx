@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { ApiError } from "../../api/client";
+import { inLanguage } from "../../api/vocabulary";
 import { useSpeech } from "../../hooks/useSpeech";
 import { isDrawing, onDrawingChange } from "../../api/pictures";
 import { LANGUAGE_SHORT_NAMES, TRANSLATION_LANGUAGES, type TranslationLanguage } from "../../utils/preferences";
@@ -28,7 +29,6 @@ import WordImage from "../WordImage/WordImage";
 import styles from "./WordPanel.module.css";
 import { t, type MessageKey } from "../../i18n";
 
-/** The answers about a word, from not known to known. */
 const ANSWERS: { status: Exclude<WordStatus, "unseen">; label: MessageKey; Icon: typeof Check }[] = [
 	{ status: "hard", label: "word.dontKnow", Icon: X },
 	{ status: "unknown", label: "status.unknown", Icon: Repeat },
@@ -40,28 +40,18 @@ export interface WordPanelProps {
 	status: WordStatus;
 	isFavorite: boolean;
 	isArchived: boolean;
-	/** "Не интересует": shown only on the page of the hidden words, where the same button brings it back. */
 	isHidden: boolean;
 	onToggleFavorite: (id: string) => void;
 	onStatusChange: (id: string, status: WordStatus) => void;
 	onArchive: (id: string) => void;
 	onDismiss: (id: string) => void;
 	onEdit?: () => void;
-	/** Draws the picture again; for an administrator. */
 	onRedraw?: () => void;
 	onDelete?: () => void;
-	/** Translates the word into the language chosen in the settings; only for words the user may change. */
 	onAddTranslation?: () => Promise<void>;
-	/** Writes the detailed definition (and its translation) and saves it in the word. */
 	onExplain?: () => Promise<void>;
 }
 
-/**
- * A word: first its picture, with the word, its translation and its sound over it.
- * A click on it, Space or the button slides the explanation out beside it (under it on
- * a phone): the definition, the examples, the dictionaries, and the answer. The word
- * stays in sight on the picture, so the explanation does not repeat it.
- */
 const WordPanel = ({
 	word,
 	status,
@@ -81,12 +71,14 @@ const WordPanel = ({
 	const { speaking, speak: handleSpeak } = useSpeech(word.word);
 	const redrawing = useSyncExternalStore(onDrawingChange, () => isDrawing(word.id));
 	const [open, setOpen] = useState(false);
-	// The explanation is written when it is first opened, and kept while the word is shown.
 	const [opened, setOpened] = useState(false);
-	// The answer just given plays its animation once; one given before is only filled.
 	const [popped, setPopped] = useState<WordStatus | null>(null);
+	const [chosen, setChosen] = useState<{ id: string; language: string } | null>(null);
 
-	// The wave around the circle is the last to end.
+	const language = chosen?.id === word.id ? chosen.language : word.translationLanguage;
+	const shown = language && language !== word.translationLanguage ? inLanguage(word, language) : word;
+	const showLanguage = (next: string) => setChosen({ id: word.id, language: next });
+
 	const handlePopEnd = (event: AnimationEvent<HTMLButtonElement>) => {
 		if (event.target === event.currentTarget && event.pseudoElement === "::after") setPopped(null);
 	};
@@ -102,7 +94,6 @@ const WordPanel = ({
 
 			const target = event.target as HTMLElement;
 
-			// Esc closes the explanation first, the window after; caught before the window hears it.
 			if (event.key === "Escape" && open) {
 				event.stopPropagation();
 				setOpen(false);
@@ -117,8 +108,6 @@ const WordPanel = ({
 		return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
 	});
 
-	// A click on the card turns it, on the picture as on the explanation, but not a click on
-	// a button or a link, nor the end of selecting a text to copy it.
 	const handleCardClick = (event: MouseEvent<HTMLElement>) => {
 		if ((event.target as Element).closest("button, a, input, textarea, select, [role='listbox']")) return;
 		if (window.getSelection()?.toString()) return;
@@ -132,9 +121,11 @@ const WordPanel = ({
 				<WordImage word={word} className={styles.image} />
 
 				<div className={styles.top}>
-					<span className={styles.status} data-status={status}>
-						<StatusLabel status={status} />
-					</span>
+					{status === "unseen" && (
+						<span className={styles.status} data-status={status}>
+							<StatusLabel status={status} />
+						</span>
+					)}
 
 					<div className={styles.actions}>
 						<button
@@ -198,7 +189,6 @@ const WordPanel = ({
 					</div>
 				</div>
 
-				{/* The word over the picture: what it is, what it means, how it sounds. */}
 				<div className={styles.caption}>
 					<div className={styles.title}>
 						<span className={styles.level} title={t("word.level", { level: word.level })}>
@@ -234,37 +224,40 @@ const WordPanel = ({
 				</div>
 			</div>
 
-			{/* The explanation: everything the picture does not show. */}
 			<aside
 				className={styles.sheet}
 				aria-label={t("word.explanation")}
 				aria-hidden={!open}
 				inert={!open}
 				onClick={handleCardClick}>
-				{/* The picture is blurred behind the explanation: the word is named again, small. */}
 				<div className={styles.sheetHead}>
 					<div className={styles.sheetWord}>
 						<span className={styles.sheetLevel}>{word.level}</span>
 						<h3>{word.word}</h3>
-						<span className={styles.sheetTranslation}>{word.translation}</span>
-						<button
-							type="button"
-							className={styles.speakButton}
-							onClick={handleSpeak}
-							title={t("word.listen")}
-							aria-label={t("word.listen")}
-							aria-pressed={speaking}>
-							<Volume2 size={18} />
-						</button>
+						<span className={styles.sheetTranslation}>{shown.translation}</span>
+
+						<p className={styles.sheetEntry}>
+							{word.transcription && <span>{word.transcription}</span>}
+							{word.partOfSpeech}
+							<button
+								type="button"
+								className={styles.speakButton}
+								onClick={handleSpeak}
+								title={t("word.listen")}
+								aria-label={t("word.listen")}
+								aria-pressed={speaking}>
+								<Volume2 size={18} />
+							</button>
+						</p>
 					</div>
 
 					<button
 						type="button"
 						className={styles.sheetClose}
 						onClick={() => setOpen(false)}
-						title={t("word.hideExplanation")}
-						aria-label={t("word.hideExplanation")}>
-						<X size={18} />
+						aria-expanded={open}>
+						{t("word.hideExplanation")}
+						<kbd>{t("study.space")}</kbd>
 					</button>
 				</div>
 
@@ -273,12 +266,19 @@ const WordPanel = ({
 						<MissingTranslation key={`${word.id} ${word.missingLanguage}`} language={word.missingLanguage} onAdd={onAddTranslation} />
 					)}
 
-					{opened && <Details word={word} onExplain={onExplain} />}
+					{opened && (
+						<Details
+							word={shown}
+							languages={[...word.translations]
+								.sort((a, b) => Number(b.language === word.translationLanguage) - Number(a.language === word.translationLanguage))
+								.map((item) => ({ language: item.language, word: item.word }))}
+							onLanguage={showLanguage}
+							onExplain={shown === word ? onExplain : undefined}
+						/>
+					)}
 				</div>
 			</aside>
 
-			{/* How well the word is known: over the picture and over the explanation alike, so
-			    they do not move when the card turns. */}
 			<div className={styles.answers}>
 				{ANSWERS.map(({ status: answer, label, Icon }) => (
 					<button
@@ -290,7 +290,6 @@ const WordPanel = ({
 						onClick={(event) => {
 							setPopped(answer);
 							onStatusChange(word.id, answer);
-							// After a press of the mouse or a finger Space turns the card again, not this button.
 							if (event.detail > 0) event.currentTarget.blur();
 						}}
 						onAnimationEnd={handlePopEnd}>
@@ -305,7 +304,6 @@ const WordPanel = ({
 	);
 };
 
-/** "Нет перевода на DE · Добавить": the translation is made and saved in the word. */
 export const MissingTranslation = ({ language, onAdd }: { language: string; onAdd?: () => Promise<void> }) => {
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -349,14 +347,8 @@ export const MissingTranslation = ({ language, onAdd }: { language: string; onAd
 	);
 };
 
-// A detailed definition being written, by word: a panel mounted twice waits
-// for the same writing instead of starting another.
 const explaining = new Map<string, Promise<void>>();
 
-/**
- * The detailed definition with its translation. A word without it gets it
- * written now; meanwhile, or when it cannot be written, the short one is shown.
- */
 export const DetailedDefinition = ({ word, onExplain }: { word: Word; onExplain?: () => Promise<void> }) => {
 	const missing = !word.detailedDefinition || (word.translationLanguage !== null && !word.translatedDetailedDefinition);
 	const [writing, setWriting] = useState(false);
@@ -382,7 +374,6 @@ export const DetailedDefinition = ({ word, onExplain }: { word: Word; onExplain?
 		return () => {
 			current = false;
 		};
-		// Once a word and a language; the callback changes with every render.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [word.id, word.translationLanguage]);
 
@@ -393,7 +384,9 @@ export const DetailedDefinition = ({ word, onExplain }: { word: Word; onExplain?
 			{word.detailedDefinition ?
 				<>
 					<p>{word.detailedDefinition}</p>
-					{word.translatedDetailedDefinition && <p className={styles.muted}>{word.translatedDetailedDefinition}</p>}
+					{word.translatedDetailedDefinition ?
+						<p className={styles.muted}>{word.translatedDetailedDefinition}</p>
+					:	!onExplain && word.translatedDefinition && <p className={styles.muted}>{word.translatedDefinition}</p>}
 				</>
 			:	<>
 					<p>{word.definition}</p>
@@ -410,18 +403,29 @@ export const DetailedDefinition = ({ word, onExplain }: { word: Word; onExplain?
 	);
 };
 
-export const Details = ({ word, onExplain }: { word: Word; onExplain?: () => Promise<void> }) => (
+interface DetailsProps {
+	word: Word;
+	languages: { language: string; word: string }[];
+	onLanguage: (language: string) => void;
+	onExplain?: () => Promise<void>;
+}
+
+export const Details = ({ word, languages, onLanguage, onExplain }: DetailsProps) => (
 	<>
-		{/* The translations into the other languages, each after its language tag. */}
-		{word.otherTranslations.length > 0 && (
-			<p className={styles.others}>
-				{word.otherTranslations.map((item) => (
-					<span key={item.language} className={styles.other}>
+		{languages.length > 1 && (
+			<div className={styles.others} role="group" aria-label={t("word.translationLanguages")}>
+				{languages.map((item) => (
+					<button
+						key={item.language}
+						type="button"
+						className={styles.other}
+						aria-pressed={item.language === word.translationLanguage}
+						onClick={() => onLanguage(item.language)}>
 						<LanguageTag language={item.language} />
 						{item.word}
-					</span>
+					</button>
 				))}
-			</p>
+			</div>
 		)}
 
 		<DetailedDefinition word={word} onExplain={onExplain} />

@@ -1,8 +1,3 @@
-// The theme of the site, chosen in the settings and kept in this browser. Its
-// palette is in styles/themes.css; index.html sets it before the first paint
-// with the same STORAGE_KEY, so that the page does not flash in another theme.
-
-/** preview: the colours of the card in the settings, as in styles/themes.css. */
 export const THEMES = {
 	graphite: {
 		name: "theme.graphite",
@@ -42,14 +37,12 @@ export const getTheme = (): Theme => {
 	return stored && stored in THEMES ? (stored as Theme) : "graphite";
 };
 
-/** "Графит" is the palette of :root, so it needs no attribute. */
 const applyTheme = (theme: Theme) => {
 	const shown = theme === "system" ? (matchMedia(LIGHT_SYSTEM).matches ? "light" : "graphite") : theme;
 
 	if (shown === "graphite") delete document.documentElement.dataset.theme;
 	else document.documentElement.dataset.theme = shown;
 
-	// The browser bar of a phone takes the background of the theme.
 	const background = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 
 	document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
@@ -60,7 +53,6 @@ export const setTheme = (theme: Theme) => {
 	applyTheme(theme);
 };
 
-/** Applies the saved theme, and follows the system while "Как в системе" is chosen. */
 export const startTheme = () => {
 	applyTheme(getTheme());
 
@@ -68,7 +60,6 @@ export const startTheme = () => {
 		if (getTheme() === "system") applyTheme("system");
 	});
 
-	// Another tab changed the theme.
 	window.addEventListener("storage", (event) => {
 		if (event.key === STORAGE_KEY || event.key === null) applyTheme(getTheme());
 	});

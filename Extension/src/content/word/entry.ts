@@ -1,9 +1,3 @@
-// Preparing a word, from the best source available:
-// 1. the neural network of the key saved on the site writes the whole word;
-// 2. Gemini Nano built into Chrome writes the English part, which is then
-//    translated;
-// 3. free dictionaries give what they have.
-
 import { AI_PROVIDER_NAMES, type AiConnection } from "../../shared/aiKey";
 import { buildDictionaries } from "../../shared/dictionaries";
 import { background } from "../../shared/messages";
@@ -26,7 +20,6 @@ interface EnglishPart {
 	wordType: WordType | null;
 	level: Level | null;
 	definition: string;
-	/** Translations are present only for examples that come with one. */
 	examples: Example[];
 }
 
@@ -68,15 +61,12 @@ const fromDictionaries = async (
 		background.call("findExamples", { word: phrase, language }).catch(() => []),
 	]);
 
-	// Examples of the dictionary match its definition, so they go first.
 	const own = dictionary?.examples ?? [];
 
 	return {
-		// The dictionary form: "JOBS" from a heading becomes "job".
 		word: dictionary?.headword ?? phrase,
 		known: dictionary !== null,
 		transcription: dictionary?.transcription ?? "",
-		// The level comes from the CEFR-J list; a word it lacks stays without one.
 		wordType: dictionary?.wordType ?? null,
 		level: dictionary?.level ?? null,
 		definition: dictionary?.definition ?? "",
@@ -89,10 +79,6 @@ const fromDictionaries = async (
 
 export const onlineNote = () => t("entry.online");
 
-/**
- * Translates the word, the definition and the examples. With onlyMissing,
- * the translations that are already there stay.
- */
 export const translateDraft = async (
 	draft: WordDraft,
 	language: Language,
@@ -122,7 +108,6 @@ export const translateDraft = async (
 	return { draft: result, by };
 };
 
-/** Who filled in the word: a neural network counts as connected. */
 export interface Source {
 	connected: boolean;
 	label: string;
@@ -131,13 +116,9 @@ export interface Source {
 export interface LoadedEntry {
 	draft: WordDraft;
 	source: Source;
-	/** What went wrong and needs the user's attention. */
 	warnings: string[];
-	/** How the word was prepared: worth knowing, not a problem. */
 	notes: string[];
-	/** Not in the dictionary and written with a capital letter: a name, such as "TSMC". */
 	properName: boolean;
-	/** The verb was in the text in another form: "went" for "go". */
 	inflection: (Inflection & { tense: Tense | null }) | null;
 }
 
@@ -151,12 +132,9 @@ export const loadEntry = async (
 	const warnings: string[] = [];
 	const notes: string[] = [];
 
-	// A verb in another form is prepared in its dictionary form: "went" → "go",
-	// "got off" → "get off". The phrase as it was stays for the card.
 	const [first, ...rest] = phrase.split(" ");
 	const form = await background.call("inflect", { word: first }).catch(() => null);
 	const tense = form ? tenseOf(form.forms, before) : null;
-	// A noun of its own, as "running", is a verb only after an auxiliary: "was running".
 	const inflection = form && (!form.ownWord || (tense && hasAuxiliary(tense))) ? { ...form, tense } : null;
 	const word = inflection ? [inflection.base, ...rest].join(" ") : phrase;
 
@@ -185,7 +163,6 @@ export const loadEntry = async (
 		english = await fromGeminiNano(word, context);
 		source = { connected: true, label: t("entry.byChrome") };
 	} catch (error) {
-		// Not a problem by itself: the dictionaries may give the whole word.
 		notes.push(t("entry.chromeFailed", { error: messageOf(error) }));
 
 		const fromDictionary = await fromDictionaries(word, language, inflection ? "Verbs" : undefined);
@@ -210,12 +187,9 @@ export const loadEntry = async (
 		dictionaries: buildDictionaries(english.word),
 	};
 
-	// Without a translation the English part is still shown.
 	try {
-		// Here the key either is absent or has just failed.
 		const { draft, by } = await translateDraft(untranslated, language, false, true);
 
-		// What is missing is told by the card, which does not let such a word in.
 		if (by === "online") notes.push(onlineNote());
 
 		return { draft, source, warnings, notes, properName, inflection };

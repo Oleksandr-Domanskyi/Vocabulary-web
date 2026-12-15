@@ -4,10 +4,6 @@ using MediatR;
 
 namespace Backend.Shared.Validation;
 
-/// <summary>
-/// Runs every validator registered for a command or query before its handler.
-/// Throws <see cref="ValidationException"/> when at least one rule fails.
-/// </summary>
 public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull

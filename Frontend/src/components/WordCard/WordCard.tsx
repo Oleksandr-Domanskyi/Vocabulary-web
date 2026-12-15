@@ -8,7 +8,6 @@ import styles from "./WordCard.module.css";
 import { t } from "../../i18n";
 
 export type WordLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
-/** "hard" is "Не знаю", "unknown" is "Учу" (the word being learnt), "unseen" is new. */
 export type WordStatus = "known" | "unknown" | "hard" | "unseen";
 
 export interface WordExample {
@@ -26,7 +25,6 @@ export interface WordTranslation {
 	word: string;
 }
 
-/** One translation of a word: the word, the definition and the examples, by their order. */
 export interface WordTranslationFull {
 	language: string;
 	word: string;
@@ -37,21 +35,16 @@ export interface WordTranslationFull {
 
 export interface Word {
 	id: string;
-	/** Owner of a personal word. Words of the common catalog have no owner. */
 	userId: string | null;
 	word: string;
 	transcription: string;
 	translation: string;
-	/** The language of the translation shown: "UK"; null when there is none. */
 	translationLanguage: string | null;
-	/** All the languages the word is translated into: ["UK", "DE"]. */
 	translationLanguages: string[];
 	translations: WordTranslationFull[];
-	/** The language chosen in the settings, when the word has no translation into it. */
 	missingLanguage: string | null;
 	definition: string;
 	translatedDefinition: string;
-	/** A fuller explanation for the details; empty until it is written. */
 	detailedDefinition: string;
 	translatedDetailedDefinition: string;
 	otherTranslations: WordTranslation[];
@@ -60,6 +53,7 @@ export interface Word {
 	level: WordLevel;
 	image: string | null;
 	dictionaries: WordDictionary[];
+	createdAt: string;
 }
 
 interface WordCardProps {
@@ -69,7 +63,6 @@ interface WordCardProps {
 
 	onOpen: (id: string) => void;
 	onToggleFavorite: (id: string) => void;
-	/** Delay of the appearance in milliseconds. */
 	delay?: number;
 }
 
@@ -82,7 +75,6 @@ const WordCard = ({
 	delay = 0,
 }: WordCardProps) => {
 	return (
-		// The picture opens the word too; the button is for the keyboard.
 		<article
 			className={styles.card}
 			style={{ animationDelay: `${delay}ms` }}

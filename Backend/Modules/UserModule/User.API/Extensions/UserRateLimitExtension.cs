@@ -6,20 +6,20 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace User.API.Extensions;
 
-// Sign-in, registration and the other auth endpoints are limited per IP
-// address: the lockout of Identity protects one account, not guessing the
-// passwords of many, nor mass registration.
 public static class UserRateLimitExtension
 {
     public const string AuthPolicy = "auth";
-    // New reports of bugs: a person writes a few, not dozens.
     public const string SupportPolicy = "support";
-    // Messages and pictures in the chat of a report: a conversation, not a flood.
     public const string SupportChatPolicy = "support-chat";
 
+    public const string EmailPolicy = "email";
+    public const string ActivityPolicy = "activity";
+
     private const int PermitsPerMinute = 20;
+    private const int EmailAttemptsPerMinute = 5;
     private const int TicketsPerMinute = 5;
     private const int ChatMessagesPerMinute = 30;
+    private const int ActivitiesPerMinute = 120;
 
     public static IServiceCollection AddUserRateLimiting(this IServiceCollection services)
     {
@@ -50,6 +50,30 @@ public static class UserRateLimitExtension
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = TicketsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(EmailPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirst("sub")?.Value
+                        ?? context.Connection.RemoteIpAddress?.ToString()
+                        ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = EmailAttemptsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(ActivityPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirst("sub")?.Value
+                        ?? context.Connection.RemoteIpAddress?.ToString()
+                        ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = ActivitiesPerMinute,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));

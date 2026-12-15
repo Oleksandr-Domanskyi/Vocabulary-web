@@ -2,8 +2,6 @@
 	display: flex;
 }
 
-/* Sections, like the sidebar of the words */
-
 .navigation {
 	position: sticky;
 	top: 65px;
@@ -69,8 +67,6 @@
 .navItem.dangerItem:hover {
 	color: var(--danger);
 }
-
-/* The section */
 
 .content {
 	display: flex;
@@ -151,8 +147,6 @@
 	color: var(--accent);
 }
 
-/* Profile image */
-
 .avatarRow {
 	display: flex;
 	align-items: center;
@@ -216,7 +210,6 @@
 	font-size: 13px;
 }
 
-/* Visible to the keyboard through the label, not on the screen. */
 .fileInput {
 	position: absolute;
 
@@ -225,8 +218,6 @@
 
 	opacity: 0;
 }
-
-/* Public profile */
 
 .publicProfile {
 	display: flex;
@@ -254,8 +245,6 @@
 .publicProfile p:last-child {
 	margin: 2px 0 0;
 }
-
-/* Facts of the account */
 
 .facts {
 	display: flex;
@@ -350,15 +339,11 @@
 	background: var(--fill-hover);
 }
 
-/* Learning goals */
-
 .fields {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 16px;
 }
-
-/* Security */
 
 .rows {
 	display: flex;
@@ -385,7 +370,30 @@
 	border-bottom: none;
 }
 
-/* Themes */
+.securityItem {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+
+	padding-bottom: 8px;
+
+	border-bottom: 1px solid var(--line);
+}
+
+.securityItem:last-child {
+	border-bottom: none;
+}
+
+.securityItem .row {
+	border-bottom: none;
+}
+
+.securityValue {
+	margin-left: 8px;
+	overflow-wrap: anywhere;
+
+	color: var(--muted);
+}
 
 .themes {
 	display: grid;
@@ -504,8 +512,6 @@
 	color: var(--accent);
 }
 
-/* Subscription */
-
 .plans {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
@@ -552,8 +558,6 @@
 
 	color: var(--accent);
 }
-
-/* Shortcuts */
 
 .shortcuts {
 	display: flex;

@@ -11,6 +11,7 @@ import {
 	X,
 } from "lucide-react";
 
+import { accountErrorMessage, sendEmailConfirmation } from "../../api/auth";
 import { ApiError } from "../../api/client";
 import {
 	getDayActivity,
@@ -49,10 +50,8 @@ interface SelectedDay {
 	error?: string;
 }
 
-// The names of days and months come from the browser, in the language of the interface.
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
 
-/** Monday to Sunday: 1 January 2024 was a Monday. */
 const weekdays = () =>
 	Array.from({ length: 7 }, (_, index) =>
 		capitalize(new Date(2024, 0, 1 + index).toLocaleDateString(locale(), { weekday: "short" })),
@@ -103,6 +102,8 @@ const ProfilePopover = ({
 	const [emailToken, setEmailToken] = useState("");
 	const [confirming, setConfirming] = useState(false);
 	const [confirmError, setConfirmError] = useState<string | null>(null);
+	const [sendingCode, setSendingCode] = useState(false);
+	const [codeSent, setCodeSent] = useState(false);
 
 	const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
 
@@ -167,7 +168,6 @@ const ProfilePopover = ({
 			},
 		);
 
-		// Another day may have been selected while this one was loading.
 		setSelectedDay((current) =>
 			current?.date === date ? { date, ...result } : current,
 		);
@@ -186,20 +186,35 @@ const ProfilePopover = ({
 		setConfirming(true);
 
 		try {
-			await onConfirmEmail(emailToken);
+			await onConfirmEmail(emailToken.trim());
 		} catch (error) {
 			if (!(error instanceof ApiError)) throw error;
 
-			setConfirmError(error.message);
+			setConfirmError(accountErrorMessage(error));
 		} finally {
 			setConfirming(false);
 		}
 	};
 
+	const handleSendCode = async () => {
+		setConfirmError(null);
+		setCodeSent(false);
+		setSendingCode(true);
+
+		try {
+			await sendEmailConfirmation();
+			setCodeSent(true);
+		} catch (error) {
+			if (!(error instanceof ApiError)) throw error;
+
+			setConfirmError(error.message);
+		} finally {
+			setSendingCode(false);
+		}
+	};
+
 	return (
 		<section className={styles.popover} aria-label={t("profile.label")}>
-			{/* PROFILE */}
-
 			<div className={styles.profile}>
 				<img className={styles.avatar} src={avatar} alt={t("profile.avatar")} />
 
@@ -243,7 +258,6 @@ const ProfilePopover = ({
 			</div>
 
 			<dl className={styles.details}>
-				{/* The ID is for administration, not for the user. */}
 				{roles.includes("Admin") && (
 					<>
 						<dt>ID</dt>
@@ -268,8 +282,17 @@ const ProfilePopover = ({
 						onChange={(event) => setEmailToken(event.target.value)}
 						placeholder={t("profile.code")}
 						autoComplete="one-time-code"
+						inputMode="numeric"
+						pattern="\s*[0-9]{6}\s*"
+						maxLength={8}
 						required
 					/>
+
+					{codeSent && (
+						<p className={styles.codeNote} role="status">
+							{t("profile.codeSent", { email })}
+						</p>
+					)}
 
 					{confirmError && (
 						<p className={styles.saveError} role="alert">
@@ -283,12 +306,18 @@ const ProfilePopover = ({
 						disabled={confirming}>
 						{t("profile.confirmEmail")}
 					</button>
+
+					<button
+						type="button"
+						className={styles.resendButton}
+						onClick={handleSendCode}
+						disabled={sendingCode}>
+						{t("profile.resendCode")}
+					</button>
 				</form>
 			)}
 
 			<div className={styles.divider} />
-
-			{/* EXPERIENCE */}
 
 			<div className={styles.experience}>
 				<div className={styles.sectionHeading}>
@@ -321,8 +350,6 @@ const ProfilePopover = ({
 
 			<div className={styles.divider} />
 
-			{/* STATISTICS */}
-
 			<div className={styles.statisticsSection}>
 				<h3>{t("profile.statistics")}</h3>
 
@@ -337,8 +364,6 @@ const ProfilePopover = ({
 			</div>
 
 			<div className={styles.divider} />
-
-			{/* CALENDAR */}
 
 			<div className={styles.calendarSection}>
 				<h3>{t("profile.calendar")}</h3>

@@ -1,0 +1,135 @@
+.stage {
+	min-height: 0;
+}
+
+.recall {
+	width: min(300px, 100%, 26vh * 4 / 3);
+}
+
+.feedback {
+	min-height: 22px;
+	margin: 0;
+
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.feedback[data-result="correct"] {
+	color: var(--known);
+}
+
+.feedback[data-result="close"] {
+	color: var(--learning);
+}
+
+.feedback[data-result="wrong"] {
+	color: var(--danger);
+}
+
+.next {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.next kbd {
+	padding: 0 5px;
+
+	font-family: inherit;
+	font-size: 11px;
+	font-weight: 600;
+
+	border: 1px solid currentColor;
+	border-radius: 4px;
+	opacity: 0.55;
+}
+
+.score {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+
+	font-size: 16px;
+}
+
+.score strong {
+	font-size: 44px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+
+	color: var(--ink);
+}
+
+.mistakes {
+	width: min(460px, 100%);
+	margin-top: 6px;
+
+	text-align: left;
+}
+
+.mistakes h3 {
+	margin: 0 0 8px;
+
+	font-size: 15px;
+}
+
+.mistakes ul {
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.mistakes li + li {
+	border-top: 1px solid var(--line);
+}
+
+.mistakes li > button {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+
+	width: 100%;
+	margin: 0;
+	padding: 11px 14px;
+
+	font: inherit;
+	text-align: left;
+
+	color: var(--ink);
+	background: var(--glass);
+
+	border: none;
+	cursor: pointer;
+}
+
+.mistakes li > button:hover {
+	background: var(--fill-hover);
+}
+
+.mistakes li > button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.mistakes span {
+	color: var(--muted);
+	text-align: right;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 10px;
+}
+
+@media (hover: none) {
+	.next kbd {
+		display: none;
+	}
+}

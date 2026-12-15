@@ -1,6 +1,3 @@
-/* The review is not the deck: no card. The picture to recall the word by, the steps it has
-   climbed, the word large under them; then the answer, when asked for, and the two answers,
-   each with the time it sends the word away for. */
 .review {
 	display: flex;
 	flex-direction: column;
@@ -10,7 +7,6 @@
 	margin: 0 auto;
 }
 
-/* The session: one mark a word, coloured by its answer as it is given. */
 .top {
 	display: flex;
 	align-items: center;
@@ -70,15 +66,13 @@
 	text-align: center;
 }
 
-/* The picture, to recall the word by: the whole scene, as in the list. */
 .recall {
 	position: relative;
 
-	width: min(360px, 100%);
+	width: min(520px, 100%, 42vh * 4 / 3);
 	aspect-ratio: 4 / 3;
 }
 
-/* Over the box rather than in it: a picture in the flow would stretch the box to its own height. */
 .recall .picture {
 	position: absolute;
 	inset: 0;
@@ -89,10 +83,9 @@
 	border: 1px solid var(--line);
 	border-radius: 12px;
 
-	--letter: 88px;
+	--letter: 120px;
 }
 
-/* The level in the corner, as on the cards of the list. */
 .level {
 	position: absolute;
 	top: 8px;
@@ -110,24 +103,6 @@
 	border-radius: 6px;
 }
 
-/* The card of the word beside the picture while the word is pointed at: only to look at. */
-.peek {
-	position: absolute;
-	top: 0;
-	left: calc(100% + 20px);
-	z-index: 3;
-
-	width: 230px;
-
-	text-align: left;
-
-	border-radius: var(--radius);
-	box-shadow: 0 14px 40px var(--shadow);
-
-	pointer-events: none;
-}
-
-/* The steps the word has come through: each "Пам'ятаю" lights the next one. */
 .steps {
 	display: flex;
 	gap: 5px;
@@ -154,7 +129,6 @@
 	background: var(--accent);
 }
 
-/* What the answer did: the steps lift on "Пам'ятаю", flush red as they empty on "Не пам'ятаю". */
 .steps[data-answer="known"] li[data-lit] {
 	transform: scaleY(1.6);
 }
@@ -178,7 +152,6 @@
 	max-width: var(--space);
 	margin: 0;
 
-	/* A letter is about 0.55em wide: the longest part takes no more than the width there is. */
 	font-size: clamp(22px, calc(var(--space) * 1.6 / var(--chars, 6)), 60px);
 	font-weight: 600;
 	letter-spacing: -0.02em;
@@ -186,26 +159,6 @@
 	overflow-wrap: break-word;
 
 	color: var(--ink);
-}
-
-/* The word is a button: pointed at, it shows its card beside the picture. */
-.word button {
-	padding: 0;
-
-	font: inherit;
-	letter-spacing: inherit;
-
-	color: inherit;
-	background: none;
-
-	border: none;
-	cursor: help;
-}
-
-.word button:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 4px;
-	border-radius: 6px;
 }
 
 .entry {
@@ -245,7 +198,6 @@
 	background: var(--fill);
 }
 
-/* Asks for the answer; the word is to be recalled first. */
 .show {
 	display: inline-flex;
 	align-items: center;
@@ -324,7 +276,6 @@
 	color: var(--muted);
 }
 
-/* The translation under its text. */
 .translated {
 	display: block;
 
@@ -344,7 +295,6 @@
 	border-radius: 3px;
 }
 
-/* The answers, each with what it does to the word: when it comes back. */
 .choices {
 	display: grid;
 	grid-template-columns: repeat(2, 1fr);
@@ -422,7 +372,6 @@
 	--tone: var(--known);
 }
 
-/* Nothing to recall, or the review over: what came of it and when the next words come. */
 .end {
 	display: flex;
 	flex-direction: column;
@@ -508,16 +457,7 @@
 	}
 
 	.recall {
-		width: min(300px, 100%);
-	}
-
-	/* No room beside the picture: the card lies over its corner. */
-	.peek {
-		top: 8px;
-		right: 8px;
-		left: auto;
-
-		width: min(190px, 52vw);
+		width: min(100%, 40vh * 4 / 3);
 	}
 
 	.word {
@@ -533,7 +473,6 @@
 	}
 }
 
-/* A finger has no keys to be shown. */
 @media (hover: none) {
 	.show kbd,
 	.choiceLabel kbd {
@@ -549,18 +488,6 @@
 	}
 }
 
-/* A narrow window: the card goes over the picture's corner rather than off the page. */
-@media (min-width: 761px) and (max-width: 1180px) {
-	.peek {
-		top: 8px;
-		right: 8px;
-		left: auto;
-
-		width: 200px;
-	}
-}
-
-/* The answer opened: the picture steps back to leave it room. */
 .stage[data-revealed] .recall {
 	width: min(230px, 100%);
 }
@@ -575,7 +502,6 @@
 	}
 }
 
-/* Scrolled into sight, the answers keep clear of the window's edge and the phone's tab bar. */
 .choices {
 	scroll-margin-bottom: 16px;
 }

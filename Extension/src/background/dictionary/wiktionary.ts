@@ -1,21 +1,19 @@
 import { toWordType, type WordType } from "../../shared/vocabulary";
 import { pickMeaning, toPlainDefinition, type Found } from "./meaning";
 
-// Wiktionary, for the words the free dictionary lacks: "for", "of", "the".
-// Wikimedia asks scripts to name themselves in Api-User-Agent.
 const WIKTIONARY_HEADERS = { "Api-User-Agent": "Vocabulary browser extension" };
 
 interface WiktionaryDefinitions {
 	en?: { partOfSpeech: string; definitions: { definition: string; examples?: string[] }[] }[];
 }
 
+const ENTITIES: Record<string, string> = { "&nbsp;": " ", "&amp;": "&", "&quot;": '"', "&#39;": "'" };
+
 const stripHtml = (html: string) =>
 	html
-		.replace(/<[^>]+>/g, "")
-		.replace(/&nbsp;/g, " ")
-		.replace(/&amp;/g, "&")
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'")
+		.split(/<[^>]*>?/)
+		.join("")
+		.replace(/&(?:nbsp|amp|quot|#39);/g, (entity) => ENTITIES[entity])
 		.replace(/\s+/g, " ")
 		.trim();
 
@@ -39,7 +37,6 @@ export const fromWiktionary = async (headword: string, usual: WordType[]): Promi
 		const examples = part.definitions
 			.flatMap((item) => item.examples ?? [])
 			.map(stripHtml)
-			// Quotations from books are long and old; short usage examples suit a card.
 			.filter((example) => example.length > 0 && example.length <= 120);
 
 		return { transcription: "", wordType: typeOf(part), definition: toPlainDefinition(definitions), examples };
@@ -48,7 +45,6 @@ export const fromWiktionary = async (headword: string, usual: WordType[]): Promi
 	}
 };
 
-/** The first IPA of the page, which Wiktionary gives in British pronunciation first. */
 export const transcriptionFromWiktionary = async (headword: string) => {
 	try {
 		const response = await fetch(`https://en.wiktionary.org/api/rest_v1/page/html/${encodeURIComponent(headword)}`, {

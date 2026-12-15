@@ -11,12 +11,10 @@ interface WordImageProps {
 	className?: string;
 }
 
-/** Picture of a word, or a calm place for it until the word has one. */
 const WordImage = ({ word, className = "" }: WordImageProps) => {
 	const src = shownPicture(word.image);
 	const drawing = useSyncExternalStore(onDrawingChange, () => isDrawing(word.id));
 
-	// The picture fills its place; its main subject is drawn in the middle.
 	if (src) return <img className={`${styles.image} ${className}`} src={src} alt="" loading="lazy" />;
 
 	return (
