@@ -28,8 +28,8 @@ const auxiliariesOf = (before: string[]): string[] | null => {
 
 		if (ADVERBS.has(word)) continue;
 
-		const plain = word.replace(/n't$/, "");
-		const contraction = /'(\w+)$/.exec(word)?.[1];
+		const plain = word.replace(/^won't$/, "will").replace(/n't$/, "");
+		const contraction = /'(\w+)$/.exec(plain)?.[1];
 
 		if (contraction === "s") return null;
 

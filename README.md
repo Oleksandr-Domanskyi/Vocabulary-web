@@ -304,6 +304,18 @@ The same folder works in Edge (`edge://extensions`) and Opera (`opera://extensio
 
 The addresses of the site and the backend are built into the extension: `http://localhost:5173` and `http://localhost:5000` by default. To build it for a published site, put `VITE_SITE_URL` and `VITE_API_URL` into `Extension/.env` before `npm run build`.
 
+To share the extension without a store, run `npm run release`. It builds the folder `Extension/release/vocabulary-extension-<version>` and a `.zip` of it, each with the extension and `INSTALL.html`, the installation steps in Ukrainian, Russian and English. The folder is not in git: attach the `.zip` to a [GitHub release](https://github.com/Oleksandr-Domanskyi/Vocabulary-web/releases).
+
+### Tests
+
+```bash
+dotnet test Backend/Tests/Vocabulary.Tests
+dotnet test Backend/Tests/User.Tests
+npm test    # in Frontend or Extension
+```
+
+The backend tests use xUnit and NSubstitute, the site and the extension use Vitest. None of them needs a database or the network.
+
 
 ## Repository Structure
 
@@ -314,6 +326,7 @@ Backend/
     VocabularyModule/     words, translations, pictures, texts
     UserModule/           accounts, roles, plans, support tickets
   Shared/Backend.Shared/  database setup, errors, validation
+  Tests/                  unit tests of the modules
 Frontend/                 the site (React, Vite)
 Extension/                the Chrome extension
 Prompts/                  prompts shared by the site and the backend

@@ -100,7 +100,7 @@ export const translateDraft = async (
 	language: Language,
 	withKey: boolean,
 	onlyMissing = false,
-): Promise<{ draft: WordDraft; by: Translation["by"] }> => {
+): Promise<{ draft: WordDraft; by: Translation["by"] | null; warnings: string[] }> => {
 	const result: WordDraft = { ...draft, language, examples: draft.examples.map((example) => ({ ...example })) };
 
 	const jobs: { text: string; apply: (value: string) => void }[] = [
@@ -116,12 +116,12 @@ export const translateDraft = async (
 	];
 	const pending = jobs.filter((job) => job.text.trim());
 
-	const [{ texts, by }, fromDictionary] = await Promise.all([
+	const [translated, fromDictionary] = await Promise.all([
 		translate(
 			pending.map((job) => job.text.trim()),
 			language,
 			withKey,
-		),
+		).catch((error: unknown) => ({ error })),
 		withKey
 			? null
 			: background
@@ -129,11 +129,15 @@ export const translateDraft = async (
 					.catch(() => null),
 	]);
 
-	pending.forEach((job, index) => job.apply(texts[index]));
+	const failed = "error" in translated;
+
+	if (failed && !fromDictionary) throw translated.error;
+
+	pending.forEach((job, index) => job.apply(failed ? "" : translated.texts[index]));
 
 	if (fromDictionary) result.translation = capitalize(fromDictionary);
 
-	return { draft: result, by };
+	return { draft: result, by: failed ? null : translated.by, warnings: failed ? [messageOf(translated.error)] : [] };
 };
 
 export interface Source {
@@ -226,11 +230,11 @@ export const loadEntry = async (
 	};
 
 	try {
-		const { draft, by } = await translateDraft(untranslated, language, false, true);
+		const translated = await translateDraft(untranslated, language, false, true);
 
-		if (by === "online") notes.push(onlineNote());
+		if (translated.by === "online") notes.push(onlineNote());
 
-		return { draft, source, warnings, notes, properName, inflection };
+		return { draft: translated.draft, source, warnings: [...warnings, ...translated.warnings], notes, properName, inflection };
 	} catch (error) {
 		warnings.push(messageOf(error));
 

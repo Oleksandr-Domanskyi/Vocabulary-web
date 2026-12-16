@@ -72,7 +72,7 @@ export const useWordEntry = (
 			const translated = await translateDraft(draft, next, ai !== null);
 
 			setDraft(translated.draft);
-			setWarnings([]);
+			setWarnings(translated.warnings);
 			setNotes(translated.by === "online" ? [onlineNote()] : []);
 		} catch (error) {
 			setWarnings([messageOf(error)]);

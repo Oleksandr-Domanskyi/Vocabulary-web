@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Vocabulary {{version}}</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--bg: light-dark(#f3f4f6, #191b1e);
+				--surface: light-dark(#ffffff, #26292d);
+				--line: light-dark(rgba(22, 26, 33, 0.14), rgba(255, 255, 255, 0.14));
+				--ink: light-dark(#1b1e23, #f2f3f5);
+				--muted: light-dark(#5b616b, #b6bbc2);
+				--accent: light-dark(#5660e0, #9aa2ff);
+			}
+
+			body {
+				max-width: 44rem;
+				margin: 0 auto;
+				padding: 2rem 1.25rem 4rem;
+				background: var(--bg);
+				color: var(--ink);
+				font: 1.0625rem/1.6 "Fira Sans", "Segoe UI", system-ui, sans-serif;
+			}
+
+			nav {
+				display: flex;
+				gap: 1.25rem;
+			}
+
+			nav a {
+				color: var(--muted);
+			}
+
+			nav a[aria-current] {
+				color: var(--ink);
+				font-weight: 600;
+				text-decoration: none;
+			}
+
+			h1 {
+				margin: 1.5rem 0 0.5rem;
+				font-size: 1.75rem;
+				line-height: 1.25;
+			}
+
+			h2 {
+				margin: 2.5rem 0 0.5rem;
+				font-size: 1.25rem;
+			}
+
+			li {
+				margin-block: 0.75rem;
+			}
+
+			table {
+				width: 100%;
+				margin-top: 0.75rem;
+				border-collapse: collapse;
+				background: var(--surface);
+				font-size: 0.9375rem;
+			}
+
+			th,
+			td {
+				padding: 0.6rem 0.75rem;
+				border: 1px solid var(--line);
+				text-align: left;
+				vertical-align: top;
+			}
+
+			code {
+				color: var(--accent);
+				font-family: Consolas, Menlo, monospace;
+				font-size: 0.95em;
+				overflow-wrap: anywhere;
+			}
+
+			td code {
+				white-space: nowrap;
+				user-select: all;
+			}
+
+			a {
+				color: var(--accent);
+			}
+
+			@media (max-width: 34rem) {
+				tr {
+					display: grid;
+				}
+
+				thead {
+					display: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<nav aria-label="Language">
+			<a href="#uk">Українська</a>
+			<a href="#ru">Русский</a>
+			<a href="#en">English</a>
+		</nav>
+
+		<main id="uk" lang="uk">
+			<h1>Як встановити розширення Vocabulary</h1>
+			<p>Версія {{version}}. Підходить для Chrome, Edge та Opera на комп'ютері. Встановлення займе кілька хвилин.</p>
+
+			<ol>
+				<li>
+					<b>Розпакуйте архів</b> у постійну папку, наприклад у «Документи». Браузер щоразу читає розширення звідти, тому не
+					видаляйте й не переміщуйте її.
+				</li>
+				<li>
+					<b>Відкрийте сторінку розширень.</b> Скопіюйте адресу для свого браузера й вставте її в нову вкладку: з цієї
+					сторінки вона не відкриється.
+					<table>
+						<thead>
+							<tr><th>Браузер</th><th>Адреса</th><th>Перемикач</th><th>Кнопка</th></tr>
+						</thead>
+						<tbody>
+							<tr><td>Chrome</td><td><code>chrome://extensions</code></td><td>угорі праворуч</td><td>«Завантажити розпаковане розширення»</td></tr>
+							<tr><td>Edge</td><td><code>edge://extensions</code></td><td>унизу ліворуч</td><td>«Завантажити в розпакованому вигляді»</td></tr>
+							<tr><td>Opera</td><td><code>opera://extensions</code></td><td>угорі праворуч</td><td>«Завантажити розпаковане розширення»</td></tr>
+						</tbody>
+					</table>
+				</li>
+				<li><b>Увімкніть «Режим розробника»</b> й не вимикайте його: без нього браузер вимкне розширення.</li>
+				<li>
+					<b>Натисніть кнопку з таблиці</b> й виберіть папку <code>extension</code> з розпакованого архіву. У списку з'явиться
+					Vocabulary.
+				</li>
+				<li><b>Закріпіть значок.</b> Натисніть піктограму розширень праворуч від адресного рядка й закріпіть Vocabulary.</li>
+				<li>
+					<b>Перевірте.</b> Відкрийте або оновіть сторінку англійською та двічі клацніть слово. Поруч з'являться кнопки «Слово»
+					і «Абзац».
+				</li>
+			</ol>
+
+			<h2>Словник</h2>
+			<p>
+				Перекладати можна без акаунта. Щоб зберігати слова, увійдіть на сайті Vocabulary в цьому самому браузері. Ця версія
+				працює із сайтом за адресою <code>{{site}}</code>.
+			</p>
+
+			<h2>Додаткові дозволи</h2>
+			<ul>
+				<li><b>PDF з комп'ютера:</b> на сторінці розширень відкрийте подробиці Vocabulary й увімкніть доступ до URL-адрес файлів.</li>
+				<li>
+					<b>Пошук у Opera:</b> там само ввімкніть «Дозволити доступ до сторінок із результатами пошуку», інакше Opera не пустить
+					розширення на сторінки Google і Bing.
+				</li>
+			</ul>
+
+			<h2>Як оновити</h2>
+			<p>
+				Завантажте новий архів і замініть вміст тієї самої папки <code>extension</code>. На сторінці розширень натисніть «Оновити»,
+				потім оновіть відкриті вкладки.
+			</p>
+
+			<h2>Якщо не працює</h2>
+			<ul>
+				<li><b>Браузер не знаходить маніфест.</b> Вибрано не ту папку: потрібна та, де лежить файл <code>manifest.json</code>.</li>
+				<li><b>Кнопки не з'являються.</b> Оновіть сторінку: вкладки, відкриті до встановлення, іноді треба перезавантажити.</li>
+				<li><b>Розширення зникло.</b> Перевірте, чи ввімкнено режим розробника й чи на місці папка.</li>
+			</ul>
+		</main>
+
+		<main id="ru" lang="ru">
+			<h1>Как установить расширение Vocabulary</h1>
+			<p>Версия {{version}}. Подходит для Chrome, Edge и Opera на компьютере. Установка займёт несколько минут.</p>
+
+			<ol>
+				<li>
+					<b>Распакуйте архив</b> в постоянную папку, например в «Документы». Браузер каждый раз читает расширение оттуда,
+					поэтому не удаляйте и не перемещайте её.
+				</li>
+				<li>
+					<b>Откройте страницу расширений.</b> Скопируйте адрес для своего браузера и вставьте его в новую вкладку: с этой
+					страницы он не откроется.
+					<table>
+						<thead>
+							<tr><th>Браузер</th><th>Адрес</th><th>Переключатель</th><th>Кнопка</th></tr>
+						</thead>
+						<tbody>
+							<tr><td>Chrome</td><td><code>chrome://extensions</code></td><td>вверху справа</td><td>«Загрузить распакованное расширение»</td></tr>
+							<tr><td>Edge</td><td><code>edge://extensions</code></td><td>внизу слева</td><td>«Загрузить распакованное»</td></tr>
+							<tr><td>Opera</td><td><code>opera://extensions</code></td><td>вверху справа</td><td>«Загрузить распакованное расширение»</td></tr>
+						</tbody>
+					</table>
+				</li>
+				<li><b>Включите «Режим разработчика»</b> и не выключайте его: без него браузер отключит расширение.</li>
+				<li>
+					<b>Нажмите кнопку из таблицы</b> и выберите папку <code>extension</code> из распакованного архива. В списке появится
+					Vocabulary.
+				</li>
+				<li><b>Закрепите значок.</b> Нажмите значок расширений справа от адресной строки и закрепите Vocabulary.</li>
+				<li>
+					<b>Проверьте.</b> Откройте или обновите страницу на английском и дважды щёлкните слово. Рядом появятся кнопки «Слово» и
+					«Абзац».
+				</li>
+			</ol>
+
+			<h2>Словарь</h2>
+			<p>
+				Переводить можно без аккаунта. Чтобы сохранять слова, войдите на сайте Vocabulary в этом же браузере. Эта версия работает с
+				сайтом по адресу <code>{{site}}</code>.
+			</p>
+
+			<h2>Дополнительные разрешения</h2>
+			<ul>
+				<li><b>PDF с компьютера:</b> на странице расширений откройте подробности Vocabulary и включите доступ к файловым ссылкам.</li>
+				<li>
+					<b>Поиск в Opera:</b> там же включите «Разрешить доступ к результатам на странице поиска», иначе Opera не пустит
+					расширение на страницы Google и Bing.
+				</li>
+			</ul>
+
+			<h2>Как обновить</h2>
+			<p>
+				Скачайте новый архив и замените содержимое той же папки <code>extension</code>. На странице расширений нажмите «Обновить»,
+				затем обновите открытые вкладки.
+			</p>
+
+			<h2>Если не работает</h2>
+			<ul>
+				<li><b>Браузер не находит манифест.</b> Выбрана не та папка: нужна та, где лежит файл <code>manifest.json</code>.</li>
+				<li><b>Кнопки не появляются.</b> Обновите страницу: вкладки, открытые до установки, иногда нужно перезагрузить.</li>
+				<li><b>Расширение исчезло.</b> Проверьте, включён ли режим разработчика и на месте ли папка.</li>
+			</ul>
+		</main>
+
+		<main id="en" lang="en">
+			<h1>How to install the Vocabulary extension</h1>
+			<p>Version {{version}}. It works in Chrome, Edge and Opera on a computer. Installing takes a few minutes.</p>
+
+			<ol>
+				<li>
+					<b>Unpack the archive</b> into a permanent folder, for example Documents. The browser reads the extension from there every
+					time, so do not delete or move it.
+				</li>
+				<li>
+					<b>Open the extensions page.</b> Copy the address for your browser and paste it into a new tab: it cannot be opened from
+					this page.
+					<table>
+						<thead>
+							<tr><th>Browser</th><th>Address</th><th>Switch</th><th>Button</th></tr>
+						</thead>
+						<tbody>
+							<tr><td>Chrome</td><td><code>chrome://extensions</code></td><td>top right</td><td>“Load unpacked”</td></tr>
+							<tr><td>Edge</td><td><code>edge://extensions</code></td><td>bottom left</td><td>“Load unpacked”</td></tr>
+							<tr><td>Opera</td><td><code>opera://extensions</code></td><td>top right</td><td>“Load unpacked”</td></tr>
+						</tbody>
+					</table>
+				</li>
+				<li><b>Turn on “Developer mode”</b> and leave it on: without it the browser disables the extension.</li>
+				<li>
+					<b>Press the button from the table</b> and choose the <code>extension</code> folder of the unpacked archive. Vocabulary
+					appears in the list.
+				</li>
+				<li><b>Pin the icon.</b> Press the extensions icon to the right of the address bar and pin Vocabulary.</li>
+				<li>
+					<b>Check it.</b> Open or reload a page in English and double-click a word. The buttons “Word” and “Paragraph” appear next
+					to it.
+				</li>
+			</ol>
+
+			<h2>Your vocabulary</h2>
+			<p>
+				You can translate without an account. To save words, sign in on the Vocabulary site in the same browser. This version works
+				with the site at <code>{{site}}</code>.
+			</p>
+
+			<h2>Extra permissions</h2>
+			<ul>
+				<li><b>PDF files from your computer:</b> on the extensions page open the details of Vocabulary and turn on access to file URLs.</li>
+				<li>
+					<b>Search in Opera:</b> in the same place turn on “Allow access to search page results”, otherwise Opera keeps the extension
+					off Google and Bing pages.
+				</li>
+			</ul>
+
+			<h2>How to update</h2>
+			<p>
+				Download the new archive and replace the contents of the same <code>extension</code> folder. Press “Update” on the extensions
+				page, then reload the open tabs.
+			</p>
+
+			<h2>If it does not work</h2>
+			<ul>
+				<li><b>The browser cannot find the manifest.</b> It is the wrong folder: choose the one with the file <code>manifest.json</code>.</li>
+				<li><b>The buttons do not appear.</b> Reload the page: tabs opened before the installation sometimes need it.</li>
+				<li><b>The extension is gone.</b> Check that developer mode is on and the folder is in its place.</li>
+			</ul>
+		</main>
+
+		<script>
+			const pages = [...document.querySelectorAll("main")];
+
+			const show = () => {
+				const wanted = [location.hash.slice(1), ...navigator.languages.map((tag) => tag.slice(0, 2)), "en"];
+				const language = wanted.find((code) => pages.some((page) => page.id === code));
+
+				document.documentElement.lang = language;
+				for (const page of pages) page.hidden = page.id !== language;
+				for (const link of document.querySelectorAll("nav a")) {
+					if (link.hash === `#${language}`) link.setAttribute("aria-current", "true");
+					else link.removeAttribute("aria-current");
+				}
+				scrollTo(0, 0);
+			};
+
+			addEventListener("hashchange", show);
+			show();
+		</script>
+	</body>
+</html>
