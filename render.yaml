@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: vocabulary-wordflow
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /
+    envVars:
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Smtp__Host
+        value: smtp-relay.brevo.com
+      - key: Smtp__Port
+        value: 2525
+      - key: Smtp__EnableSsl
+        value: true
+      - key: Smtp__UserName
+        sync: false
+      - key: Smtp__Password
+        sync: false
+      - key: Smtp__From
+        sync: false
+      - key: Cloudflare__AccountId
+        sync: false
+      - key: Cloudflare__ApiToken
+        sync: false
+      - key: SeedUser__Enabled
+        value: false
+      - key: Logging__LogLevel__Microsoft.AspNetCore
+        value: Warning
+      - key: Logging__LogLevel__Microsoft.EntityFrameworkCore
+        value: Warning

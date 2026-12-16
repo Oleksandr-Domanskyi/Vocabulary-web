@@ -1,66 +1,80 @@
+using NSubstitute;
+using Vocabulary.Core.Entity.Picture;
 using Vocabulary.Infrastructure.Pictures;
+using Vocabulary.Infrastructure.Repository;
 
 namespace Vocabulary.Tests;
 
 public sealed class PictureStorageTests : IDisposable
 {
+    private static readonly byte[] Bytes = [1, 2, 3];
+
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"vocabulary-tests-{Guid.NewGuid():N}");
     private readonly Guid _owner = Guid.NewGuid();
+    private readonly IWordPictureRepository _repository = Substitute.For<IWordPictureRepository>();
     private readonly PictureStorage _storage;
 
-    public PictureStorageTests() => _storage = new PictureStorage(_folder);
+    public PictureStorageTests()
+    {
+        _storage = new PictureStorage(_repository);
+        Directory.CreateDirectory(_folder);
+    }
 
     [Fact]
     public async Task A_saved_picture_has_a_link_that_the_word_accepts()
     {
-        var link = await Save(_owner);
+        var link = await _storage.SaveAsync(_owner, Bytes, "webp", CancellationToken.None);
 
         Assert.True(PictureStorage.IsStoredLink(link));
-        Assert.True(File.Exists(FileOf(link)));
+        await _repository.Received(1).AddAsync(
+            Arg.Is<WordPicture>(x => x.OwnerId == _owner && link.EndsWith(x.Name) && x.Content == Bytes),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task The_owner_deletes_the_picture()
     {
-        var link = await Save(_owner);
+        await _storage.DeleteAsync($"{PictureStorage.LinkPrefix(_owner)}a.webp", _owner, CancellationToken.None);
 
-        _storage.Delete(link, _owner);
-
-        Assert.False(File.Exists(FileOf(link)));
+        await DeletedExactly("a.webp");
     }
 
     [Fact]
     public async Task Another_user_cannot_delete_the_picture()
     {
-        var link = await Save(_owner);
+        await _storage.DeleteAsync($"{PictureStorage.LinkPrefix(_owner)}a.webp", Guid.NewGuid(), CancellationToken.None);
 
-        _storage.Delete(link, Guid.NewGuid());
-
-        Assert.True(File.Exists(FileOf(link)));
-    }
-
-    [Fact]
-    public void A_link_cannot_lead_out_of_the_folder()
-    {
-        var outside = Path.Combine(_folder, "secret.png");
-        File.WriteAllText(outside, "secret");
-        Directory.CreateDirectory(Path.Combine(_folder, _owner.ToString("N")));
-
-        _storage.Delete($"{PictureStorage.LinkPrefix(_owner)}../secret.png", _owner);
-
-        Assert.True(File.Exists(outside));
+        await _repository.DidNotReceiveWithAnyArgs().DeleteAsync(default, default!, default);
     }
 
     [Fact]
     public async Task Deleting_everything_keeps_the_pictures_still_in_use()
     {
-        var used = await Save(_owner);
-        var unused = await Save(_owner);
+        _repository.GetNamesAsync(_owner, Arg.Any<CancellationToken>()).Returns(["used.webp", "unused.webp"]);
 
-        _storage.DeleteAll(_owner, [used]);
+        await _storage.DeleteAllAsync(_owner, [$"{PictureStorage.LinkPrefix(_owner)}used.webp"], CancellationToken.None);
 
-        Assert.True(File.Exists(FileOf(used)));
-        Assert.False(File.Exists(FileOf(unused)));
+        await DeletedExactly("unused.webp");
+    }
+
+    [Fact]
+    public async Task Only_new_pictures_are_taken_from_the_old_folder()
+    {
+        var saved = $"{Guid.NewGuid():N}.webp";
+        var added = $"{Guid.NewGuid():N}.png";
+        var ownFolder = Directory.CreateDirectory(Path.Combine(_folder, _owner.ToString("N"))).FullName;
+
+        foreach (var name in new[] { saved, added, "notes.txt" })
+            await File.WriteAllBytesAsync(Path.Combine(ownFolder, name), Bytes);
+
+        _repository.GetNamesAsync(_owner, Arg.Any<CancellationToken>()).Returns([saved]);
+
+        await _storage.ImportAsync(_folder, CancellationToken.None);
+
+        await _repository.ReceivedWithAnyArgs(1).AddAsync(default!, default);
+        await _repository.Received(1).AddAsync(
+            Arg.Is<WordPicture>(x => x.OwnerId == _owner && x.Name == added && x.Content.SequenceEqual(Bytes)),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -74,7 +88,9 @@ public sealed class PictureStorageTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    private Task<string> Save(Guid owner) => _storage.SaveAsync(owner, [1, 2, 3], "webp", CancellationToken.None);
-
-    private string FileOf(string link) => Path.Combine(_folder, link[PictureStorage.UrlPrefix.Length..]);
+    private Task DeletedExactly(string name) =>
+        _repository.Received(1).DeleteAsync(
+            _owner,
+            Arg.Is<IReadOnlyCollection<string>>(names => names.SequenceEqual(new[] { name })),
+            Arg.Any<CancellationToken>());
 }

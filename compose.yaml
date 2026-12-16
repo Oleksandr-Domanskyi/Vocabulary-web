@@ -4,7 +4,7 @@ x-backend: &backend
   image: vocabulary-backend
   build:
     context: .
-    dockerfile: Backend/Dockerfile
+    target: backend
   environment:
     ConnectionStrings__Default: Host=database;Database=vocabulary;Username=vocabulary;Password=${DATABASE_PASSWORD:?}
     Jwt__Issuer: ${SITE_URL:?}
@@ -49,7 +49,6 @@ services:
   backend:
     <<: *backend
     volumes:
-      - pictures:/data/pictures
       - logs:/data/logs
     depends_on:
       migrations:
@@ -60,7 +59,7 @@ services:
     image: vocabulary-site
     build:
       context: .
-      dockerfile: Frontend/Dockerfile
+      target: site
     environment:
       SITE_URL: ${SITE_URL:?}
     ports:
@@ -74,6 +73,5 @@ services:
 
 volumes:
   database:
-  pictures:
   logs:
   certificates:

@@ -16,7 +16,7 @@ partial class VocabularyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215155243_WordProgress";
+    public override string LastMigrationId => "20261216161606_WordPictures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,24 @@ partial class VocabularyDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Vocabulary.Core.Entity.Picture.WordPicture", b =>
+            {
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.HasKey("OwnerId", "Name");
+
+                b.ToTable("WordPictures", "Vocabulary");
+            });
 
         modelBuilder.Entity("Vocabulary.Core.Entity.Progress.WordProgress", b =>
             {

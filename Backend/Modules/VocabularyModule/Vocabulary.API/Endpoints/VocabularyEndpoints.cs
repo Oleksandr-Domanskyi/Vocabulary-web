@@ -147,7 +147,8 @@ public static class VocabularyEndpoints
         UpdateVocabularyRequest request,
         ClaimsPrincipal user,
         IMediator mediator,
-        PictureStorage pictures)
+        PictureStorage pictures,
+        CancellationToken cancellationToken)
     {
         var existing = await mediator.Send(new GetVocabularyByIdQuery(id));
 
@@ -160,7 +161,8 @@ public static class VocabularyEndpoints
         var command = new UpdateVocabularyCommand(id, request);
         var result = await mediator.Send(command);
 
-        if (existing.ImageUrl != request.ImageUrl) pictures.Delete(existing.ImageUrl, PictureOwner(user, existing.UserId));
+        if (existing.ImageUrl != request.ImageUrl)
+            await pictures.DeleteAsync(existing.ImageUrl, PictureOwner(user, existing.UserId), cancellationToken);
 
         return Results.Ok(result);
     }
@@ -169,7 +171,8 @@ public static class VocabularyEndpoints
         Guid id,
         ClaimsPrincipal user,
         IMediator mediator,
-        PictureStorage pictures)
+        PictureStorage pictures,
+        CancellationToken cancellationToken)
     {
         var existing = await mediator.Send(new GetVocabularyByIdQuery(id));
 
@@ -181,7 +184,7 @@ public static class VocabularyEndpoints
 
         var result = await mediator.Send(new DeleteVocabularyCommand(id));
 
-        if (result) pictures.Delete(existing.ImageUrl, PictureOwner(user, existing.UserId));
+        if (result) await pictures.DeleteAsync(existing.ImageUrl, PictureOwner(user, existing.UserId), cancellationToken);
 
         return result ? Results.NoContent() : Results.NotFound();
     }

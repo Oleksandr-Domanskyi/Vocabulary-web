@@ -10,7 +10,10 @@
 	@backend path /api/* /pictures/*
 
 	handle @backend {
-		reverse_proxy backend:8080
+		reverse_proxy {$BACKEND} {
+			header_up X-Forwarded-For {$CLIENT_IP}
+			lb_try_duration 90s
+		}
 	}
 
 	handle {

@@ -14,16 +14,18 @@ builder.Services.AddSwaggerExtension();
 
 var app = builder.Build();
 
-if (args.Contains("migrate"))
+var onlyMigrate = args.Contains("migrate");
+
+if (onlyMigrate || app.Configuration.GetValue<bool>("MigrateOnStart"))
 {
     await app.MigrateUserDatabaseAsync();
     await app.MigrateVocabularyDatabaseAsync();
-
-    return;
 }
 
+if (onlyMigrate)
+    return;
+
 app.UseCorsExtension();
-app.UsePictureFiles();
 app.UseRateLimiter();
 app.UseRequestLanguage();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -34,6 +36,7 @@ if (userId is not null)
     await app.SeedUserVocabularyAsync(userId);
 
 app.MapApplicationEndpoints();
+app.MapPictureFiles();
 
 if (app.Environment.IsDevelopment())
 {

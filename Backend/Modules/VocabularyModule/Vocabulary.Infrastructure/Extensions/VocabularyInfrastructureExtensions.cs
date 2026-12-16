@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Vocabulary.Infrastructure.Data;
 using Vocabulary.Infrastructure.External.Cloudflare;
 using Vocabulary.Infrastructure.External.Pollinations;
@@ -12,8 +11,6 @@ namespace Vocabulary.Infrastructure.Extensions;
 
 public static class VocabularyInfrastructureExtensions
 {
-    private const string PicturesPathKey = "Pictures:Path";
-    private const string DefaultPicturesPath = "pictures";
     private static readonly TimeSpan ExternalTimeout = TimeSpan.FromSeconds(90);
 
     public static void AddVocabularyInfrastructure(this IServiceCollection services, IConfiguration configuration)
@@ -22,10 +19,8 @@ public static class VocabularyInfrastructureExtensions
 
         services.AddScoped<IVocabularyRepository, VocabularyRepository>();
         services.AddScoped<IWordProgressRepository, WordProgressRepository>();
-
-        services.AddSingleton(provider => new PictureStorage(Path.Combine(
-            provider.GetRequiredService<IHostEnvironment>().ContentRootPath,
-            configuration[PicturesPathKey] ?? DefaultPicturesPath)));
+        services.AddScoped<IWordPictureRepository, WordPictureRepository>();
+        services.AddScoped<PictureStorage>();
 
         services.Configure<CloudflareOptions>(configuration.GetSection(CloudflareOptions.Section));
 

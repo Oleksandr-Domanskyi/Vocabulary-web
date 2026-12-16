@@ -17,6 +17,6 @@ public sealed class UserDeletingEventHandler(
 
         var usedByCatalog = await repository.GetPictureLinksAsync(PictureStorage.LinkPrefix(notification.UserId));
 
-        pictures.DeleteAll(notification.UserId, usedByCatalog);
+        await pictures.DeleteAllAsync(notification.UserId, usedByCatalog, cancellationToken);
     }
 }

@@ -248,7 +248,7 @@ Everything at once: the database, the backend, and the site behind a Caddy proxy
 1. Copy `.env.example` to `.env` and fill in `DATABASE_PASSWORD` and `JWT_KEY`.
 2. Run `docker compose up -d --build` and open http://localhost.
 
-The same command updates a running copy: new migrations are applied before the backend starts. The database, pictures and logs are kept in volumes, which `docker compose down -v` deletes.
+The same command updates a running copy: new migrations are applied before the backend starts. The database (with the pictures of words) and the logs are kept in volumes, which `docker compose down -v` deletes.
 
 On a server, point a domain to it, open ports 80 and 443 and set `SITE_URL=https://your.domain`: Caddy gets the certificate itself. To make a registered user an administrator, run this with their email and sign in again:
 
@@ -259,6 +259,19 @@ SELECT u."Id", r."Id" FROM "User"."AspNetUsers" u, "User"."AspNetRoles" r
 WHERE u."Email" = 'you@example.com' AND r."Name" = 'Admin';
 SQL
 ```
+
+### Render
+
+The site also runs on free services: `render.yaml` describes one container with the site and the backend on [Render](https://render.com), the database is on [Neon](https://neon.com) and letters go through [Brevo](https://www.brevo.com), because free Render blocks the usual mail ports. In Render choose New, then Blueprint, select the repository and fill in the asked values:
+
+| Value | Where it comes from |
+|---|---|
+| `ConnectionStrings__Default` | Neon, Connect: the .NET string, with connection pooling off |
+| `Smtp__UserName`, `Smtp__Password` | Brevo, SMTP & API: the login and the SMTP key |
+| `Smtp__From` | `Vocabulary <address>` with a sender verified in Brevo |
+| `Cloudflare__AccountId`, `Cloudflare__ApiToken` | Optional, Workers AI |
+
+A free service sleeps after 15 minutes without visitors, and the next visit waits for it to start.
 
 The sections below are for development without Docker.
 
@@ -281,7 +294,6 @@ The sections below are for development without Docker.
 | `SeedUser:Enabled`, `SeedUser:Email`, `SeedUser:UserName`, `SeedUser:Password` | yes | A demo user; keep `Enabled` false in production |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | no | Token lifetimes, 15 minutes and 30 days by default |
 | `Cloudflare:AccountId`, `Cloudflare:ApiToken` | no | Workers AI for pictures; without them Pollinations draws |
-| `Pictures:Path` | no | Where pictures are stored, `pictures` by default |
 | `Smtp:Host`, `Smtp:From`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, `Smtp:EnableSsl` | no | Mail server for confirmation codes (port 587 with STARTTLS by default); without it the codes are written to the console in Development |
 | `Logs:Path` | no | Folder of the log files, `logs` by default; a file a day, the last 14 are kept |
 

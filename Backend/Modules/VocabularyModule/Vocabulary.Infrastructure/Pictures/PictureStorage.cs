@@ -1,61 +1,66 @@
 using System.Text.RegularExpressions;
+using Vocabulary.Core.Entity.Picture;
+using Vocabulary.Infrastructure.Repository;
 
 namespace Vocabulary.Infrastructure.Pictures;
 
-public sealed partial class PictureStorage
+public sealed partial class PictureStorage(IWordPictureRepository repository)
 {
     public const string UrlPrefix = "/pictures/";
     public const int MaxBytes = 2 * 1024 * 1024;
 
-    public PictureStorage(string root)
-    {
-        Root = Path.GetFullPath(root);
-        Directory.CreateDirectory(Root);
-    }
-
-    public string Root { get; }
+    private readonly IWordPictureRepository _repository = repository;
 
     public async Task<string> SaveAsync(Guid owner, byte[] bytes, string extension, CancellationToken cancellationToken)
     {
-        var folder = Path.Combine(Root, owner.ToString("N"));
         var name = $"{Guid.NewGuid():N}.{extension}";
 
-        Directory.CreateDirectory(folder);
-        await File.WriteAllBytesAsync(Path.Combine(folder, name), bytes, cancellationToken);
+        await _repository.AddAsync(new WordPicture { OwnerId = owner, Name = name, Content = bytes }, cancellationToken);
 
-        return $"{UrlPrefix}{owner:N}/{name}";
+        return $"{LinkPrefix(owner)}{name}";
     }
 
-    public void Delete(string? url, Guid owner)
+    public Task<byte[]?> FindAsync(Guid owner, string name, CancellationToken cancellationToken) =>
+        _repository.GetContentAsync(owner, name, cancellationToken);
+
+    public async Task DeleteAsync(string? url, Guid owner, CancellationToken cancellationToken)
     {
         var ownPrefix = LinkPrefix(owner);
 
         if (url is null || !url.StartsWith(ownPrefix, StringComparison.Ordinal)) return;
 
-        var name = url[ownPrefix.Length..];
-
-        if (!FileName().IsMatch(name)) return;
-
-        try
-        {
-            File.Delete(Path.Combine(Root, owner.ToString("N"), name));
-        }
-        catch (IOException)
-        {
-        }
+        await _repository.DeleteAsync(owner, [url[ownPrefix.Length..]], cancellationToken);
     }
 
-    public void DeleteAll(Guid owner, IReadOnlyCollection<string> except)
+    public async Task DeleteAllAsync(Guid owner, IReadOnlyCollection<string> except, CancellationToken cancellationToken)
     {
-        var folder = Path.Combine(Root, owner.ToString("N"));
+        var names = await _repository.GetNamesAsync(owner, cancellationToken);
 
+        names.ExceptWith(except.Select(link => link[LinkPrefix(owner).Length..]));
+
+        await _repository.DeleteAsync(owner, names, cancellationToken);
+    }
+
+    public async Task ImportAsync(string folder, CancellationToken cancellationToken)
+    {
         if (!Directory.Exists(folder)) return;
 
-        foreach (var name in Directory.EnumerateFiles(folder).Select(path => Path.GetFileName(path)))
+        foreach (var ownFolder in Directory.EnumerateDirectories(folder))
         {
-            var link = $"{LinkPrefix(owner)}{name}";
+            if (!Guid.TryParseExact(Path.GetFileName(ownFolder), "N", out var owner)) continue;
 
-            if (!except.Contains(link)) Delete(link, owner);
+            var saved = await _repository.GetNamesAsync(owner, cancellationToken);
+
+            foreach (var file in Directory.EnumerateFiles(ownFolder))
+            {
+                var name = Path.GetFileName(file);
+
+                if (saved.Contains(name) || !FileName().IsMatch(name)) continue;
+
+                var bytes = await File.ReadAllBytesAsync(file, cancellationToken);
+
+                await _repository.AddAsync(new WordPicture { OwnerId = owner, Name = name, Content = bytes }, cancellationToken);
+            }
         }
     }
 
