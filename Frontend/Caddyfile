@@ -1,0 +1,27 @@
+{$SITE_URL} {
+	encode
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	@backend path /api/* /pictures/*
+
+	handle @backend {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+
+		@built path /assets/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+
+		@page path / /index.html
+		header @page Cache-Control no-cache
+
+		file_server
+	}
+}

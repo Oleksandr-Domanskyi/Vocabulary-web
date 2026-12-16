@@ -1,0 +1,79 @@
+name: vocabulary
+
+x-backend: &backend
+  image: vocabulary-backend
+  build:
+    context: .
+    dockerfile: Backend/Dockerfile
+  environment:
+    ConnectionStrings__Default: Host=database;Database=vocabulary;Username=vocabulary;Password=${DATABASE_PASSWORD:?}
+    Jwt__Issuer: ${SITE_URL:?}
+    Jwt__Audience: ${SITE_URL:?}
+    Jwt__Key: ${JWT_KEY:?}
+    Cors__AllowedOrigins__0: ${SITE_URL:?}
+    SeedUser__Enabled: "false"
+    Smtp__Host: ${SMTP_HOST:-}
+    Smtp__Port: ${SMTP_PORT:-587}
+    Smtp__EnableSsl: "true"
+    Smtp__UserName: ${SMTP_USERNAME:-}
+    Smtp__Password: ${SMTP_PASSWORD:-}
+    Smtp__From: ${SMTP_FROM:-}
+    Cloudflare__AccountId: ${CLOUDFLARE_ACCOUNT_ID:-}
+    Cloudflare__ApiToken: ${CLOUDFLARE_API_TOKEN:-}
+    Logging__LogLevel__Microsoft.AspNetCore: Warning
+    Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: vocabulary
+      POSTGRES_USER: vocabulary
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vocabulary"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrations:
+    <<: *backend
+    command: ["migrate"]
+    depends_on:
+      database:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    volumes:
+      - pictures:/data/pictures
+      - logs:/data/logs
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  site:
+    image: vocabulary-site
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+    environment:
+      SITE_URL: ${SITE_URL:?}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  database:
+  pictures:
+  logs:
+  certificates:

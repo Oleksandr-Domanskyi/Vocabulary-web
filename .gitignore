@@ -57,9 +57,6 @@ TestResults/
 appsettings.json
 appsettings.Development.json
 
-# Entity Framework migrations
-**/Migrations/
-
 # Frontend dependencies
 node_modules/
 

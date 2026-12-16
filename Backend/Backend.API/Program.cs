@@ -14,6 +14,14 @@ builder.Services.AddSwaggerExtension();
 
 var app = builder.Build();
 
+if (args.Contains("migrate"))
+{
+    await app.MigrateUserDatabaseAsync();
+    await app.MigrateVocabularyDatabaseAsync();
+
+    return;
+}
+
 app.UseCorsExtension();
 app.UsePictureFiles();
 app.UseRateLimiter();

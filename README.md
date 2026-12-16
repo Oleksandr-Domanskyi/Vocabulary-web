@@ -241,9 +241,30 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 
 ## Getting Started
 
+### Docker
+
+Everything at once: the database, the backend, and the site behind a Caddy proxy. Only Docker is needed.
+
+1. Copy `.env.example` to `.env` and fill in `DATABASE_PASSWORD` and `JWT_KEY`.
+2. Run `docker compose up -d --build` and open http://localhost.
+
+The same command updates a running copy: new migrations are applied before the backend starts. The database, pictures and logs are kept in volumes, which `docker compose down -v` deletes.
+
+On a server, point a domain to it, open ports 80 and 443 and set `SITE_URL=https://your.domain`: Caddy gets the certificate itself. To make a registered user an administrator, run this with their email and sign in again:
+
+```bash
+docker compose exec -T database psql -U vocabulary <<'SQL'
+INSERT INTO "User"."AspNetUserRoles" ("UserId", "RoleId")
+SELECT u."Id", r."Id" FROM "User"."AspNetUsers" u, "User"."AspNetRoles" r
+WHERE u."Email" = 'you@example.com' AND r."Name" = 'Admin';
+SQL
+```
+
+The sections below are for development without Docker.
+
 ### Requirements
 
-- .NET 11 SDK and the `dotnet-ef` tool
+- .NET 11 SDK (and the `dotnet-ef` tool to add migrations)
 - PostgreSQL
 - Node.js
 
@@ -264,14 +285,10 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 | `Smtp:Host`, `Smtp:From`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, `Smtp:EnableSsl` | no | Mail server for confirmation codes (port 587 with STARTTLS by default); without it the codes are written to the console in Development |
 | `Logs:Path` | no | Folder of the log files, `logs` by default; a file a day, the last 14 are kept |
 
-Migrations are not in the repository either. Create and apply them for both modules:
+Apply the migrations of both modules:
 
 ```bash
-dotnet ef migrations add Initial --context VocabularyDbContext --project Backend/Modules/VocabularyModule/Vocabulary.Infrastructure --startup-project Backend/Backend.API
-dotnet ef migrations add Initial --context UserDbContext --project Backend/Modules/UserModule/User.Infrastructure --startup-project Backend/Backend.API
-
-dotnet ef database update --context VocabularyDbContext --project Backend/Modules/VocabularyModule/Vocabulary.Infrastructure --startup-project Backend/Backend.API
-dotnet ef database update --context UserDbContext --project Backend/Modules/UserModule/User.Infrastructure --startup-project Backend/Backend.API
+dotnet run --project Backend/Backend.API -- migrate
 ```
 
 Then start the API (http://localhost:5282, Swagger at `/swagger` in development):

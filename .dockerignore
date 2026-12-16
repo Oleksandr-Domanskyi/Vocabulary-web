@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/.env
+**/*.local
+**/appsettings*.json
+**/.git
+**/.vs
+**/.vscode
+Backend/Tests
+Backend/Backend.API/logs
+Backend/Backend.API/pictures
+Extension
+docs
