@@ -9,6 +9,7 @@ internal static class PromptFiles
     public static readonly string PictureScene = Read("picture-scene.txt");
     public static readonly string Definition = Read("definition.txt");
     private static readonly string DefinitionTranslationTemplate = Read("definition-translation.txt");
+    private static readonly string TextTranslationTemplate = Read("text-translation.txt");
 
     public static readonly PromptLimits Limits =
         JsonSerializer.Deserialize<PromptLimits>(Read("limits.json"), new JsonSerializerOptions(JsonSerializerDefaults.Web))
@@ -16,6 +17,9 @@ internal static class PromptFiles
 
     public static string DefinitionTranslation(string language) =>
         DefinitionTranslationTemplate.Replace(LanguagePlaceholder, language);
+
+    public static string TextTranslation(string language) =>
+        TextTranslationTemplate.Replace(LanguagePlaceholder, language);
 
     public static string WordQuestion(string word, string? definition, string? example) =>
         $"Word: \"{word.Trim()}\"\nMeaning: {definition}" +

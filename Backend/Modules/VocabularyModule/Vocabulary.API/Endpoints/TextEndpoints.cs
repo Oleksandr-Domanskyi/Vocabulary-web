@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Vocabulary.API.Extensions;
 using Vocabulary.API.Routes;
 using Vocabulary.Application.CQRS.Query.GetDetailedDefinition;
+using Vocabulary.Application.CQRS.Query.TranslateText;
 using Vocabulary.Core.DTO.Request.Text;
 using Vocabulary.Core.DTO.Response.Text;
 
@@ -25,6 +26,13 @@ public static class TextEndpoints
             .Produces<DefinitionResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost(TextRoutes.TranslationRoute, TranslateText)
+            .WithName(RouteNames.TranslateText)
+            .WithSummary("Translate the paragraphs of an English text with Workers AI")
+            .Produces<TranslationTextResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetDetailedDefinition(
@@ -32,4 +40,10 @@ public static class TextEndpoints
         IMediator mediator,
         CancellationToken cancellationToken) =>
         Results.Ok(await mediator.Send(new GetDetailedDefinitionQuery(request), cancellationToken));
+
+    private static async Task<IResult> TranslateText(
+        TranslationRequest request,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await mediator.Send(new TranslateTextQuery(request), cancellationToken));
 }

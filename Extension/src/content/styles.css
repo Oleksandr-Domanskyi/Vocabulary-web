@@ -17,6 +17,7 @@
 	--warn-fill: color-mix(in srgb, var(--learning) 10%, transparent);
 	--on-known: #10261a;
 	--known-fill: color-mix(in srgb, var(--known) 10%, transparent);
+	--saved-line: #3fae78;
 	--accent-ring: color-mix(in srgb, var(--accent) 25%, transparent);
 	--card-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
 	--panel-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
@@ -392,9 +393,26 @@ button {
 	background: var(--fill-hover);
 }
 
-.token.selected {
+.mark {
+	border-bottom: 2px solid var(--saved-line);
+}
+
+.mark.selected {
+	padding: 2px 3px;
+	margin: 0 -1px;
+
 	color: var(--on-action);
 	background: var(--accent);
+
+	border-bottom: 0;
+	border-radius: 4px;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+.mark.selected .token:hover {
+	color: inherit;
+	background: none;
 }
 
 .passage-toggle {
@@ -1207,12 +1225,6 @@ mark {
 	50% {
 		transform: scale(1.15);
 	}
-}
-
-.token.saved {
-	text-decoration: underline dotted var(--known);
-	text-decoration-thickness: 1.5px;
-	text-underline-offset: 3px;
 }
 
 @keyframes fadeIn {

@@ -1,6 +1,28 @@
 import type { AiSettings } from "../ai";
-import { request } from "../client";
-import { fallbackScene, SCENE_SCHEMA, SCENE_SYSTEM, sceneQuestion } from "./prompts";
+import { ApiError, request } from "../client";
+import { PAINTER_RETRY_MS, PAINTER_TRIES } from "./config";
+import { SCENE_SCHEMA, SCENE_SYSTEM, sceneQuestion } from "./prompts";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const askServer = async (word: string, definition: string, example: string) => {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			const { scene } = await request<{ scene: string }>("/pictures/scene", {
+				method: "POST",
+				body: { word, definition, example },
+			});
+
+			return scene;
+		} catch (error) {
+			const busy = error instanceof ApiError && error.status === 503;
+
+			if (!busy || attempt >= PAINTER_TRIES) throw error;
+
+			await wait(PAINTER_RETRY_MS);
+		}
+	}
+};
 
 export const describeScene = async (settings: AiSettings | null, word: string, definition: string, example: string) => {
 	if (settings) try {
@@ -16,15 +38,5 @@ export const describeScene = async (settings: AiSettings | null, word: string, d
 	} catch {
 	}
 
-	try {
-		const { scene } = await request<{ scene: string }>("/pictures/scene", {
-			method: "POST",
-			body: { word, definition, example },
-		});
-
-		if (scene.trim()) return scene.trim();
-	} catch {
-	}
-
-	return fallbackScene(definition, example);
+	return askServer(word, definition, example);
 };

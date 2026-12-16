@@ -5,6 +5,7 @@ const source = (path: string) => fileURLToPath(new URL(`src/${path}`, import.met
 
 export default defineConfig({
 	root: source(""),
+	envDir: fileURLToPath(new URL(".", import.meta.url)),
 	publicDir: fileURLToPath(new URL("public", import.meta.url)),
 	build: {
 		outDir: fileURLToPath(new URL("dist", import.meta.url)),
@@ -12,9 +13,9 @@ export default defineConfig({
 		rollupOptions: {
 			input: {
 				background: source("background/index.ts"),
-				selection: source("selection/index.ts"),
 				options: source("options/index.html"),
 				offscreen: source("offscreen/index.html"),
+				viewer: source("viewer/index.html"),
 			},
 			output: {
 				entryFileNames: "[name].js",

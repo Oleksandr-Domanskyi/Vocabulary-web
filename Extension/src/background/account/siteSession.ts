@@ -1,4 +1,4 @@
-import { getSettings } from "../../shared/settings";
+import { SITE_URL } from "../../shared/settings";
 import { API_BASE, toApiError, type ProblemDetails } from "./apiError";
 import type { ApiResponse, RequestOptions } from "./vocabularyApi";
 
@@ -10,18 +10,14 @@ type SiteResponse =
 	| { signedOut: true }
 	| { signedOut: false; status: number; body: unknown; accessToken: string };
 
-const getSiteTabs = async () => {
-	const { siteUrl } = await getSettings();
-	const origin = new URL(siteUrl).origin;
-
-	return (await chrome.tabs.query({})).filter((tab) => {
+const getSiteTabs = async () =>
+	(await chrome.tabs.query({})).filter((tab) => {
 		try {
-			return tab.id !== undefined && new URL(tab.url ?? "").origin === origin;
+			return tab.id !== undefined && new URL(tab.url ?? "").origin === SITE_URL;
 		} catch {
 			return false;
 		}
 	});
-};
 
 const runInPage = async <Args extends unknown[], Result>(
 	tabId: number,

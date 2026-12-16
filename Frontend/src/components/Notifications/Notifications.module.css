@@ -1,0 +1,158 @@
+.notifications {
+	position: relative;
+}
+
+.bell {
+	position: relative;
+
+	display: grid;
+	place-items: center;
+
+	width: 44px;
+	height: 44px;
+	padding: 0;
+
+	color: var(--muted);
+	background: transparent;
+
+	border: none;
+	border-radius: var(--radius);
+}
+
+.bell:hover,
+.bell[aria-expanded="true"] {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.count {
+	position: absolute;
+	top: 4px;
+	right: 3px;
+
+	min-width: 18px;
+	padding: 0 4px;
+	box-sizing: border-box;
+
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 18px;
+	text-align: center;
+
+	color: var(--bg);
+	background: var(--accent);
+
+	border-radius: 9px;
+}
+
+.popover {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+
+	width: 360px;
+	max-height: calc(100dvh - 88px);
+	padding: 8px;
+	box-sizing: border-box;
+
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	background: var(--popover);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: 0 16px 40px var(--shadow);
+
+	transform-origin: top right;
+	animation: open 160ms var(--ease);
+}
+
+.title {
+	margin: 0;
+	padding: 8px 10px;
+
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.empty {
+	margin: 0;
+	padding: 4px 10px 12px;
+
+	color: var(--muted);
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.item {
+	display: grid;
+	grid-template-columns: 18px minmax(0, 1fr);
+	gap: 2px 12px;
+
+	width: 100%;
+	padding: 10px;
+
+	text-align: left;
+
+	color: var(--ink);
+	background: transparent;
+
+	border: none;
+	border-radius: var(--radius);
+}
+
+.item:hover {
+	background: var(--fill-hover);
+}
+
+.item > svg {
+	margin-top: 2px;
+
+	color: var(--accent);
+}
+
+.heading {
+	font-weight: 600;
+}
+
+.text,
+.date {
+	grid-column: 2;
+
+	color: var(--muted);
+}
+
+.text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.date {
+	font-size: 13px;
+}
+
+@keyframes open {
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.98);
+	}
+}
+
+@media (max-width: 600px) {
+	.popover {
+		position: fixed;
+		top: calc(72px + env(safe-area-inset-top));
+		left: 16px;
+		right: 16px;
+
+		width: auto;
+	}
+}

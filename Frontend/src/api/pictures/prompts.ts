@@ -18,7 +18,4 @@ export const SCENE_SCHEMA = {
 export const sceneQuestion = (word: string, definition: string, example: string) =>
 	`Word: "${word}"\nMeaning: ${definition}${example ? `\nExample: ${example}` : ""}`;
 
-export const fallbackScene = (definition: string, example: string) =>
-	`A simple scene with one or two people that shows this idea: ${(definition.trim() || example.trim()).replace(/[.!?]+$/, "")}.`;
-
 export const paintingPrompt = (scene: string) => `${scene.slice(0, MAX_SCENE_LENGTH)} ${STYLE}`;

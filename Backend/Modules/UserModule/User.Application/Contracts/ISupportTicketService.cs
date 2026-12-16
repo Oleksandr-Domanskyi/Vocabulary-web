@@ -17,6 +17,7 @@ public interface ISupportTicketService
         SupportCard? card, Guid? attachmentId);
 
     Task ChangeStatusAsync(SupportTicket ticket, SupportTicketStatus status);
+    Task MarkReadAsync(SupportTicket ticket, DateTime seenAt);
 
     Task<SupportAttachment> UploadAttachmentAsync(Guid userId, string contentType, byte[] content);
     Task<SupportAttachment?> GetAttachmentAsync(Guid id);

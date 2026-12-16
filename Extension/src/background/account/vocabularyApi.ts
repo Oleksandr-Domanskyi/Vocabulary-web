@@ -1,5 +1,7 @@
-import { getSettings } from "../../shared/settings";
-import { LANGUAGES, LEVELS, WORD_TYPES, type Language, type SavedWord, type WordDraft, type WordType } from "../../shared/vocabulary";
+import { findSame, formsOf, wordKey } from "../../shared/saved";
+import { API_URL, getSettings, SITE_URL } from "../../shared/settings";
+import { LANGUAGES, LEVELS, WORD_TYPES, type Language, type SavedMeaning, type SavedWord, type WordDraft, type WordType } from "../../shared/vocabulary";
+import { userIdOf } from "../../shared/token";
 import { ApiError } from "./apiError";
 import { requestOwn } from "./ownSession";
 import { announceWordsChanged, requestFromSite } from "./siteSession";
@@ -37,35 +39,55 @@ const API_LANGUAGES = ["EN", "PL", "UK", "RU", "DE", "ES", "FR", "IT", "PT"];
 const API_WORD_TYPES = Object.keys(WORD_TYPES) as WordType[];
 
 const LIST_TTL_MS = 30_000;
-const KEYS_TTL_MS = 10 * 60_000;
+const INDEX_TTL_MS = 10 * 60_000;
 const PICTURE_MAX_BYTES = 3_000_000;
 
 const request = async <T>(path: string, options?: RequestOptions) =>
 	(await requestFromSite<T>(path, options)) ?? requestOwn<T>(path, options);
 
-const getUserId = (accessToken: string): string => {
-	const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+let cached: { at: number; words: VocabularyResponse[]; userId: string | null } | null = null;
+let generation = 0;
 
-	return JSON.parse(atob(payload)).sub;
+const forgetSavedWords = async () => {
+	generation++;
+	cached = null;
+
+	await chrome.storage.local.remove("savedIndex");
+	await chrome.storage.local.set({ savedWordsChangedAt: Date.now() });
 };
 
-const normalize = (word: string) => word.trim().toLowerCase();
+export const followSiteAccount = async (userId: string | null) => {
+	const { siteAccount } = await chrome.storage.session.get("siteAccount");
 
-let cached: { at: number; words: VocabularyResponse[]; userId: string } | null = null;
+	if (siteAccount === userId) return;
+
+	await chrome.storage.session.set({ siteAccount: userId });
+	await forgetSavedWords();
+};
+
+chrome.storage.onChanged.addListener((changes, area) => {
+	if (area !== "local" || !changes.tokens) return;
+
+	const { oldValue, newValue } = changes.tokens as Record<"oldValue" | "newValue", { accessToken: string } | undefined>;
+
+	if (userIdOf(oldValue?.accessToken) !== userIdOf(newValue?.accessToken)) void forgetSavedWords();
+});
 
 const loadWords = async () => {
 	if (cached && Date.now() - cached.at < LIST_TTL_MS) return cached;
 
+	const current = generation;
 	const { result, accessToken } = await request<VocabularyResponse[]>("/vocabulary");
-	const userId = getUserId(accessToken);
-
-	cached = {
+	const userId = userIdOf(accessToken);
+	const loaded = {
 		at: Date.now(),
 		userId,
 		words: result.filter((item) => item.userId === null || item.userId === userId),
 	};
 
-	return cached;
+	if (current === generation) cached = loaded;
+
+	return loaded;
 };
 
 const isLanguage = (code: string): code is Language => code in LANGUAGES;
@@ -106,21 +128,48 @@ export const getSavedWords = async (): Promise<SavedWord[]> => {
 	}
 };
 
-export const getSavedKeys = async (): Promise<string[]> => {
-	const { savedKeys } = await chrome.storage.session.get("savedKeys");
-	const stored = savedKeys as { at: number; keys: string[] } | undefined;
+type SavedIndex = Record<string, { transcription: string; translations: Partial<Record<Language, string>> }>;
 
-	if (stored && Date.now() - stored.at < KEYS_TTL_MS) return stored.keys;
+const getSavedIndex = async (): Promise<SavedIndex> => {
+	const { savedIndex } = await chrome.storage.local.get("savedIndex");
+	const stored = savedIndex as { at: number; index: SavedIndex } | undefined;
+
+	if (stored && Date.now() - stored.at < INDEX_TTL_MS) return stored.index;
+
+	const current = generation;
 
 	try {
-		const keys = [...new Set((await loadWords()).words.map((item) => normalize(item.word)))];
+		const index: SavedIndex = {};
 
-		await chrome.storage.session.set({ savedKeys: { at: Date.now(), keys } });
+		const entries = (await loadWords()).words.map(toSavedWord).map((word) => ({
+			forms: formsOf(word.word),
+			meaning: {
+				transcription: word.transcription,
+				translations: Object.fromEntries(word.translations.map((item) => [item.language, item.word])),
+			},
+		}));
 
-		return keys;
+		for (const { forms, meaning } of entries) index[forms[0]] ??= meaning;
+		for (const { forms, meaning } of entries) for (const form of forms) index[form] ??= meaning;
+
+		if (current === generation) await chrome.storage.local.set({ savedIndex: { at: Date.now(), index } });
+
+		return index;
 	} catch {
-		return [];
+		return stored && current === generation ? stored.index : {};
 	}
+};
+
+export const getSavedKeys = async (): Promise<string[]> => Object.keys(await getSavedIndex());
+
+export const getSavedMeaning = async (text: string): Promise<SavedMeaning | null> => {
+	const [index, { language }] = await Promise.all([getSavedIndex(), getSettings()]);
+	const word = formsOf(text.replace(/\s+/g, " "))
+		.map((form) => index[form])
+		.find(Boolean);
+	const translation = word && (word.translations[language] ?? Object.values(word.translations)[0]);
+
+	return translation ? { translation, transcription: word.transcription } : null;
 };
 
 const toDataUrl = async (response: Response) => {
@@ -139,8 +188,7 @@ const toDataUrl = async (response: Response) => {
 };
 
 export const getPicture = async (url: string): Promise<string | null> => {
-	const { apiUrl, siteUrl } = await getSettings();
-	const candidates = /^https?:\/\//.test(url) ? [url] : [new URL(url, apiUrl).href, new URL(url, siteUrl).href];
+	const candidates = /^https?:\/\//.test(url) ? [url] : [new URL(url, API_URL).href, new URL(url, SITE_URL).href];
 
 	for (const candidate of candidates) {
 		try {
@@ -155,12 +203,20 @@ export const getPicture = async (url: string): Promise<string | null> => {
 	return null;
 };
 
+export const translateText = async (paragraphs: string[], language: Language) =>
+	(
+		await request<{ paragraphs: string[] }>("/texts/translation", {
+			method: "POST",
+			body: { paragraphs, language },
+		})
+	).result.paragraphs;
+
 export const addWord = async (draft: WordDraft) => {
 	cached = null;
 
 	const { words, userId } = await loadWords();
 
-	if (words.some((item) => normalize(item.word) === normalize(draft.word))) throw new ApiError(409, t("bg.wordExists"));
+	if (findSame(words, draft.word)) throw new ApiError(409, t("bg.wordExists"));
 
 	if (!draft.wordType || !draft.level) throw new ApiError(400, t("bg.wordIncomplete"));
 
@@ -189,9 +245,6 @@ export const addWord = async (draft: WordDraft) => {
 		},
 	});
 
-	cached = null;
-
-	await chrome.storage.session.remove("savedKeys");
-	await chrome.storage.local.set({ savedWordsChangedAt: Date.now() });
+	await forgetSavedWords();
 	await announceWordsChanged();
 };

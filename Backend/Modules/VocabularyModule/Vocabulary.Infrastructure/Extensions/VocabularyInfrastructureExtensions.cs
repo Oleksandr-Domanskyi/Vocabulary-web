@@ -31,6 +31,7 @@ public static class VocabularyInfrastructureExtensions
 
         services.AddExternalClient<IPollinationsClient, PollinationsClient>();
         services.AddExternalClient<ICloudflarePainter, CloudflarePainter>();
+        services.AddExternalClient<ICloudflareWriter, CloudflareWriter>();
     }
 
     private static void AddExternalClient<TClient, TImplementation>(this IServiceCollection services)

@@ -5,13 +5,18 @@ using Vocabulary.Application.Common.Exeptions;
 using Vocabulary.Application.Common.Models;
 using Vocabulary.Application.Common.Prompts;
 using Vocabulary.Core.DTO.Response.Text;
+using Vocabulary.Infrastructure.External.Cloudflare;
 using Vocabulary.Infrastructure.External.Pollinations;
 
 namespace Vocabulary.Application.CQRS.Query.GetDetailedDefinition;
 
-public class GetDetailedDefinitionQueryHandler(IPollinationsClient pollinations, TextAnswerCache answers)
+public class GetDetailedDefinitionQueryHandler(
+    ICloudflareWriter cloudflare,
+    IPollinationsClient pollinations,
+    TextAnswerCache answers)
     : IRequestHandler<GetDetailedDefinitionQuery, DefinitionResponse>
 {
+    private readonly ICloudflareWriter _cloudflare = cloudflare;
     private readonly IPollinationsClient _pollinations = pollinations;
     private readonly TextAnswerCache _answers = answers;
 
@@ -34,5 +39,7 @@ public class GetDetailedDefinitionQueryHandler(IPollinationsClient pollinations,
     }
 
     private Task<string?> Ask(string system, string question, CancellationToken cancellationToken) =>
-        _answers.GetOrAskAsync(system, question, () => _pollinations.AskAsync(system, question, cancellationToken));
+        _answers.GetOrAskAsync(system, question, async () =>
+            await _cloudflare.AskAsync(TextModel.Definition, system, question, cancellationToken)
+            ?? await _pollinations.AskAsync(system, question, cancellationToken));
 }

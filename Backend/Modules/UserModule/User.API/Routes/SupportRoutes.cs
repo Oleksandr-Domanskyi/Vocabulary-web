@@ -6,6 +6,7 @@ public static class SupportRoutes
     public const string Tickets = "/tickets";
     public const string Ticket = "/tickets/{id:guid}";
     public const string Messages = "/tickets/{id:guid}/messages";
+    public const string Read = "/tickets/{id:guid}/read";
     public const string Attachments = "/attachments";
     public const string Attachment = "/attachments/{id:guid}";
 

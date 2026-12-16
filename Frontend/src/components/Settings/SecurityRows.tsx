@@ -9,11 +9,6 @@ import formStyles from "../../../styles/Form.module.css";
 import styles from "./Settings.module.css";
 import { t } from "../../i18n";
 
-interface SecurityCardProps {
-	user: UserProfile;
-	onProfileChanged: () => Promise<void>;
-}
-
 type Step = "closed" | "start" | "forgot" | "code";
 
 const useRequest = () => {
@@ -54,7 +49,7 @@ const NewPasswordField = ({ value, onChange }: { value: string; onChange: (value
 	</label>
 );
 
-const PasswordChange = ({ email }: { email: string }) => {
+export const PasswordChange = ({ email }: { email: string }) => {
 	const [step, setStep] = useState<Step>("closed");
 	const [code, setCode] = useState("");
 	const [currentPassword, setCurrentPassword] = useState("");
@@ -98,9 +93,12 @@ const PasswordChange = ({ email }: { email: string }) => {
 	};
 
 	return (
-		<li className={styles.securityItem}>
-			<div className={styles.row}>
-				<span>{t("security.password")}</span>
+		<li>
+			<div className={styles.setting}>
+				<span className={styles.settingName}>{t("security.password")}</span>
+				<span className={`${styles.settingValue} ${styles.hiddenValue}`} aria-hidden="true">
+					••••••••
+				</span>
 				{step === "closed" && (
 					<button
 						type="button"
@@ -208,7 +206,7 @@ const PasswordChange = ({ email }: { email: string }) => {
 	);
 };
 
-const EmailChange = ({ email, onProfileChanged }: { email: string; onProfileChanged: () => Promise<void> }) => {
+export const EmailChange = ({ user, onProfileChanged }: { user: UserProfile; onProfileChanged: () => Promise<void> }) => {
 	const [step, setStep] = useState<Step>("closed");
 	const [newEmail, setNewEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -247,10 +245,14 @@ const EmailChange = ({ email, onProfileChanged }: { email: string; onProfileChan
 	};
 
 	return (
-		<li className={styles.securityItem}>
-			<div className={styles.row}>
-				<span>
-					Email <span className={styles.securityValue}>{email}</span>
+		<li>
+			<div className={styles.setting}>
+				<span className={styles.settingName}>Email</span>
+				<span className={styles.settingValue}>
+					{user.email}{" "}
+					<span className={user.emailConfirmed ? styles.confirmed : styles.notConfirmed}>
+						{user.emailConfirmed ? t("account.confirmed") : t("account.notConfirmed")}
+					</span>
 				</span>
 				{step === "closed" && (
 					<button
@@ -339,18 +341,3 @@ const EmailChange = ({ email, onProfileChanged }: { email: string; onProfileChan
 		</li>
 	);
 };
-
-const SecurityCard = ({ user, onProfileChanged }: SecurityCardProps) => (
-	<section className={styles.card} aria-labelledby="security">
-		<h2 id="security" className={styles.cardTitle}>
-			{t("security.title")}
-		</h2>
-
-		<ul className={styles.rows}>
-			<PasswordChange email={user.email} />
-			<EmailChange email={user.email} onProfileChanged={onProfileChanged} />
-		</ul>
-	</section>
-);
-
-export default SecurityCard;

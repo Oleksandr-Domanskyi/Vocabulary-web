@@ -1,13 +1,14 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Check, Copy, Languages, X } from "lucide-react";
 
 import { AI_PROVIDER_NAMES, type AiConnection } from "../../shared/aiKey";
 import { LANGUAGES, type Language } from "../../shared/vocabulary";
 import { onlineNote, type Source } from "../word/entry";
 import { tokenize } from "../select/passage";
-import { isSavedForm } from "../../shared/saved";
+import TokenText from "../select/TokenText";
+import { savedSpans } from "../../shared/saved";
 import StatusIndicator from "../ui/StatusIndicator";
-import { prepareTranslator, translate, type Translation } from "../translator";
+import { prepareTranslator, translateParagraphs, type Translation } from "../translator";
 import { t, type MessageKey } from "../../shared/i18n";
 
 interface TextCardProps {
@@ -30,6 +31,7 @@ const VIEWS: { view: View; label: MessageKey }[] = [
 
 const sourceOf = (by: Translation["by"], ai: AiConnection | null): Source => {
 	if (by === "ai" && ai) return { connected: true, label: t("text.byAi", { name: AI_PROVIDER_NAMES[ai.provider], model: ai.model }) };
+	if (by === "server") return { connected: true, label: t("text.byServer") };
 	if (by === "chrome") return { connected: true, label: t("text.byChrome") };
 
 	return { connected: false, label: t("text.byOnline") };
@@ -94,29 +96,29 @@ interface OriginalWordsProps {
 }
 
 const OriginalWords = ({ paragraph, saved, onPick }: OriginalWordsProps) => {
-	const parts: ReactNode[] = [];
-	let cursor = 0;
+	const tokens = tokenize(paragraph);
 
-	tokenize(paragraph).forEach((token, index) => {
-		const known = isSavedForm(saved, token.text);
+	if (tokens.length === 0) return <>{paragraph}</>;
 
-		parts.push(
-			paragraph.slice(cursor, token.start),
-			<button
-				key={index}
-				className={known ? "token saved" : "token"}
-				type="button"
-				title={known ? t("saved.inText") : t("text.openWord")}
-				onClick={() => onPick(paragraph, index)}>
-				{token.text}
-			</button>,
-		);
-		cursor = token.end;
-	});
+	const savedParts = savedSpans(
+		saved,
+		tokens.map((token) => token.text),
+		(index) => /^\s+$/.test(paragraph.slice(tokens[index].end, tokens[index + 1].start)),
+	);
 
-	parts.push(paragraph.slice(cursor));
-
-	return <>{parts}</>;
+	return (
+		<>
+			{paragraph.slice(0, tokens[0].start)}
+			<TokenText
+				text={paragraph}
+				tokens={tokens}
+				saved={savedParts}
+				titleOf={(known) => t(known ? "saved.inText" : "text.openWord")}
+				onPick={(index) => onPick(paragraph, index)}
+			/>
+			{paragraph.slice(tokens[tokens.length - 1].end)}
+		</>
+	);
 };
 
 const TextCard = ({ text, language, ai, saved, onBack, onPickWord, onLanguageChange, onClose }: TextCardProps) => {
@@ -139,7 +141,7 @@ const TextCard = ({ text, language, ai, saved, onBack, onPickWord, onLanguageCha
 
 		setLoading(true);
 
-		translate(paragraphs, current, ai !== null)
+		translateParagraphs(paragraphs, current, ai !== null)
 			.then(
 				(result) => {
 					if (cancelled) return;

@@ -55,7 +55,8 @@ import {
 	syncProgress,
 	useProgress,
 } from "./hooks/useProgress";
-import { getDateKey } from "./utils/date";
+import { clearNotifications, useNotifications } from "./hooks/useNotifications";
+import { useToday } from "./hooks/useToday";
 import { startTheme } from "./utils/theme";
 import { drawMissingPictures, redrawPicture } from "./api/pictures";
 import {
@@ -117,6 +118,7 @@ const Main = ({
 	onActivity,
 }: MainProps) => {
 	const progress = useProgress(user.userId);
+	const today = useToday();
 	const { known, unknown, hard, favorites, archived, hidden } = progress;
 	const { changeStatus, toggleFavorite, toggleArchive, toggleHidden, reviews, reviewWord, claimReward, claimPracticeReward } = progress;
 
@@ -130,7 +132,7 @@ const Main = ({
 
 	const [editor, setEditor] = useState<{ wordId: string | null } | null>(null);
 	const [wordToDelete, setWordToDelete] = useState<Word | null>(null);
-	const [reportOpen, setReportOpen] = useState(false);
+	const [support, setSupport] = useState<{ ticketId: string | null } | null>(null);
 
 	const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
@@ -285,16 +287,15 @@ const Main = ({
 			learning: activeWords.filter((word) => unknown.has(word.id) || hard.has(word.id)).length,
 			known: activeWords.filter((word) => known.has(word.id)).length,
 			knownToday: activeWords.filter(
-				(word) => progress.knownDates[word.id] === getDateKey(new Date()),
+				(word) => progress.knownDates[word.id] === today,
 			).length,
 			favorites: activeWords.filter((word) => favorites.has(word.id)).length,
 			archived: availableWords.filter((word) => archived.has(word.id)).length,
 			hidden: words.filter((word) => hidden.has(word.id)).length,
 		};
-	}, [words, availableWords, known, unknown, hard, favorites, archived, hidden]);
+	}, [words, availableWords, known, unknown, hard, favorites, archived, hidden, today]);
 
 	const review = useMemo(() => {
-		const today = getDateKey(new Date());
 		const marked = availableWords.filter((word) => !archived.has(word.id) && getWordStatus(word.id) !== "unseen");
 		const dueOf = (id: string) => reviews[id]?.due ?? today;
 		const order: Record<string, number> = { hard: 0, unknown: 1, known: 2 };
@@ -307,7 +308,9 @@ const Main = ({
 		const next = later.length ? { date: later[0], count: later.filter((date) => date === later[0]).length } : null;
 
 		return { due, next, hasMarked: marked.length > 0 };
-	}, [availableWords, archived, reviews, known, unknown, hard]);
+	}, [availableWords, archived, reviews, known, unknown, hard, today]);
+
+	const notifications = useNotifications(user.userId, review.due.length, today);
 
 	const fullActivity = useMemo(
 		() => mergeActivity(activity, progress.activity),
@@ -379,6 +382,7 @@ const Main = ({
 		await deleteAccount();
 		clearProgress(user.userId);
 		clearActivity(user.userId);
+		clearNotifications(user.userId);
 		clearPreferences();
 	};
 
@@ -431,7 +435,18 @@ const Main = ({
 				onLanguageChange={(language) => changePreferences({ ...preferences, language })}
 				onConfirmEmail={onConfirmEmail}
 				onOpenSettings={() => openSettings()}
-				onReport={() => setReportOpen(true)}
+				onReport={() => setSupport({ ticketId: null })}
+				notifications={{
+					dueWords: review.due.length,
+					tickets: notifications.tickets,
+					count: notifications.count,
+					onOpen: notifications.markReviewSeen,
+					onStartReview: () => {
+						if (settingsSection) closeSettings();
+						navigate("review");
+					},
+					onOpenTicket: (ticketId) => setSupport({ ticketId }),
+				}}
 				onLogout={logout}
 			/>
 
@@ -462,7 +477,7 @@ const Main = ({
 						archivedWords={counts.archived}
 						hiddenWords={counts.hidden}
 						reviewWords={review.due.length}
-						onReport={() => setReportOpen(true)}
+						onReport={() => setSupport({ ticketId: null })}
 						onOpenSettings={() => openSettings()}
 					/>
 
@@ -615,10 +630,12 @@ const Main = ({
 				</>
 			}
 
-			{reportOpen && (
+			{support && (
 				<SupportCenter
 					words={words.map(({ id, word, translation }) => ({ id, word, translation }))}
-					onClose={() => setReportOpen(false)}
+					ticketId={support.ticketId}
+					onRead={notifications.refresh}
+					onClose={() => setSupport(null)}
 				/>
 			)}
 		</>

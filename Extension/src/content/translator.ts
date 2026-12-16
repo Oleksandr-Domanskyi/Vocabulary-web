@@ -4,6 +4,7 @@ import type { Language } from "../shared/vocabulary";
 const translators = new Map<Language, Promise<AiTranslator | null>>();
 
 const TIMEOUT_MS = 15_000;
+const SERVER_TIMEOUT_MS = 25_000;
 
 const createTranslator = async (language: Language) => {
 	const factory = globalThis.Translator;
@@ -41,7 +42,7 @@ export const prepareTranslator = (language: Language) => {
 
 export interface Translation {
 	texts: string[];
-	by: "ai" | "chrome" | "online";
+	by: "ai" | "server" | "chrome" | "online";
 }
 
 export const translate = async (texts: string[], language: Language, withKey: boolean): Promise<Translation> => {
@@ -61,3 +62,24 @@ export const translate = async (texts: string[], language: Language, withKey: bo
 	return background.call("translate", { texts, language, withKey });
 };
 
+const translateOnServer = (paragraphs: string[], language: Language) =>
+	Promise.race([
+		background.call("translateText", { paragraphs, language }).catch(() => null),
+		new Promise<null>((resolve) => setTimeout(() => resolve(null), SERVER_TIMEOUT_MS)),
+	]);
+
+export const translateParagraphs = async (
+	paragraphs: string[],
+	language: Language,
+	withKey: boolean,
+): Promise<Translation> => {
+	if (!withKey) {
+		void prepareTranslator(language);
+
+		const texts = await translateOnServer(paragraphs, language);
+
+		if (texts) return { texts, by: "server" };
+	}
+
+	return translate(paragraphs, language, withKey);
+};

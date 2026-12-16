@@ -9,15 +9,20 @@ export const useSavedWord = (words: SavedWord[], phrase: string): SavedWord | nu
 	const [resolved, setResolved] = useState<{ phrase: string; word: SavedWord | null } | null>(null);
 
 	useEffect(() => {
-		if (direct || words.length === 0 || phrase.includes(" ")) return;
+		if (direct || words.length === 0) return;
 
 		let active = true;
+		const [first, ...rest] = phrase.split(" ");
 
 		background
-			.call("inflect", { word: phrase })
+			.call("inflect", { word: first })
 			.catch(() => null)
 			.then((inflection) => {
-				if (active) setResolved({ phrase, word: inflection ? findSaved(words, phrase, inflection.base) : null });
+				if (!active) return;
+
+				const base = inflection && [inflection.base, ...rest].join(" ");
+
+				setResolved({ phrase, word: base ? findSaved(words, phrase, base) : null });
 			});
 
 		return () => {
@@ -26,7 +31,7 @@ export const useSavedWord = (words: SavedWord[], phrase: string): SavedWord | nu
 	}, [direct, words, phrase]);
 
 	if (direct) return direct;
-	if (words.length === 0 || phrase.includes(" ")) return null;
+	if (words.length === 0) return null;
 
 	return resolved?.phrase === phrase ? resolved.word : undefined;
 };

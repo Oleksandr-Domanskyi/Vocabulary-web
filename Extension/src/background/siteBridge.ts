@@ -1,4 +1,4 @@
-import { getSettings } from "../shared/settings";
+import { SITE_URL } from "../shared/settings";
 import { t } from "../shared/i18n";
 
 export const SITE_INFO_TARGET = "vocabulary-extension-info";
@@ -9,10 +9,9 @@ export interface ExtensionInfo {
 }
 
 const answer = async (sender: chrome.runtime.MessageSender): Promise<ExtensionInfo | null> => {
-	const { siteUrl } = await getSettings();
 	const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : null);
 
-	if (origin !== new URL(siteUrl).origin) return null;
+	if (origin !== SITE_URL) return null;
 
 	const commands = await chrome.commands.getAll();
 

@@ -48,6 +48,8 @@ public class SupportTicketRepository(UserDbContext context) : ISupportTicketRepo
         message.TicketId = ticket.Id;
         ticket.UpdatedAt = message.CreatedAt;
 
+        if (!message.IsFromAdmin) ticket.ReadAt = message.CreatedAt;
+
         context.SupportMessages.Add(message);
         await context.SaveChangesAsync();
     }
@@ -56,6 +58,13 @@ public class SupportTicketRepository(UserDbContext context) : ISupportTicketRepo
     {
         context.SupportTickets.Update(ticket);
         await context.SaveChangesAsync();
+    }
+
+    public Task SetReadAtAsync(Guid ticketId, DateTime readAt)
+    {
+        return context.SupportTickets
+            .Where(x => x.Id == ticketId && x.ReadAt < readAt)
+            .ExecuteUpdateAsync(x => x.SetProperty(t => t.ReadAt, readAt));
     }
 
     public async Task<SupportAttachment> AddAttachmentAsync(SupportAttachment attachment)

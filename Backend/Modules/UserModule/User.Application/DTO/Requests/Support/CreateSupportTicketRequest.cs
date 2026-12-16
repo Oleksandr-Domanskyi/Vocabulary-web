@@ -24,3 +24,5 @@ public sealed record AddSupportMessageRequest(
     Guid? AttachmentId = null) : ISupportMessageContent;
 
 public sealed record ChangeSupportTicketStatusRequest(string Status);
+
+public sealed record MarkSupportTicketReadRequest(DateTimeOffset SeenAt);

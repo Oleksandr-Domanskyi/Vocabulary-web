@@ -45,6 +45,16 @@ export const fromWiktionary = async (headword: string, usual: WordType[]): Promi
 	}
 };
 
+const englishSection = (page: string) => {
+	const start = page.search(/<h2[^>]*id="English"/);
+
+	if (start < 0) return "";
+
+	const end = page.indexOf("<h2", start + 1);
+
+	return page.slice(start, end < 0 ? undefined : end);
+};
+
 export const transcriptionFromWiktionary = async (headword: string) => {
 	try {
 		const response = await fetch(`https://en.wiktionary.org/api/rest_v1/page/html/${encodeURIComponent(headword)}`, {
@@ -53,7 +63,7 @@ export const transcriptionFromWiktionary = async (headword: string) => {
 
 		if (!response.ok) return "";
 
-		return (await response.text()).match(/class="IPA[^"]*"[^>]*>(\/[^<]+\/)</)?.[1] ?? "";
+		return englishSection(await response.text()).match(/class="IPA[^"]*"[^>]*>(\/[^<]+\/)</)?.[1] ?? "";
 	} catch {
 		return "";
 	}

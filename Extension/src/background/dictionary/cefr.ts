@@ -24,6 +24,8 @@ const baseForms = (word: string) => {
 	];
 };
 
+export const isListed = (word: string) => Boolean(LEVELS[word]);
+
 export const baseFormOf = (word: string) => baseForms(word).find((form) => LEVELS[form]) ?? null;
 
 const ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -38,6 +40,21 @@ export const levelOf = (word: string, wordType: WordType | null): Level | null =
 	const entries = levelsOf(word);
 
 	return (entries.find(([type]) => type === wordType) ?? entries[0])?.[1] ?? null;
+};
+
+const SHORTENED: Record<string, string> = { "can't": "can", "won't": "will", "shan't": "shall", "i'm": "i" };
+
+const withoutContraction = (word: string) => SHORTENED[word] ?? word.replace(/(?:n't|'(?:s|re|ve|ll|d|m))$/, "");
+
+export const levelOfPhrase = (phrase: string): Level | null => {
+	const words = phrase.split(" ");
+	const levels = words.map((word) => levelOf(withoutContraction(word), null));
+
+	if (words.length < 2 || levels.includes(null)) return null;
+
+	const hardest = Math.max(...levels.map((level) => ORDER.indexOf(level as Level)));
+
+	return ORDER[Math.min(hardest + 1, ORDER.length - 1)] as Level;
 };
 
 const isVerb = (word: string) => LEVELS[word]?.some(([type]) => type === "Verbs") ?? false;

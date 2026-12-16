@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 
 import type { Choice } from "../shared/choice";
-import { background, type Session } from "../shared/messages";
+import { joinHyphenated } from "../shared/text";
+import { background, type Recognized, type Session } from "../shared/messages";
 import { findSaved, savedKeys } from "../shared/saved";
 import type { Language, SavedWord } from "../shared/vocabulary";
 import Floating from "./ui/Floating";
@@ -13,6 +14,7 @@ import {
 	readPassageFromText,
 	readSelectedParagraph,
 	readSelectedText,
+	tokenize,
 	type Area,
 	type Passage,
 	type TokenRange,
@@ -43,6 +45,7 @@ type State = { phase: "selecting" } | { phase: "message"; area: Area; text: stri
 interface AppProps {
 	host: HTMLElement;
 	choice?: Choice;
+	text?: string;
 	onClose: () => void;
 }
 
@@ -50,9 +53,27 @@ const NO_TEXT = () => t("card.noText");
 
 const TEXT_FROM_WORDS = 5;
 
+const CORNER_TOP = 56;
+
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-const recognizeArea = async (area: Area, host: HTMLElement) => {
+const CLICK_SIZE = 5;
+const LINE_WIDTH = 800;
+const LINE_HEIGHT = 100;
+
+const isClick = (area: Area) => area.right - area.left < CLICK_SIZE && area.bottom - area.top < CLICK_SIZE;
+
+const lineAround = ({ left: x, top: y }: Area): Area => ({
+	left: Math.max(0, x - LINE_WIDTH / 2),
+	top: Math.max(0, y - LINE_HEIGHT / 2),
+	right: Math.min(innerWidth, x + LINE_WIDTH / 2),
+	bottom: Math.min(innerHeight, y + LINE_HEIGHT / 2),
+});
+
+const recognizeArea = async (selected: Area, host: HTMLElement) => {
+	const point = isClick(selected) ? { x: selected.left, y: selected.top } : null;
+	const area = point ? lineAround(selected) : selected;
+
 	host.style.visibility = "hidden";
 	await nextFrame();
 
@@ -65,10 +86,19 @@ const recognizeArea = async (area: Area, host: HTMLElement) => {
 				height: Math.max(1, area.bottom - area.top),
 			},
 			viewportWidth: window.innerWidth,
+			point,
 		});
 	} finally {
 		host.style.visibility = "";
 	}
+};
+
+const readRecognized = ({ text, wordStart }: Recognized): Passage | null => {
+	if (wordStart === null) return readPassageFromText(text);
+
+	const index = tokenize(text).findIndex((token) => token.end > wordStart);
+
+	return index < 0 ? null : passageAt(text, index);
 };
 
 const toCard = (area: Area, selected: Passage, mode?: Mode, text = selected.fullText): Card => {
@@ -85,10 +115,16 @@ const toCard = (area: Area, selected: Passage, mode?: Mode, text = selected.full
 	};
 };
 
-const initialState = (host: HTMLElement, choice?: Choice): State => {
+const cornerArea = (): Area => ({ left: innerWidth, right: innerWidth, top: CORNER_TOP, bottom: CORNER_TOP });
+
+const initialState = (host: HTMLElement, choice?: Choice, text?: string): State => {
 	const selected = readSelectedText(host);
 
-	if (!selected) return { phase: "selecting" };
+	if (!selected) {
+		const passage = text ? readPassageFromText(joinHyphenated(text)) : null;
+
+		return passage ? toCard(cornerArea(), passage) : { phase: "selecting" };
+	}
 
 	if (choice === "paragraph") {
 		return toCard(selected.area, selected.passage, "text", readSelectedParagraph() ?? selected.passage.fullText);
@@ -133,8 +169,8 @@ const WordSlot = ({ saved, onWordAdded, ...props }: WordSlotProps) => {
 	);
 };
 
-const App = ({ host, choice, onClose }: AppProps) => {
-	const [state, setState] = useState<State>(() => initialState(host, choice));
+const App = ({ host, choice, text, onClose }: AppProps) => {
+	const [state, setState] = useState<State>(() => initialState(host, choice, text));
 	const [session, setSession] = useState<Session | null>(null);
 	const [language, setLanguage] = useState<Language | null>(null);
 	const [saved, setSaved] = useState<SavedWord[] | null>(null);
@@ -194,7 +230,7 @@ const App = ({ host, choice, onClose }: AppProps) => {
 		setState({ phase: "message", area, text: t("card.recognizing"), error: false });
 
 		try {
-			const recognized = readPassageFromText(await recognizeArea(area, host));
+			const recognized = readRecognized(await recognizeArea(area, host));
 
 			setState(recognized ? toCard(area, recognized) : { phase: "message", area, text: NO_TEXT(), error: true });
 		} catch (error) {

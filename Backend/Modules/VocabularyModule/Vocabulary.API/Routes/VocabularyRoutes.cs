@@ -31,4 +31,5 @@ public static class RouteNames
 
     public const string Texts = "Texts";
     public const string GetDetailedDefinition = "GetDetailedDefinition";
+    public const string TranslateText = "TranslateText";
 }

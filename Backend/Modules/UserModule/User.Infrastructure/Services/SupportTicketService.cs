@@ -19,6 +19,7 @@ public sealed class SupportTicketService(ISupportTicketRepository repository) : 
             UserAgent = Trimmed(userAgent),
             CreatedAt = now,
             UpdatedAt = now,
+            ReadAt = now,
             Messages = [NewMessage(userId, false, text, card, attachmentId, now)]
         });
     }
@@ -43,6 +44,13 @@ public sealed class SupportTicketService(ISupportTicketRepository repository) : 
         ticket.UpdatedAt = DateTime.UtcNow;
 
         return repository.UpdateAsync(ticket);
+    }
+
+    public Task MarkReadAsync(SupportTicket ticket, DateTime seenAt)
+    {
+        var readAt = seenAt < ticket.UpdatedAt ? seenAt : ticket.UpdatedAt;
+
+        return readAt > ticket.ReadAt ? repository.SetReadAtAsync(ticket.Id, readAt) : Task.CompletedTask;
     }
 
     public Task<SupportAttachment> UploadAttachmentAsync(Guid userId, string contentType, byte[] content) =>

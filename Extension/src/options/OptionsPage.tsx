@@ -1,13 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+import { inFirefox, inOpera } from "../shared/browser";
+import { isPdfOpenedHere, setPdfOpenedHere, VIEWER_PAGE } from "../shared/pdf";
 import { AI_PROVIDER_NAMES } from "../shared/aiKey";
 import { downloadModel, getModelStatus, statusText, type ModelStatus } from "../shared/languageModel";
 import { background, type Session } from "../shared/messages";
-import { getSettings, isLocalhost, saveSettings, type Settings } from "../shared/settings";
+import { getSettings, isHighlightOn, saveLanguage } from "../shared/settings";
 import { LANGUAGES, type Language } from "../shared/vocabulary";
 import { t } from "../shared/i18n";
 
 type Status = { text: string; kind?: "done" | "error" } | null;
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const StatusLine = ({ status }: { status: Status }) => (
 	<p className={`status ${status?.kind ?? ""}`} role="status">
@@ -15,24 +19,110 @@ const StatusLine = ({ status }: { status: Status }) => (
 	</p>
 );
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-const Account = () => {
+const useSession = () => {
 	const [session, setSession] = useState<Session | null>(null);
-	const [status, setStatus] = useState<Status>(null);
-	const [busy, setBusy] = useState(false);
 
-	const refresh = () => background.call("session", {}).then(setSession);
+	const refresh = useCallback(() => background.call("session", {}).then(setSession), []);
 
 	useEffect(() => {
-		refresh();
+		const handleVisibility = () => {
+			if (document.visibilityState === "visible") void refresh();
+		};
+
+		void refresh();
+		document.addEventListener("visibilitychange", handleVisibility);
+
+		return () => document.removeEventListener("visibilitychange", handleVisibility);
+	}, [refresh]);
+
+	return { session, refresh };
+};
+
+interface RowProps {
+	name: string;
+	hint?: ReactNode;
+	children?: ReactNode;
+}
+
+const Row = ({ name, hint, children }: RowProps) => (
+	<div className="row">
+		<div className="text">
+			<b>{name}</b>
+			{hint && <span className="hint">{hint}</span>}
+		</div>
+		{children}
+	</div>
+);
+
+interface ToggleProps {
+	name: string;
+	title: string;
+	hint: string;
+	checked: boolean;
+	onChange: (checked: boolean) => void;
+}
+
+const Toggle = ({ name, title, hint, checked, onChange }: ToggleProps) => (
+	<label className="row">
+		<span className="text">
+			<b>{title}</b>
+			<span className="hint">{hint}</span>
+		</span>
+		<input
+			name={name}
+			type="checkbox"
+			role="switch"
+			checked={checked}
+			onChange={(event) => onChange(event.target.checked)}
+		/>
+	</label>
+);
+
+const openShortcuts = () => {
+	if (inFirefox) void (chrome.commands as unknown as { openShortcutSettings: () => Promise<void> }).openShortcutSettings();
+	else void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+};
+
+const Shortcut = () => {
+	const [shortcut, setShortcut] = useState<string | null>(null);
+
+	useEffect(() => {
+		void chrome.commands
+			.getAll()
+			.then((commands) => setShortcut(commands.find(({ name }) => name === "select-area")?.shortcut ?? ""));
 	}, []);
+
+	return (
+		<section className="shortcut" aria-label={t("options.shortcut")}>
+			<p className="keys" data-command="select-area">
+				{shortcut
+					? shortcut.split("+").map((key) => <kbd key={key}>{key}</kbd>)
+					: shortcut === "" && t("options.notAssigned")}
+			</p>
+			<div className="text">
+				<p>{t("options.shortcutHint")}</p>
+				<p className="hint">{t("options.otherWays")}</p>
+			</div>
+			<button type="button" onClick={openShortcuts}>
+				{t("options.changeShortcuts")}
+			</button>
+		</section>
+	);
+};
+
+interface AccountProps {
+	session: Session;
+	onChanged: () => Promise<void>;
+}
+
+const Account = ({ session, onChanged }: AccountProps) => {
+	const [status, setStatus] = useState<Status>(null);
+	const [busy, setBusy] = useState(false);
 
 	const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 
-		const form = event.currentTarget;
-		const data = new FormData(form);
+		const data = new FormData(event.currentTarget);
 
 		setBusy(true);
 		setStatus({ text: t("options.signingIn") });
@@ -42,9 +132,8 @@ const Account = () => {
 				email: String(data.get("email")).trim(),
 				password: String(data.get("password")),
 			});
-			form.reset();
-			setStatus({ text: t("options.signedIn"), kind: "done" });
-			await refresh();
+			await onChanged();
+			setStatus(null);
 		} catch (error) {
 			setStatus({ text: messageOf(error), kind: "error" });
 		} finally {
@@ -54,148 +143,166 @@ const Account = () => {
 
 	const handleLogout = async () => {
 		await background.call("logout", {});
-		setStatus({ text: t("options.signedOut") });
-		await refresh();
+		await onChanged();
 	};
 
 	return (
 		<section aria-labelledby="account-title">
 			<h2 id="account-title">{t("options.account")}</h2>
-			<p>
-				{t("options.accountHint")}
-			</p>
 
-			{session?.viaSite && (
-				<p id="site-session">
-					<b>{t("options.viaSite")}</b>
+			{session.viaSite && (
+				<p id="site-session" className="row done">
+					{t("options.viaSite")}
 				</p>
 			)}
 
-			{session?.ownSignedIn ? (
+			{session.ownSignedIn && (
 				<div id="signed-in">
-					<p>
-						{t("options.signedInAs")} <b>{session.email}</b>.
-					</p>
-					<button type="button" onClick={handleLogout}>
-						{t("options.signOut")}
-					</button>
+					<Row name={session.email ?? ""} hint={t("options.signedInHere")}>
+						<button type="button" onClick={handleLogout}>
+							{t("options.signOut")}
+						</button>
+					</Row>
 				</div>
-			) : (
-				<form id="login-form" onSubmit={handleLogin}>
-					<label>
-						Email <input name="email" type="email" autoComplete="username" required />
-					</label>
-					<label>
-						{t("options.password")} <input name="password" type="password" autoComplete="current-password" required />
-					</label>
-					<button className="primary" type="submit" disabled={busy}>
-						{t("options.signIn")}
-					</button>
-				</form>
 			)}
 
-			<StatusLine status={status} />
+			{!session.signedIn && (
+				<>
+					<Row name={t("options.signedOutTitle")} hint={t("options.accountHint")}>
+						<button className="primary" type="button" onClick={() => void background.call("openSite", {})}>
+							{t("options.openSite")}
+						</button>
+					</Row>
+
+					<details className="own-sign-in">
+						<summary>{t("options.signInHere")}</summary>
+						<form id="login-form" onSubmit={handleLogin}>
+							<label>
+								Email
+								<input name="email" type="email" autoComplete="username" required />
+							</label>
+							<label>
+								{t("options.password")}
+								<input name="password" type="password" autoComplete="current-password" required />
+							</label>
+							<button type="submit" disabled={busy}>
+								{t("options.signIn")}
+							</button>
+						</form>
+						<StatusLine status={status} />
+					</details>
+				</>
+			)}
 		</section>
 	);
 };
 
-const HighlightToggle = () => {
-	const [enabled, setEnabled] = useState<boolean | null>(null);
+interface Preferences {
+	language: Language;
+	highlightSaved: boolean;
+	openPdf: boolean;
+	filesAllowed: boolean;
+}
 
-	useEffect(() => {
-		chrome.storage.local.get("highlightSaved").then((stored) => setEnabled(Boolean(stored.highlightSaved)));
-	}, []);
+const readPreferences = async (): Promise<Preferences> => {
+	const [{ language }, highlightSaved, openPdf, filesAllowed] = await Promise.all([
+		getSettings(),
+		isHighlightOn(),
+		isPdfOpenedHere(),
+		!inFirefox && chrome.extension.isAllowedFileSchemeAccess(),
+	]);
 
-	if (enabled === null) return null;
-
-	return (
-		<label className="toggle">
-			<input
-				name="highlightSaved"
-				type="checkbox"
-				checked={enabled}
-				onChange={(event) => {
-					setEnabled(event.target.checked);
-					void chrome.storage.local.set({ highlightSaved: event.target.checked });
-				}}
-			/>
-			<span>
-				<b>{t("options.highlight")}</b>
-				{t("options.highlightHint")}
-			</span>
-		</label>
-	);
+	return { language, highlightSaved, openPdf, filesAllowed };
 };
 
-const SettingsForm = () => {
-	const [settings, setSettings] = useState<Settings | null>(null);
-	const [status, setStatus] = useState<Status>(null);
+const PreferencesSection = () => {
+	const [preferences, setPreferences] = useState<Preferences | null>(null);
 
 	useEffect(() => {
-		getSettings().then(setSettings);
+		void readPreferences().then(setPreferences);
 	}, []);
 
-	if (!settings) return null;
+	if (!preferences) return null;
 
-	const handleSubmit = async (event: FormEvent) => {
-		event.preventDefault();
-
-		const apiUrl = new URL(settings.apiUrl).origin;
-		const siteUrl = new URL(settings.siteUrl).origin;
-		const origins = [apiUrl, siteUrl].filter((url) => !isLocalhost(url)).map((url) => `${url}/*`);
-
-		const granted = origins.length === 0 || (await chrome.permissions.request({ origins }));
-
-		if (!granted) {
-			setStatus({ text: t("options.noAccess"), kind: "error" });
-			return;
-		}
-
-		const saved = { ...settings, apiUrl, siteUrl };
-
-		await saveSettings(saved);
-		setSettings(saved);
-		setStatus({ text: t("options.saved"), kind: "done" });
-	};
-
-	const change = (field: keyof Settings) => (event: { target: { value: string } }) =>
-		setSettings({ ...settings, [field]: event.target.value });
+	const change = (changed: Partial<Preferences>) => setPreferences({ ...preferences, ...changed });
 
 	return (
 		<section aria-labelledby="settings-title">
 			<h2 id="settings-title">{t("options.settings")}</h2>
 
-			<HighlightToggle />
+			<label className="row">
+				<span className="text">
+					<b>{t("options.language")}</b>
+					<span className="hint">{t("options.languageNote")}</span>
+				</span>
+				<select
+					name="language"
+					value={preferences.language}
+					onChange={(event) => {
+						const language = event.target.value as Language;
 
-			<form onSubmit={handleSubmit}>
-				<label>
-					{t("options.siteUrl")}
-					<input name="siteUrl" type="url" required value={settings.siteUrl} onChange={change("siteUrl")} />
-				</label>
-				<label>
-					{t("options.apiUrl")}
-					<input name="apiUrl" type="url" required value={settings.apiUrl} onChange={change("apiUrl")} />
-				</label>
-				<label>
-					{t("options.language")}
-					<select name="language" value={settings.language} onChange={change("language")}>
-						{(Object.keys(LANGUAGES) as Language[]).map((code) => (
-							<option key={code} value={code}>
-								{LANGUAGES[code]}
-							</option>
-						))}
-					</select>
-				</label>
-				<p>{t("options.languageNote")}</p>
-				<button type="submit">{t("options.save")}</button>
-			</form>
+						change({ language });
+						void saveLanguage(language);
+					}}
+				>
+					{(Object.keys(LANGUAGES) as Language[]).map((code) => (
+						<option key={code} value={code}>
+							{LANGUAGES[code]}
+						</option>
+					))}
+				</select>
+			</label>
 
-			<StatusLine status={status} />
+			<Toggle
+				name="highlightSaved"
+				title={t("options.highlight")}
+				hint={t("options.highlightHint")}
+				checked={preferences.highlightSaved}
+				onChange={(highlightSaved) => {
+					change({ highlightSaved });
+					void chrome.storage.local.set({ highlightSaved });
+				}}
+			/>
+
+			<Toggle
+				name="openPdf"
+				title={t("options.openPdf")}
+				hint={t("options.openPdfHint")}
+				checked={preferences.openPdf}
+				onChange={(openPdf) => {
+					change({ openPdf });
+					void setPdfOpenedHere(openPdf);
+				}}
+			/>
+
+			{preferences.openPdf && !preferences.filesAllowed && (
+				<div className="row note">
+					<span className="text hint">{t(inFirefox ? "options.filesFirefox" : "options.filesClosed")}</span>
+					{inFirefox ? (
+						<button type="button" onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL(VIEWER_PAGE) })}>
+							{t("viewer.choose")}
+						</button>
+					) : (
+						<button type="button" onClick={() => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` })}>
+							{t("options.extensionPage")}
+						</button>
+					)}
+				</div>
+			)}
+
+			{inOpera && (
+				<div className="row">
+					<span className="text hint">{t("bg.searchClosed")}</span>
+					<button type="button" onClick={() => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` })}>
+						{t("options.extensionPage")}
+					</button>
+				</div>
+			)}
 		</section>
 	);
 };
 
-const NeuralNetwork = () => {
+const NeuralNetworks = ({ ai }: { ai: Session["ai"] }) => {
 	const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null);
 	const [status, setStatus] = useState<Status>(null);
 	const [downloading, setDownloading] = useState(false);
@@ -205,14 +312,15 @@ const NeuralNetwork = () => {
 
 		setModelStatus(current);
 		setStatus(
-			current === "available"
-				? { text: t("options.modelReady"), kind: "done" }
-				: { text: statusText(current) },
+			current === "available" ? { text: t("options.modelReady"), kind: "done" }
+			: current === "downloading" ? { text: statusText(current) }
+			: null,
 		);
 	};
 
+
 	useEffect(() => {
-		refresh();
+		void refresh();
 	}, []);
 
 	const handleDownload = async () => {
@@ -220,7 +328,9 @@ const NeuralNetwork = () => {
 		setStatus({ text: t("options.downloading") });
 
 		try {
-			await downloadModel((loaded) => setStatus({ text: t("options.downloadingPercent", { percent: Math.round(loaded * 100) }) }));
+			await downloadModel((loaded) =>
+				setStatus({ text: t("options.downloadingPercent", { percent: Math.round(loaded * 100) }) }),
+			);
 			await refresh();
 		} catch (error) {
 			setStatus({ text: t("options.downloadFailed", { error: messageOf(error) }), kind: "error" });
@@ -231,88 +341,52 @@ const NeuralNetwork = () => {
 
 	return (
 		<section aria-labelledby="model-title">
-			<h2 id="model-title">{t("options.chromeModel")}</h2>
-			<p>
-				{t("options.chromeModelHint")}
-			</p>
+			<h2 id="model-title">{t("options.networks")}</h2>
 
-			<StatusLine status={status} />
+			<div id="key-status">
+				<Row
+					name={t("options.keyedModel")}
+					hint={
+						ai
+							? t("options.keyConnected", { name: AI_PROVIDER_NAMES[ai.provider], model: ai.model })
+							: t("options.keyMissing")
+					}
+				/>
+			</div>
 
-			{modelStatus === "downloadable" && (
-				<button type="button" onClick={handleDownload} disabled={downloading}>
-					{t("options.download")}
-				</button>
+			{modelStatus && modelStatus !== "unsupported" && (
+				<Row
+					name={t("options.chromeModel")}
+					hint={
+						<>
+							{modelStatus === "unavailable" ? statusText(modelStatus) : t("options.chromeModelHint")}
+							<StatusLine status={status} />
+						</>
+					}
+				>
+					{modelStatus === "downloadable" && (
+						<button type="button" onClick={handleDownload} disabled={downloading}>
+							{t("options.download")}
+						</button>
+					)}
+				</Row>
 			)}
 		</section>
 	);
 };
 
-const KeyedNetwork = () => {
-	const [ai, setAi] = useState<Session["ai"] | undefined>(undefined);
-
-	useEffect(() => {
-		background.call("session", {}).then((session) => setAi(session.ai));
-	}, []);
+const OptionsPage = () => {
+	const { session, refresh } = useSession();
 
 	return (
-		<section aria-labelledby="key-title">
-			<h2 id="key-title">{t("options.keyedModel")}</h2>
-
-			{ai ? (
-				<p id="key-status">
-					{t("options.keyConnected", { name: AI_PROVIDER_NAMES[ai.provider], model: ai.model })}
-				</p>
-			) : (
-				<p id="key-status">
-					{t("options.keyMissing")}
-				</p>
-			)}
-		</section>
+		<main>
+			<h1>{t("options.heading")}</h1>
+			<Shortcut />
+			{session && <Account session={session} onChanged={refresh} />}
+			<PreferencesSection />
+			{session && <NeuralNetworks ai={session.ai} />}
+		</main>
 	);
 };
-
-const modes = () => [{ command: "select-area", name: t("options.translate"), hint: t("options.translateHint") }];
-
-const Shortcut = () => {
-	const [shortcuts, setShortcuts] = useState<Record<string, string>>({});
-
-	useEffect(() => {
-		chrome.commands
-			.getAll()
-			.then((commands) =>
-				setShortcuts(Object.fromEntries(commands.map(({ name, shortcut }) => [name ?? "", shortcut ?? ""]))),
-			);
-	}, []);
-
-	return (
-		<section aria-labelledby="shortcut-title">
-			<h2 id="shortcut-title">{t("options.shortcut")}</h2>
-			<ul className="shortcuts">
-				{modes().map(({ command, name, hint }) => (
-					<li key={command}>
-						<b data-command={command}>{shortcuts[command] || t("options.notAssigned")}</b> — {name}: {hint}
-					</li>
-				))}
-			</ul>
-			<p>
-				{t("options.otherWays")}
-			</p>
-			<button type="button" onClick={() => chrome.tabs.create({ url: "chrome://extensions/shortcuts" })}>
-				{t("options.changeShortcuts")}
-			</button>
-		</section>
-	);
-};
-
-const OptionsPage = () => (
-	<main>
-		<h1>{t("options.heading")}</h1>
-		<Account />
-		<SettingsForm />
-		<KeyedNetwork />
-		<NeuralNetwork />
-		<Shortcut />
-	</main>
-);
 
 export default OptionsPage;

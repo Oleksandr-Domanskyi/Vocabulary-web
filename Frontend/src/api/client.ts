@@ -40,6 +40,10 @@ const NOT_IMPLEMENTED = () => t("errors.notImplemented");
 const FORBIDDEN = () => t("errors.forbidden");
 const TOO_MANY_REQUESTS = () => t("errors.tooMany");
 
+const ACCOUNT_EVENT = "vocabulary:account-changed";
+
+const announceAccount = () => window.dispatchEvent(new Event(ACCOUNT_EVENT));
+
 const sessionEndListeners = new Set<() => void>();
 
 const notifySessionEnd = () => {
@@ -56,10 +60,12 @@ export const hasSession = () => getTokens() !== null;
 
 export const startSession = (tokens: Tokens) => {
 	localStorage.setItem(STORAGE_KEY, JSON.stringify(tokens));
+	announceAccount();
 };
 
 export const endSession = () => {
 	localStorage.removeItem(STORAGE_KEY);
+	announceAccount();
 	notifySessionEnd();
 };
 

@@ -18,6 +18,8 @@ public static class SupportResponseMapper
             Preview(last),
             last?.IsFromAdmin ?? false,
             ticket.Messages.Count,
+            IsUnread(ticket),
+            ticket.Messages.Count(x => x.IsFromAdmin && x.CreatedAt > ticket.ReadAt),
             ticket.CreatedAt,
             ticket.UpdatedAt,
             ticket.UserId,
@@ -36,6 +38,7 @@ public static class SupportResponseMapper
         ticket.UserId,
         ticket.User?.UserName,
         ticket.User?.Email,
+        IsUnread(ticket),
         ticket.Messages.Select(ToMessage).ToArray());
 
     public static SupportMessageResponse ToMessage(SupportMessage message) => new(
@@ -47,6 +50,8 @@ public static class SupportResponseMapper
         message.Word,
         message.AttachmentId,
         message.CreatedAt);
+
+    private static bool IsUnread(SupportTicket ticket) => ticket.UpdatedAt > ticket.ReadAt;
 
     private static string Preview(SupportMessage? message) =>
         message is null ? ""

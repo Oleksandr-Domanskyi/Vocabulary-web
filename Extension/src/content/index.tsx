@@ -31,8 +31,17 @@ const start = () => {
 	shadow.append(Object.assign(document.createElement("style"), { textContent: themeStyles + styles }), container);
 	document.documentElement.append(host);
 
+	if (document.activeElement instanceof HTMLEmbedElement) {
+		host.tabIndex = -1;
+		host.style.outline = "none";
+		host.focus();
+	}
+
 	const choice = globalThis.vocabularyChoice;
 	globalThis.vocabularyChoice = undefined;
+
+	const text = globalThis.vocabularyText;
+	globalThis.vocabularyText = undefined;
 
 	const current = host;
 
@@ -40,7 +49,7 @@ const start = () => {
 		if (host !== current) return;
 
 		root = createRoot(container);
-		root.render(<App host={current} choice={choice} onClose={stop} />);
+		root.render(<App host={current} choice={choice} text={text} onClose={stop} />);
 	});
 };
 

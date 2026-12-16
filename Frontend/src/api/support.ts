@@ -20,6 +20,8 @@ export interface TicketSummary {
 	lastMessage: string;
 	lastFromAdmin: boolean;
 	messageCount: number;
+	unread: boolean;
+	unreadReplies: number;
 	createdAt: string;
 	updatedAt: string;
 	userId: string;
@@ -38,7 +40,7 @@ export interface TicketMessage {
 	createdAt: string;
 }
 
-export interface Ticket extends Omit<TicketSummary, "subject" | "lastMessage" | "lastFromAdmin" | "messageCount"> {
+export interface Ticket extends Omit<TicketSummary, "subject" | "lastMessage" | "lastFromAdmin" | "messageCount" | "unreadReplies"> {
 	page: string | null;
 	userAgent: string | null;
 	messages: TicketMessage[];
@@ -61,6 +63,9 @@ export const getTicket = (id: string) => request<Ticket>(`/support/tickets/${id}
 
 export const addMessage = (ticketId: string, content: MessageContent) =>
 	request<TicketMessage>(`/support/tickets/${ticketId}/messages`, { method: "POST", body: content });
+
+export const markTicketRead = (ticketId: string, seenAt: string) =>
+	request<void>(`/support/tickets/${ticketId}/read`, { method: "PUT", body: { seenAt } });
 
 export const uploadAttachment = (file: Blob) =>
 	request<{ id: string }>("/support/attachments", { method: "POST", body: file });

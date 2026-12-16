@@ -68,6 +68,10 @@
 		border-color 150ms ease;
 }
 
+.ticket[data-unread] {
+	border-color: var(--accent);
+}
+
 .ticket:hover {
 	background: var(--fill-hover);
 	border-color: var(--line-strong);

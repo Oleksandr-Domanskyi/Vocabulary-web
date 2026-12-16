@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { ApiError } from "../../api/client";
-import { addMessage, changeStatus, getTicket, TICKET_STATUSES, type Ticket, type TicketStatus } from "../../api/support";
+import { addMessage, changeStatus, getTicket, markTicketRead, TICKET_STATUSES, type Ticket, type TicketStatus } from "../../api/support";
 import Select from "../Select/Select";
 import Composer from "./Composer";
 import { CardChip, ChatPicture, formatDate, StatusBadge, statusLabel, TypeBadge, type CardWord } from "./parts";
@@ -18,10 +18,11 @@ interface TicketChatProps {
 	mode: "user" | "admin";
 	words?: CardWord[];
 	justCreated?: boolean;
+	onRead?: () => void;
 	onBack: () => void;
 }
 
-const TicketChat = ({ ticketId, mode, words, justCreated = false, onBack }: TicketChatProps) => {
+const TicketChat = ({ ticketId, mode, words, justCreated = false, onRead, onBack }: TicketChatProps) => {
 	const [ticket, setTicket] = useState<Ticket | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const listRef = useRef<HTMLDivElement>(null);
@@ -29,13 +30,20 @@ const TicketChat = ({ ticketId, mode, words, justCreated = false, onBack }: Tick
 
 	const load = useCallback(async () => {
 		try {
-			setTicket(await getTicket(ticketId));
+			const loaded = await getTicket(ticketId);
+
+			setTicket(loaded);
+
+			if (onRead && loaded.unread) {
+				await markTicketRead(ticketId, loaded.updatedAt);
+				onRead();
+			}
 		} catch (error) {
 			if (!(error instanceof ApiError)) throw error;
 
 			setError(error.message);
 		}
-	}, [ticketId]);
+	}, [ticketId, onRead]);
 
 	useEffect(() => {
 		load();

@@ -1,8 +1,13 @@
 import { createRoot } from "react-dom/client";
 
+import "../../../Frontend/styles/themes.css";
+import "./options.css";
+
+import { followSiteTheme } from "../content/theme";
 import { loadLanguage, t } from "../shared/i18n";
 import OptionsPage from "./OptionsPage";
-import "./options.css";
+
+followSiteTheme(document.documentElement);
 
 void loadLanguage().then((language) => {
 	document.documentElement.lang = language;

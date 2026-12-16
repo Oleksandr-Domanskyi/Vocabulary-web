@@ -7,7 +7,7 @@ const REQUEST_EVENT = "vocabulary:extension-info-request";
 const ANSWER_EVENT = "vocabulary:extension-info";
 const ANSWER_ATTRIBUTE = "data-vocabulary-extension";
 
-export const SHORTCUTS_PAGE = "chrome://extensions/shortcuts";
+export const SHORTCUTS_PAGE = navigator.userAgent.includes("Firefox/") ? "about:addons" : "chrome://extensions/shortcuts";
 
 const isExtensionInfo = (value: unknown): value is ExtensionInfo => {
 	const info = value as ExtensionInfo | null;

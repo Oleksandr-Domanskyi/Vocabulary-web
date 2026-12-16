@@ -4,7 +4,9 @@ import type {
 	DictionaryEntry,
 	Example,
 	GeneratedEntry,
+	KnownPhrase,
 	Language,
+	SavedMeaning,
 	SavedWord,
 	WordDraft,
 	WordType,
@@ -17,6 +19,16 @@ export interface Rect {
 	top: number;
 	width: number;
 	height: number;
+}
+
+export interface Point {
+	x: number;
+	y: number;
+}
+
+export interface Recognized {
+	text: string;
+	wordStart: number | null;
 }
 
 export interface Session {
@@ -39,23 +51,32 @@ export interface BackgroundRequests {
 	session: Request<object, Session>;
 	login: Request<{ email: string; password: string }, void>;
 	logout: Request<object, void>;
-	recognize: Request<{ rect: Rect; viewportWidth: number }, string>;
+	recognize: Request<{ rect: Rect; viewportWidth: number; point: Point | null }, Recognized>;
 	generate: Request<{ word: string; context: string }, GeneratedEntry>;
 	writeEntry: Request<{ word: string; context: string; language: Language }, WrittenEntry>;
 	lookUp: Request<{ word: string; prefer?: WordType }, DictionaryEntry | null>;
 	inflect: Request<{ word: string }, Inflection | null>;
+	headword: Request<{ word: string }, string>;
+	findPhrases: Request<{ phrases: string[] }, KnownPhrase[]>;
+	findTranslation: Request<
+		{ word: string; wordType: WordType | null; definition: string; language: Language },
+		string | null
+	>;
 	findExamples: Request<{ word: string; language: Language }, Example[]>;
 	translate: Request<{ texts: string[]; language: Language; withKey: boolean }, Translation>;
+	translateText: Request<{ paragraphs: string[]; language: Language }, string[]>;
 	addWord: Request<{ draft: WordDraft }, void>;
 	savedWords: Request<object, SavedWord[]>;
+	siteAccount: Request<{ userId: string | null }, void>;
 	savedKeys: Request<object, string[]>;
+	savedMeaning: Request<{ word: string }, SavedMeaning | null>;
 	picture: Request<{ url: string }, string | null>;
 	openSite: Request<object, void>;
 	openOptions: Request<object, void>;
 }
 
 export interface OffscreenRequests {
-	recognize: Request<{ image: string; rect: Rect; viewportWidth: number }, string>;
+	recognize: Request<{ image: string; rect: Rect; viewportWidth: number; point: Point | null }, Recognized>;
 	generate: Request<{ word: string; context: string }, GeneratedEntry>;
 }
 

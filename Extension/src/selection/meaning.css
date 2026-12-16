@@ -1,0 +1,28 @@
+:host { all: initial; }
+.meaning {
+	position: fixed;
+	z-index: 2147483647;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 8px;
+	box-sizing: border-box;
+	max-width: 320px;
+	padding: 7px 10px;
+	font: 14px/1.35 "Segoe UI", system-ui, sans-serif;
+	color: #f2f3f5;
+	background: rgba(27, 29, 32, 0.96);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 8px;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+	pointer-events: none;
+	animation: appear 120ms ease-out;
+}
+b { font-weight: 600; }
+span { font-size: 13px; color: #b4b8bf; }
+@keyframes appear {
+	from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.meaning { animation: none; }
+}

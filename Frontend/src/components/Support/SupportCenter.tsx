@@ -19,8 +19,15 @@ const TYPES = [
 	{ type: "Idea", label: "support.idea", icon: Lightbulb },
 ] as const;
 
-const SupportCenter = ({ words, onClose }: { words: CardWord[]; onClose: () => void }) => {
-	const [view, setView] = useState<View>({ name: "list" });
+interface SupportCenterProps {
+	words: CardWord[];
+	ticketId: string | null;
+	onRead: () => void;
+	onClose: () => void;
+}
+
+const SupportCenter = ({ words, ticketId, onRead, onClose }: SupportCenterProps) => {
+	const [view, setView] = useState<View>(ticketId ? { name: "chat", id: ticketId, justCreated: false } : { name: "list" });
 	const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [type, setType] = useState<TicketType>("Bug");
@@ -62,7 +69,7 @@ const SupportCenter = ({ words, onClose }: { words: CardWord[]; onClose: () => v
 						<ul className={styles.tickets}>
 							{tickets.map((ticket) => (
 								<li key={ticket.id}>
-									<button type="button" className={styles.ticket} onClick={() => setView({ name: "chat", id: ticket.id, justCreated: false })}>
+									<button type="button" className={styles.ticket} data-unread={ticket.unread || undefined} onClick={() => setView({ name: "chat", id: ticket.id, justCreated: false })}>
 										<span className={styles.subject}>{ticket.subject}</span>
 										<StatusBadge status={ticket.status} />
 										<span className={styles.meta}>
@@ -117,7 +124,7 @@ const SupportCenter = ({ words, onClose }: { words: CardWord[]; onClose: () => v
 			)}
 
 			{view.name === "chat" && (
-				<TicketChat ticketId={view.id} mode="user" words={words} justCreated={view.justCreated} onBack={toList} />
+				<TicketChat ticketId={view.id} mode="user" words={words} justCreated={view.justCreated} onRead={onRead} onBack={toList} />
 			)}
 		</Dialog>
 	);

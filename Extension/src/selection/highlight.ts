@@ -1,22 +1,25 @@
-import { isSavedForm } from "../shared/saved";
+import { savedSpans } from "../shared/saved";
+import { isHighlightOn, isVocabularySite } from "../shared/settings";
+import { openLigatures } from "../shared/text";
+import { showMeanings } from "./meaning";
 
 const NAME = "vocabulary-saved";
 const WORD = /\p{L}+(?:['’]\p{L}+)*/gu;
-const SKIP = "script, style, noscript, textarea, input, select, code, pre, [contenteditable=''], [contenteditable='true'], vocabulary-selection";
+const SKIP = "script, style, noscript, textarea, input, select, code, pre, [contenteditable=''], [contenteditable='true'], vocabulary-selection, vocabulary-meaning";
 const NODES_PER_SLICE = 400;
 const MAX_RANGES = 5000;
 const RESCAN_DELAY_MS = 800;
 
 const STYLE = `::highlight(${NAME}) {
-	text-decoration-line: underline;
-	text-decoration-style: dotted;
-	text-decoration-color: #2f9e66;
-	text-decoration-thickness: 2px;
+	background-color: transparent;
+	text-decoration: underline 2px #3fae78;
 	text-underline-offset: 3px;
 }`;
 
 let keys = new Set<string>();
 let highlight: Highlight | null = null;
+let marks = new WeakMap<Text, Range[]>();
+let stopMeanings: (() => void) | null = null;
 let observer: MutationObserver | null = null;
 let pending: Node[] = [];
 let timer = 0;
@@ -50,18 +53,32 @@ const textNodesOf = (root: Node) => {
 
 const markNode = (node: Text) => {
 	const text = node.nodeValue ?? "";
+	const ranges: Range[] = [];
 
-	for (const match of text.matchAll(WORD)) {
+	marks.get(node)?.forEach((range) => highlight?.delete(range));
+	marks.set(node, ranges);
+
+	const words = [...text.matchAll(WORD)].map((match) => ({ text: openLigatures(match[0]), start: match.index, end: match.index + match[0].length }));
+	const spans = savedSpans(
+		keys,
+		words.map((word) => word.text),
+		(index) => /^\s+$/.test(text.slice(words[index].end, words[index + 1].start)),
+	);
+
+	for (const [first, last] of spans) {
 		if (!highlight || highlight.size >= MAX_RANGES) return;
-		if (!isSavedForm(keys, match[0])) continue;
 
 		const range = new Range();
 
-		range.setStart(node, match.index);
-		range.setEnd(node, match.index + match[0].length);
+		range.setStart(node, words[first].start);
+		range.setEnd(node, words[last].end);
 		highlight.add(range);
+		ranges.push(range);
 	}
 };
+
+const markOf = (node: Text, offset: number) =>
+	marks.get(node)?.find((range) => range.startOffset <= offset && offset <= range.endOffset) ?? null;
 
 const scan = async (roots: Node[]) => {
 	const current = generation;
@@ -81,8 +98,11 @@ const stop = () => {
 	observer = null;
 	clearTimeout(timer);
 	pending = [];
+	stopMeanings?.();
+	stopMeanings = null;
 	CSS.highlights.delete(NAME);
 	highlight = null;
+	marks = new WeakMap();
 };
 
 const loadKeys = async () => {
@@ -106,6 +126,7 @@ const start = async () => {
 	keys = loaded;
 	highlight = new Highlight();
 	CSS.highlights.set(NAME, highlight);
+	stopMeanings = showMeanings(markOf);
 
 	observer = new MutationObserver((records) => {
 		for (const record of records) {
@@ -127,10 +148,10 @@ const start = async () => {
 };
 
 const addStyle = () => {
-	const sheet = new CSSStyleSheet();
+	const style = document.createElement("style");
 
-	sheet.replaceSync(STYLE);
-	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+	style.textContent = STYLE;
+	document.documentElement.append(style);
 };
 
 export const startHighlighting = () => {
@@ -140,7 +161,7 @@ export const startHighlighting = () => {
 	let enabled = false;
 
 	const apply = (value: unknown) => {
-		enabled = Boolean(value);
+		enabled = Boolean(value) && !isVocabularySite();
 
 		if (!enabled) return stop();
 
@@ -153,7 +174,7 @@ export const startHighlighting = () => {
 	};
 
 	try {
-		chrome.storage.local.get("highlightSaved").then((stored) => apply(stored.highlightSaved), () => {});
+		isHighlightOn().then(apply, () => {});
 		chrome.storage.onChanged.addListener((changes, area) => {
 			if (area !== "local") return;
 

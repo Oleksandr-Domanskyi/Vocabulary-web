@@ -2,7 +2,9 @@ import type { Choice } from "../shared/choice";
 import { ICONS } from "./icons";
 import STYLES from "./styles.css?inline";
 import TEXTS from "./texts.json";
+import { reportAccount } from "./account";
 import { startHighlighting } from "./highlight";
+import { isVocabularySite } from "../shared/settings";
 
 const TEXT_FROM_WORDS = 5;
 
@@ -26,6 +28,10 @@ try {
 	});
 } catch {
 }
+
+const onSite = isVocabularySite();
+
+if (onSite) reportAccount();
 
 let host: HTMLElement | null = null;
 
@@ -109,6 +115,7 @@ const update = () => {
 	const text = selection?.toString().trim() ?? "";
 
 	if (
+		onSite ||
 		!selection ||
 		selection.isCollapsed ||
 		selection.rangeCount === 0 ||
@@ -137,7 +144,7 @@ const isCutOff = () => {
 
 const MARK = "data-vocabulary-selection";
 const OWNER = "data-owner";
-const id = crypto.randomUUID();
+const id = crypto.getRandomValues(new Uint32Array(2)).join("-");
 const isReplaced = () => document.documentElement.getAttribute(MARK) !== id;
 
 const cutOff = () => {

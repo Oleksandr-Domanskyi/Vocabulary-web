@@ -147,179 +147,230 @@
 	color: var(--accent);
 }
 
-.avatarRow {
-	display: flex;
-	align-items: center;
-	gap: 20px;
+.identity {
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 28px;
+
+	padding: 28px;
 }
 
-.avatarPreview {
+.avatar {
 	flex-shrink: 0;
 
-	width: 96px;
-	height: 96px;
+	width: 112px;
+	height: 112px;
 
 	object-fit: cover;
 
-	border: 1px solid var(--line);
 	border-radius: 50%;
 }
 
-.dropZone {
+.identityText {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
+	gap: 18px;
 
 	min-width: 0;
-	min-height: 112px;
-	padding: 16px;
-
-	text-align: center;
-	overflow-wrap: anywhere;
-
-	color: var(--muted);
-	background: var(--fill);
-
-	border: 1px dashed var(--line);
-	border-radius: var(--radius);
-
-	cursor: pointer;
-
-	transition:
-		background-color 150ms ease,
-		border-color 150ms ease,
-		color 150ms ease;
 }
 
-.dropZone:hover,
-.dropZone.dragging {
-	color: var(--ink);
-	background: var(--fill-hover);
-	border-color: var(--accent);
-}
-
-.dropZone:focus-within {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
-}
-
-.dropHint {
-	font-size: 13px;
-}
-
-.fileInput {
-	position: absolute;
-
-	width: 1px;
-	height: 1px;
-
-	opacity: 0;
-}
-
-.publicProfile {
+.nameRow {
 	display: flex;
 	align-items: center;
-	gap: 16px;
+	gap: 6px;
 }
 
-.publicAvatar {
-	width: 64px;
-	height: 64px;
-
-	object-fit: cover;
-
-	border: 1px solid var(--line);
-	border-radius: 50%;
-}
-
-.publicName {
+.name {
+	min-width: 0;
 	margin: 0;
 
-	font-size: 20px;
+	font-size: 30px;
 	font-weight: 600;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
 }
 
-.publicProfile p:last-child {
-	margin: 2px 0 0;
+.since {
+	margin: 4px 0 0;
+
+	color: var(--muted);
 }
 
-.facts {
+.levelRow {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 2px 16px;
+
+	margin-bottom: 8px;
+}
+
+.levelTrack {
+	height: 6px;
+
+	background: var(--fill-hover);
+
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+.levelFill {
+	height: 100%;
+
+	background: var(--accent);
+
+	border-radius: inherit;
+}
+
+.identityFooter {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px 16px;
+}
+
+.identityFooter button {
+	font-size: 14px;
+}
+
+.identityFooter button:not(:hover) {
+	color: var(--muted);
+}
+
+.settings {
 	display: flex;
 	flex-direction: column;
 
 	margin: 0;
+	padding: 0;
+
+	list-style: none;
 }
 
-.fact {
-	display: grid;
-	grid-template-columns: 140px 1fr;
+.settings > li + li {
+	border-top: 1px solid var(--line);
+}
+
+.setting {
+	display: flex;
 	align-items: center;
 	gap: 16px;
 
-	min-height: 44px;
-	padding: 6px 0;
-
-	border-bottom: 1px solid var(--line);
+	min-height: 64px;
 }
 
-.fact:last-child {
-	border-bottom: none;
+.settings form,
+.settings .form {
+	padding-bottom: 20px;
 }
 
-.fact dt {
+.settingName {
+	flex: 0 0 150px;
+
 	color: var(--muted);
 }
 
-.fact dd {
+.settingValue {
+	flex: 1;
+
 	min-width: 0;
-	margin: 0;
 
 	overflow-wrap: anywhere;
 }
 
-.goodBadge,
-.warnBadge {
-	display: inline-block;
-
-	margin-left: 6px;
-	padding: 1px 8px;
-
-	font-size: 13px;
-
-	border-radius: 999px;
+.settingControl {
+	width: 220px;
+	margin-left: auto;
 }
 
-.goodBadge {
-	color: var(--known);
-	background: color-mix(in srgb, var(--known) 14%, transparent);
+.setting > button:last-child {
+	margin-left: auto;
 }
 
-.warnBadge {
-	color: var(--learning);
-	background: color-mix(in srgb, var(--learning) 14%, transparent);
+.setting > button:not(.iconButton) {
+	min-width: 168px;
 }
 
-.inlineLink {
-	margin-left: 6px;
+.hiddenValue {
+	letter-spacing: 2px;
+
+	color: var(--muted);
+}
+
+.stepper {
+	display: flex;
+	box-sizing: border-box;
+
+	height: 44px;
+
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.stepper button {
+	display: grid;
+	flex: 0 0 44px;
+	place-items: center;
 	padding: 0;
 
-	font-size: 14px;
-	text-decoration: underline;
-	text-underline-offset: 3px;
-
-	color: var(--accent);
-	background: none;
+	color: var(--ink);
+	background: transparent;
 
 	border: none;
 }
 
-.idValue {
-	display: flex;
-	align-items: center;
-	gap: 6px;
+.stepper button:hover:enabled {
+	background: var(--fill-hover);
+}
+
+.stepper button:disabled {
+	opacity: 0.4;
+}
+
+.stepper button:focus-visible,
+.stepper input:focus-visible {
+	outline-offset: -2px;
+}
+
+.stepper input {
+	flex: 1;
+
+	min-width: 0;
+	padding: 0;
+
+	font-size: 16px;
+	font-weight: 500;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+
+	color: var(--ink);
+	background: transparent;
+
+	border: none;
+
+	appearance: textfield;
+}
+
+.stepper input::-webkit-inner-spin-button {
+	display: none;
+}
+
+.confirmed,
+.notConfirmed {
+	font-size: 14px;
+	white-space: nowrap;
+}
+
+.confirmed {
+	color: var(--known);
+}
+
+.notConfirmed {
+	color: var(--learning);
 }
 
 .iconButton {
@@ -337,62 +388,6 @@
 .iconButton:hover {
 	color: var(--ink);
 	background: var(--fill-hover);
-}
-
-.fields {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 16px;
-}
-
-.rows {
-	display: flex;
-	flex-direction: column;
-
-	margin: 0;
-	padding: 0;
-
-	list-style: none;
-}
-
-.row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 16px;
-
-	padding: 8px 0;
-
-	border-bottom: 1px solid var(--line);
-}
-
-.row:last-child {
-	border-bottom: none;
-}
-
-.securityItem {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-
-	padding-bottom: 8px;
-
-	border-bottom: 1px solid var(--line);
-}
-
-.securityItem:last-child {
-	border-bottom: none;
-}
-
-.securityItem .row {
-	border-bottom: none;
-}
-
-.securityValue {
-	margin-left: 8px;
-	overflow-wrap: anywhere;
-
-	color: var(--muted);
 }
 
 .themes {
@@ -665,30 +660,49 @@
 		padding: 20px 16px 48px;
 	}
 
-	.plans,
-	.fields {
+	.plans {
 		grid-template-columns: 1fr;
 	}
 
-	.fact {
-		grid-template-columns: 1fr;
-		gap: 2px;
-	}
-
-	.avatarRow,
 	.note {
 		flex-direction: column;
 		align-items: stretch;
 	}
-
-	.avatarPreview {
-		align-self: center;
-	}
 }
 
-@media (pointer: coarse), (max-width: 600px) {
-	.inlineLink {
-		padding-block: 10px;
-		margin-block: -10px;
+@media (max-width: 600px) {
+	.identity {
+		gap: 16px;
+
+		padding: 20px 18px;
+	}
+
+	.avatar {
+		width: 72px;
+		height: 72px;
+	}
+
+	.name {
+		font-size: 24px;
+	}
+
+	.setting {
+		flex-wrap: wrap;
+		gap: 8px 16px;
+
+		padding: 12px 0;
+	}
+
+	.settingName {
+		flex-basis: auto;
+	}
+
+	.settingValue {
+		flex-basis: 100%;
+		order: 1;
+	}
+
+	.settingControl {
+		width: 100%;
 	}
 }

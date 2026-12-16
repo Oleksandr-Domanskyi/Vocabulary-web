@@ -10,6 +10,7 @@ public interface ISupportTicketRepository
     Task<SupportTicket?> GetAsync(Guid id);
     Task AddMessageAsync(SupportTicket ticket, SupportMessage message);
     Task UpdateAsync(SupportTicket ticket);
+    Task SetReadAtAsync(Guid ticketId, DateTime readAt);
 
     Task<SupportAttachment> AddAttachmentAsync(SupportAttachment attachment);
     Task<SupportAttachment?> GetAttachmentAsync(Guid id);

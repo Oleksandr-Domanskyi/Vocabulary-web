@@ -92,6 +92,16 @@ export interface SavedTranslation {
 	examples: string[];
 }
 
+export interface SavedMeaning {
+	translation: string;
+	transcription: string;
+}
+
+export interface KnownPhrase {
+	phrase: string;
+	headword: string;
+}
+
 export interface SavedWord {
 	id: string;
 	word: string;

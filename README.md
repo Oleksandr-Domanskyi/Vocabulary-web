@@ -124,7 +124,8 @@ Select text, and a button next to it offers a translation. A single word opens a
 - A text is translated whole, or shown bilingually, the original and the translation paragraph by paragraph; a word in the original opens its card.
 - The target language can be changed in the window.
 - `Alt+Shift+S` selects an area of the screen; text in images is recognized with OCR.
-- Definitions and examples come from free dictionaries (Free Dictionary API, Wiktionary, Tatoeba). Levels come from the CEFR-J and Octanove vocabulary profiles.
+- PDF files open in the extension's own viewer (pdf.js), where words and paragraphs are translated and saved words are underlined as on any page. It can be switched off in the options, and "Open in Chrome" returns to the usual viewer. Files from the computer need "Allow access to file URLs" at `chrome://extensions`.
+- Definitions and examples come from free dictionaries (Free Dictionary API, Wiktionary, Tatoeba). Pronunciation that they do not have comes from Datamuse. Levels come from the CEFR-J and Octanove vocabulary profiles.
 - Works with Chrome's built-in on-device AI (Gemini Nano and the built-in translator), or with your own AI key.
 - The extension follows the interface language chosen on the site.
 
@@ -298,6 +299,10 @@ npm run build
 ```
 
 Then open `chrome://extensions`, turn on developer mode and load the `Extension/dist` folder. Chrome 138 or later is required.
+
+The same folder works in Edge (`edge://extensions`) and Opera (`opera://extensions`). Opera keeps extensions off search pages until "Allow access to search page results" is turned on for the extension.
+
+The addresses of the site and the backend are built into the extension: `http://localhost:5173` and `http://localhost:5000` by default. To build it for a published site, put `VITE_SITE_URL` and `VITE_API_URL` into `Extension/.env` before `npm run build`.
 
 
 ## Repository Structure

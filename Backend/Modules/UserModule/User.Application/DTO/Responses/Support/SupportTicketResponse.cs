@@ -14,6 +14,8 @@ public sealed record SupportTicketSummaryResponse(
     string LastMessage,
     bool LastFromAdmin,
     int MessageCount,
+    bool Unread,
+    int UnreadReplies,
     DateTime CreatedAt,
     DateTime UpdatedAt,
     Guid UserId,
@@ -41,4 +43,5 @@ public sealed record SupportTicketResponse(
     Guid UserId,
     string? UserName,
     string? Email,
+    bool Unread,
     SupportMessageResponse[] Messages);

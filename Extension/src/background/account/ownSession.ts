@@ -1,4 +1,5 @@
-import { getSettings } from "../../shared/settings";
+import { t } from "../../shared/i18n";
+import { API_URL } from "../../shared/settings";
 import { API_BASE, ApiError, SIGN_IN, toApiError, UNAVAILABLE, type ProblemDetails } from "./apiError";
 import type { ApiResponse, RequestOptions } from "./vocabularyApi";
 
@@ -11,7 +12,6 @@ interface Tokens {
 const REFRESH_BEFORE_EXPIRY_MS = 30_000;
 
 const send = async <T>(path: string, { method = "GET", body }: RequestOptions = {}, accessToken?: string) => {
-	const { apiUrl } = await getSettings();
 	const headers: Record<string, string> = {};
 
 	if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -20,7 +20,7 @@ const send = async <T>(path: string, { method = "GET", body }: RequestOptions = 
 	let response: Response;
 
 	try {
-		response = await fetch(new URL(`${API_BASE}${path}`, apiUrl), {
+		response = await fetch(new URL(`${API_BASE}${path}`, API_URL), {
 			method,
 			headers,
 			body: body === undefined ? undefined : JSON.stringify(body),
@@ -48,7 +48,9 @@ export const getOwnSession = async () => {
 };
 
 export const login = async (email: string, password: string) => {
-	const tokens = await send<Tokens>("/auth/login", { method: "POST", body: { email, password } });
+	const tokens = await send<Tokens>("/auth/login", { method: "POST", body: { email, password } }).catch((error) => {
+		throw error instanceof ApiError && error.status === 401 ? new ApiError(401, t("bg.wrongPassword")) : error;
+	});
 
 	await chrome.storage.local.set({ tokens, email });
 };

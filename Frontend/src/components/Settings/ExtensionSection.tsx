@@ -55,7 +55,7 @@ const ExtensionSection = () => {
 			{info === null && (
 				<>
 					<p className={formStyles.hint} role="status">
-						{t("extension.noAnswer")} <b className={styles.strong}>{location.origin}</b>.
+						{t("extension.noAnswer")}
 					</p>
 
 					<div className={styles.actions}>

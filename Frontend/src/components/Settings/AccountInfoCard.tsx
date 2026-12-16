@@ -1,25 +1,23 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-import type { UserProfile, UserStatistics } from "../../api/users";
-import { REQUIRED_XP } from "../Account/Account";
+import type { UserProfile } from "../../api/users";
+import { EmailChange, PasswordChange } from "./SecurityRows";
 import { planName } from "./SubscriptionSection";
 
+import formStyles from "../../../styles/Form.module.css";
 import styles from "./Settings.module.css";
-import { locale, t } from "../../i18n";
+import { t } from "../../i18n";
 
 interface AccountInfoCardProps {
 	user: UserProfile;
 	roles: string[];
 	subscription: string | null;
-	statistics: UserStatistics;
+	onProfileChanged: () => Promise<void>;
 	onOpenSubscription: () => void;
 }
 
-const formatDate = (date: string) =>
-	new Date(date).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
-
-const AccountInfoCard = ({ user, roles, subscription, statistics, onOpenSubscription }: AccountInfoCardProps) => {
+const AccountInfoCard = ({ user, roles, subscription, onProfileChanged, onOpenSubscription }: AccountInfoCardProps) => {
 	const [copied, setCopied] = useState(false);
 
 	const copyId = async () => {
@@ -34,49 +32,28 @@ const AccountInfoCard = ({ user, roles, subscription, statistics, onOpenSubscrip
 				{t("account.info")}
 			</h2>
 
-			<dl className={styles.facts}>
-				<div className={styles.fact}>
-					<dt>Email</dt>
-					<dd>
-						{user.email}{" "}
-						<span className={user.emailConfirmed ? styles.goodBadge : styles.warnBadge}>
-							{user.emailConfirmed ? t("account.confirmed") : t("account.notConfirmed")}
-						</span>
-					</dd>
-				</div>
+			<ul className={styles.settings}>
+				<EmailChange user={user} onProfileChanged={onProfileChanged} />
+				<PasswordChange email={user.email} />
 
-				<div className={styles.fact}>
-					<dt>{t("account.since")}</dt>
-					<dd>{formatDate(user.createdAt)}</dd>
-				</div>
-
-				<div className={styles.fact}>
-					<dt>{t("account.plan")}</dt>
-					<dd>
-						{planName(subscription)}{" "}
-						<button type="button" className={styles.inlineLink} onClick={onOpenSubscription}>
-							{t("account.more")}
-						</button>
-					</dd>
-				</div>
-
-				<div className={styles.fact}>
-					<dt>{t("account.roles")}</dt>
-					<dd>{roles.length > 0 ? roles.join(", ") : "—"}</dd>
-				</div>
-
-				<div className={styles.fact}>
-					<dt>{t("account.level")}</dt>
-					<dd>
-						{t("account.levelValue", { level: statistics.level, xp: statistics.experiencePoints, required: REQUIRED_XP, total: statistics.totalEarnedExperience })}
-					</dd>
-				</div>
+				<li className={styles.setting}>
+					<span className={styles.settingName}>{t("account.plan")}</span>
+					<span className={styles.settingValue}>{planName(subscription)}</span>
+					<button type="button" className={formStyles.secondaryButton} onClick={onOpenSubscription}>
+						{t("account.more")}
+					</button>
+				</li>
 
 				{roles.includes("Admin") && (
-					<div className={styles.fact}>
-						<dt>ID</dt>
-						<dd className={styles.idValue}>
-							<code className={styles.code}>{user.userId}</code>
+					<>
+						<li className={styles.setting}>
+							<span className={styles.settingName}>{t("account.roles")}</span>
+							<span className={styles.settingValue}>{roles.join(", ")}</span>
+						</li>
+
+						<li className={styles.setting}>
+							<span className={styles.settingName}>ID</span>
+							<span className={styles.settingValue}>{user.userId}</span>
 							<button
 								type="button"
 								className={styles.iconButton}
@@ -84,13 +61,13 @@ const AccountInfoCard = ({ user, roles, subscription, statistics, onOpenSubscrip
 								aria-label={copied ? t("account.idCopied") : t("account.copyId")}
 								title={copied ? t("account.copied") : t("account.copyId")}>
 								{copied ?
-									<Check size={16} aria-hidden="true" />
-								:	<Copy size={16} aria-hidden="true" />}
+									<Check size={17} aria-hidden="true" />
+								:	<Copy size={17} aria-hidden="true" />}
 							</button>
-						</dd>
-					</div>
+						</li>
+					</>
 				)}
-			</dl>
+			</ul>
 		</section>
 	);
 };

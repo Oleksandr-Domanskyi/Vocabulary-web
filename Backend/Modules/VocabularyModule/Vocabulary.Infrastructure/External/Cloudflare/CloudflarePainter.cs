@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -27,14 +26,7 @@ public sealed class CloudflarePainter(
 
         if (!settings.IsConfigured) return null;
 
-        var url = $"{settings.BaseUrl.TrimEnd('/')}/client/v4/accounts/{Uri.EscapeDataString(settings.AccountId!)}/ai/run/{Model}";
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, url)
-        {
-            Content = JsonContent.Create(new RunRequest(prompt, Steps))
-        };
-
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiToken);
+        using var request = settings.CreateRequest(Model, new RunRequest(prompt, Steps));
 
         try
         {

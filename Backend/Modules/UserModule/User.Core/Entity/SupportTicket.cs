@@ -15,6 +15,7 @@ public class SupportTicket
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ReadAt { get; set; } = DateTime.UtcNow;
 
     public List<SupportMessage> Messages { get; set; } = [];
 }

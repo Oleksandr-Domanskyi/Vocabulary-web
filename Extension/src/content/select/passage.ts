@@ -1,4 +1,4 @@
-import { collapseSpaces, WORD_PATTERN } from "../../shared/text";
+import { collapseSpaces, openLigatures, WORD_PATTERN } from "../../shared/text";
 
 export interface Token {
 	text: string;
@@ -68,32 +68,112 @@ type IsSelected = (node: Text, start: number, end: number) => boolean;
 
 const blockOf = (node: Text) => node.parentElement!.closest(BLOCKS) ?? node.parentElement!;
 
-const paragraphsOf = (blocks: Element[]) =>
-	blocks.map((block) => collapseSpaces((block as HTMLElement).innerText ?? block.textContent ?? "")).join("\n\n");
+const MIN_GAP = 0.15;
 
-const readBlock = (node: Text, isSelected: IsSelected): (Sentence & { selectedWords: number }) | null => {
-	const block = blockOf(node);
+const charRect = (node: Text, index: number) => {
+	const range = document.createRange();
 
+	range.setStart(node, index);
+	range.setEnd(node, index + 1);
+
+	return range.getBoundingClientRect();
+};
+
+const isShown = (node: Text) => {
+	const range = document.createRange();
+
+	range.selectNode(node);
+
+	return (
+		range.getClientRects().length > 0 &&
+		node.parentElement!.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+	);
+};
+
+const standApart = (previous: Text, next: Text) => {
+	const before = charRect(previous, previous.length - 1);
+	const after = charRect(next, 0);
+	const sameLine = after.top < before.bottom && after.bottom > before.top;
+
+	return !sameLine || after.left < before.left || after.left - before.right > before.height * MIN_GAP;
+};
+
+const isEdgeSelected = (node: Text, isSelected: IsSelected, last: boolean) => {
+	const token = tokenize(node.data).at(last ? -1 : 0);
+
+	return Boolean(token && isSelected(node, token.start, token.end));
+};
+
+const PDF_PARAGRAPH = "[data-paragraph]";
+
+const isPdf = (block: Element) => block.matches(PDF_PARAGRAPH);
+
+const readText = (block: Element, isSelected: IsSelected, exact: boolean) => {
 	let text = "";
+	let previous: Text | null = null;
 	const selectedStarts = new Set<number>();
 	const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
 
 	while (walker.nextNode()) {
 		const current = walker.currentNode as Text;
 
-		for (const token of tokenize(current.data)) {
-			if (isSelected(current, token.start, token.end)) selectedStarts.add(text.length + token.start);
+		if (!current.data) continue;
+		if (current.data.trim() && !isShown(current)) continue;
+
+		if (previous && /\S$/.test(text) && /^\S/.test(current.data)) {
+			const splitBySelection =
+				exact && isEdgeSelected(previous, isSelected, true) !== isEdgeSelected(current, isSelected, false);
+
+			if (splitBySelection || standApart(previous, current)) {
+				const hyphenated = isPdf(block) && /\p{L}[-\u00AD]$/u.test(text) && /^\p{Ll}/u.test(current.data);
+
+				text = hyphenated ? text.slice(0, -1) : `${text} `;
+			}
 		}
 
-		text += current.data;
+		for (const token of tokenize(current.data)) {
+			if (isSelected(current, token.start, token.end)) {
+				selectedStarts.add(text.length + openLigatures(current.data.slice(0, token.start)).length);
+			}
+		}
+
+		text += openLigatures(current.data);
+		previous = current;
 	}
 
+	return { text, selectedStarts };
+};
+
+const readBlock = (
+	node: Text,
+	isSelected: IsSelected,
+	exact: boolean,
+): (Sentence & { selectedWords: number }) | null => {
+	const { text, selectedStarts } = readText(blockOf(node), isSelected, exact);
 	const tokens = tokenize(text);
 	const selected = tokens.flatMap((token, index) => (selectedStarts.has(token.start) ? [index] : []));
 
 	return selected.length === 0
 		? null
 		: { ...toSentence(text, tokens, [selected[0], selected.at(-1)!]), selectedWords: selected.length };
+};
+
+const textOf = (block: Element) =>
+	collapseSpaces(
+		isPdf(block) ? readText(block, () => false, false).text : ((block as HTMLElement).innerText ?? block.textContent ?? ""),
+	);
+
+const paragraphsOf = (blocks: Element[]) => blocks.map(textOf).join("\n\n");
+
+const selectedTextOf = (block: Element, isSelected: IsSelected) => {
+	const { text, selectedStarts } = readText(block, isSelected, false);
+	const selected = tokenize(text).filter((token) => selectedStarts.has(token.start));
+
+	if (selected.length === 0) return "";
+
+	const end = selected.at(-1)!.end;
+
+	return text.slice(selected[0].start, end) + (text.slice(end).match(/^[.,!?;:…)"'”’]+/)?.[0] ?? "");
 };
 
 const findNodes = (root: Node, isSelected: IsSelected, ignore: Node, accept: (node: Text) => boolean) => {
@@ -114,8 +194,8 @@ const findNodes = (root: Node, isSelected: IsSelected, ignore: Node, accept: (no
 	return found;
 };
 
-const readNodes = (nodes: Text[], isSelected: IsSelected): Passage | null => {
-	const sentence = nodes.length > 0 ? readBlock(nodes[0], isSelected) : null;
+const readNodes = (nodes: Text[], isSelected: IsSelected, exact = false): Passage | null => {
+	const sentence = nodes.length > 0 ? readBlock(nodes[0], isSelected, exact) : null;
 
 	if (!sentence) return null;
 
@@ -179,13 +259,16 @@ export const readSelectedText = (ignore: Node): { passage: Passage; area: Area }
 		root.nodeType === Node.TEXT_NODE
 			? [root as Text]
 			: findNodes(root, isSelected, ignore, (text) => selected.intersectsNode(text));
-	const found = readNodes(nodes, isSelected);
+	const pdfBlocks = [...new Set(nodes.map(blockOf))].filter(isPdf);
+	const found = readNodes(nodes, isSelected, pdfBlocks.length === 0);
 
 	if (!found) return null;
 
-	const fullText = selection
-		.toString()
-		.split(/\n\s*\n|\n/)
+	const parts =
+		pdfBlocks.length > 0
+			? pdfBlocks.map((block) => selectedTextOf(block, isSelected))
+			: selection.toString().split(/\n\s*\n|\n/);
+	const fullText = parts
 		.map(collapseSpaces)
 		.filter(Boolean)
 		.join("\n\n");
@@ -203,6 +286,9 @@ export const readSelectedParagraph = (): string | null => {
 
 	const start = selection.getRangeAt(0).startContainer;
 	let block = start instanceof Element ? start : start.parentElement;
+	const pdfParagraph = block?.closest(PDF_PARAGRAPH);
+
+	if (pdfParagraph) return textOf(pdfParagraph);
 
 	while (block && block.parentElement && /^(inline|contents)/.test(getComputedStyle(block).display)) {
 		block = block.parentElement;

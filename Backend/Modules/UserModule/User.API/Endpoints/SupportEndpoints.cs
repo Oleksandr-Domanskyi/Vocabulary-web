@@ -14,6 +14,7 @@ using User.Application.CQRS.Support.GetMySupportTickets;
 using User.Application.CQRS.Support.GetSupportAttachment;
 using User.Application.CQRS.Support.GetSupportTicket;
 using User.Application.CQRS.Support.GetSupportTickets;
+using User.Application.CQRS.Support.MarkSupportTicketRead;
 using User.Application.CQRS.Support.UploadSupportAttachment;
 using User.Application.DTO.Requests.Support;
 using User.Application.DTO.Responses.Support;
@@ -56,6 +57,13 @@ public static class SupportEndpoints
             .WithSummary("Write in the chat of a report")
             .RequireRateLimiting(UserRateLimitExtension.SupportChatPolicy)
             .Produces<SupportMessageResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        user.MapPut(SupportRoutes.Read, MarkRead)
+            .WithName("MarkSupportTicketRead")
+            .WithSummary("Mark what the author of a report has seen, up to the given time")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -128,6 +136,15 @@ public static class SupportEndpoints
         return result.IsSuccess
             ? Results.CreatedAtRoute(GetTicketName, new { id }, result.Value)
             : ToProblem(result, "Message failed");
+    }
+
+    private static async Task<IResult> MarkRead(Guid id, MarkSupportTicketReadRequest request, ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId)) return Results.Unauthorized();
+
+        var result = await mediator.Send(new MarkSupportTicketReadCommand(id, userId, request), cancellationToken);
+
+        return result.IsSuccess ? Results.NoContent() : ToProblem(result, "Mark as read failed");
     }
 
     private static async Task<IResult> UploadAttachment(HttpRequest request, ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)

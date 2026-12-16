@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { phraseOf, type Passage, type TokenRange } from "../select/passage";
-import { suggestPhrase } from "./phrases";
-import { isSavedForm } from "../../shared/saved";
+import TokenText from "../select/TokenText";
+import { savedRanges } from "./phrases";
+import { usePhraseSuggestion } from "./usePhraseSuggestion";
 import { t } from "../../shared/i18n";
 
 interface PhrasePickerProps {
@@ -18,46 +19,34 @@ const SHORT_UP_TO = AROUND * 2 + 4;
 
 const PhrasePicker = ({ passage, range, saved, onChange }: PhrasePickerProps) => {
 	const [expanded, setExpanded] = useState(false);
+	const suggestion = usePhraseSuggestion(passage, range, saved);
 
 	if (passage.tokens.length < 2) return null;
 
 	const [first, last] = range;
-	const suggestion = suggestPhrase(passage, range);
 	const long = passage.tokens.length > SHORT_UP_TO;
 	const from = long && !expanded ? Math.max(0, first - AROUND) : 0;
 	const to = long && !expanded ? Math.min(passage.tokens.length - 1, last + AROUND) : passage.tokens.length - 1;
 
-	const parts: ReactNode[] = [];
-	let cursor = from === 0 ? 0 : passage.tokens[from].start;
-
-	if (from > 0) parts.push("… ");
-
-	passage.tokens.slice(from, to + 1).forEach((token, offset) => {
-		const index = from + offset;
-		const selected = index >= first && index <= last;
-		const known = isSavedForm(saved, token.text);
-
-		parts.push(
-			passage.text.slice(cursor, token.start),
-			<button
-				key={index}
-				className={["token", selected && "selected", known && "saved"].filter(Boolean).join(" ")}
-				type="button"
-				title={known && !selected ? t("saved.inText") : undefined}
-				aria-pressed={selected}
-				onClick={() => onChange([index, index])}>
-				{token.text}
-			</button>,
-		);
-		cursor = token.end;
-	});
-
-	parts.push(to === passage.tokens.length - 1 ? passage.text.slice(cursor) : " …");
+	const start = from === 0 ? 0 : passage.tokens[from].start;
+	const atEnd = to === passage.tokens.length - 1;
 
 	return (
 		<div className="picker">
 			<p className={long ? "passage foldable" : "passage"} aria-label={t("phrase.passage")}>
-				{parts}
+				{from > 0 && "… "}
+				{passage.text.slice(start, passage.tokens[from].start)}
+				<TokenText
+					text={passage.text}
+					tokens={passage.tokens}
+					from={from}
+					to={to}
+					selected={range}
+					saved={savedRanges(passage, saved)}
+					titleOf={(known) => (known ? t("saved.inText") : undefined)}
+					onPick={(index) => onChange([index, index])}
+				/>
+				{atEnd ? passage.text.slice(passage.tokens[to].end) : " …"}
 				{long && (
 					<button
 						className={expanded ? "passage-toggle open" : "passage-toggle"}

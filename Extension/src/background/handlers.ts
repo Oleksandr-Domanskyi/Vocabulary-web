@@ -1,16 +1,19 @@
-import { background, offscreen } from "../shared/messages";
-import { getSettings } from "../shared/settings";
+import { background } from "../shared/messages";
+import { getSettings, SITE_URL } from "../shared/settings";
 import { getAiConnection, getAiSettings } from "./ai/keyStore";
 import { translateWithKey, writeEntry } from "./ai/writer";
 import { inflectionOf, levelOf } from "./dictionary/cefr";
 import type { Level, WordType } from "../shared/vocabulary";
 import { lookUp } from "./dictionary/lookUp";
+import { headwordOf } from "./dictionary/headword";
+import { findPhrases } from "./dictionary/phrases";
 import { translateOnline } from "./dictionary/myMemory";
+import { findTranslation } from "./dictionary/translations";
 import { findExamples } from "./dictionary/tatoeba";
-import { ensureOffscreenDocument } from "./offscreenDocument";
+import { generate, recognize } from "./offscreenWork";
 import { getOwnSession, login, logout } from "./account/ownSession";
 import { isSignedInOnSite } from "./account/siteSession";
-import { addWord, getPicture, getSavedKeys, getSavedWords } from "./account/vocabularyApi";
+import { addWord, followSiteAccount, getPicture, getSavedKeys, getSavedMeaning, getSavedWords, translateText } from "./account/vocabularyApi";
 import { syncTheme } from "./theme";
 import { syncUiLanguage } from "./uiLanguage";
 import { t } from "../shared/i18n";
@@ -43,17 +46,13 @@ background.serve({
 	login: ({ email, password }) => login(email, password),
 	logout: () => logout(),
 
-	async recognize({ rect, viewportWidth }, sender) {
+	async recognize({ rect, viewportWidth, point }, sender) {
 		const image = await chrome.tabs.captureVisibleTab(sender.tab!.windowId, { format: "png" });
 
-		await ensureOffscreenDocument();
-
-		return offscreen.call("recognize", { image, rect, viewportWidth });
+		return recognize({ image, rect, viewportWidth, point });
 	},
 	async generate(args) {
-		await ensureOffscreenDocument();
-
-		return withListedLevel(await offscreen.call("generate", args));
+		return withListedLevel(await generate(args));
 	},
 
 	async writeEntry({ word, context, language }) {
@@ -66,6 +65,9 @@ background.serve({
 
 	lookUp: ({ word, prefer }) => lookUp(word, prefer),
 	inflect: ({ word }) => inflectionOf(word),
+	headword: ({ word }) => headwordOf(word),
+	findPhrases: ({ phrases }) => findPhrases(phrases),
+	findTranslation: ({ word, wordType, definition, language }) => findTranslation(word, wordType, definition, language),
 	findExamples: ({ word, language }) => findExamples(word, language),
 
 	async translate({ texts, language, withKey }) {
@@ -75,14 +77,15 @@ background.serve({
 			? { texts: await translateWithKey(settings, texts, language), by: "ai" }
 			: { texts: await translateOnline(texts, language), by: "online" };
 	},
+	translateText: ({ paragraphs, language }) => translateText(paragraphs, language),
 	addWord: ({ draft }) => addWord(draft),
 	savedWords: () => getSavedWords(),
+	siteAccount: ({ userId }) => followSiteAccount(userId),
 	savedKeys: () => getSavedKeys(),
+	savedMeaning: ({ word }) => getSavedMeaning(word),
 	picture: ({ url }) => getPicture(url),
 	async openSite() {
-		const { siteUrl } = await getSettings();
-
-		await chrome.tabs.create({ url: siteUrl });
+		await chrome.tabs.create({ url: SITE_URL });
 	},
 	openOptions: () => chrome.runtime.openOptionsPage(),
 });

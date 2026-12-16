@@ -3,6 +3,7 @@ import { Languages } from "lucide-react";
 import styles from "./Header.module.css";
 
 import Account, { type AccountProps } from "../components/Account/Account";
+import Notifications, { type NotificationsProps } from "../components/Notifications/Notifications";
 import Logo from "../components/Logo/Logo";
 import Select from "../components/Select/Select";
 import {
@@ -15,6 +16,7 @@ import { t } from "../i18n";
 interface HeaderProps extends AccountProps {
 	language: TranslationLanguage;
 	onLanguageChange: (language: TranslationLanguage) => void;
+	notifications: NotificationsProps;
 }
 
 const LANGUAGE_OPTIONS = (
@@ -25,7 +27,7 @@ const LANGUAGE_OPTIONS = (
 	short: LANGUAGE_SHORT_NAMES[value],
 }));
 
-const Header = ({ language, onLanguageChange, ...account }: HeaderProps) => {
+const Header = ({ language, onLanguageChange, notifications, ...account }: HeaderProps) => {
 	return (
 		<header className={styles.header}>
 			<Logo className={styles.logo} collapsible />
@@ -38,6 +40,8 @@ const Header = ({ language, onLanguageChange, ...account }: HeaderProps) => {
 					options={LANGUAGE_OPTIONS}
 					onChange={onLanguageChange}
 				/>
+
+				<Notifications {...notifications} />
 
 				<Account {...account} />
 			</div>
