@@ -1,12 +1,14 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadEnv } from "vite";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const site = process.env.VITE_SITE_URL;
+
+execSync("npm run build", { cwd: root, stdio: "inherit" });
+
 const { version } = JSON.parse(readFileSync(join(root, "dist/manifest.json"), "utf8"));
-const site = loadEnv("production", root).VITE_SITE_URL || "http://localhost:5173";
 
 const name = `vocabulary-extension-${version}`;
 const folder = join(root, "release", name);

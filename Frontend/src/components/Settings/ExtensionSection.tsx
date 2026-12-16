@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, RefreshCw } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
+import ExtensionInstall from "../ExtensionInstall/ExtensionInstall";
 import { getExtensionInfo, SHORTCUTS_PAGE, type ExtensionInfo } from "../../api/extension";
 
 import formStyles from "../../../styles/Form.module.css";
@@ -58,11 +59,7 @@ const ExtensionSection = () => {
 						{t("extension.noAnswer")}
 					</p>
 
-					<div className={styles.actions}>
-						<button type="button" className={formStyles.secondaryButton} onClick={check}>
-							<RefreshCw size={16} aria-hidden="true" /> {t("extension.checkAgain")}
-						</button>
-					</div>
+					<ExtensionInstall onCheck={check} />
 				</>
 			)}
 

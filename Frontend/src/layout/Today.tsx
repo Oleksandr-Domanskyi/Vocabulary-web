@@ -1,15 +1,14 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { Check, Plus, Repeat, X } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { Repeat } from "lucide-react";
 
 import type { Word, WordStatus } from "../components/WordCard/WordCard";
 import WordImage from "../components/WordImage/WordImage";
 import FlameIcon from "../components/FlameIcon/FlameIcon";
-import Select from "../components/Select/Select";
 import CardCollection from "./CardCollection";
-import { getExtensionInfo } from "../api/extension";
+import Welcome from "./Welcome";
 import { addDays } from "../hooks/useProgress";
 import { getDateKey } from "../utils/date";
-import { TRANSLATION_LANGUAGES, type TranslationLanguage } from "../utils/preferences";
+import type { TranslationLanguage } from "../utils/preferences";
 
 import formStyles from "../../styles/Form.module.css";
 import styles from "./Today.module.css";
@@ -38,8 +37,6 @@ interface TodayProps {
 	onStartReview: () => void;
 	onOpenWord: (id: string) => void;
 	onToggleFavorite: (id: string) => void;
-	onAddWord: () => void;
-	onOpenExtensionSettings: () => void;
 }
 
 const formatDay = (date: string) => {
@@ -50,99 +47,17 @@ const formatDay = (date: string) => {
 	return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long" }).format(new Date(year, month - 1, day));
 };
 
-const welcomeKey = (userId: string) => `vocabulary.welcome.${userId}`;
-
-const LANGUAGE_OPTIONS = (Object.keys(TRANSLATION_LANGUAGES) as TranslationLanguage[]).map((value) => ({
-	value,
-	label: TRANSLATION_LANGUAGES[value],
-}));
-
-const Welcome = ({
-	userId,
-	hasOwnWords,
-	language,
-	onLanguageChange,
-	onAddWord,
-	onOpenExtensionSettings,
-}: Pick<TodayProps, "userId" | "hasOwnWords" | "language" | "onLanguageChange" | "onAddWord" | "onOpenExtensionSettings">) => {
-	const [hidden, setHidden] = useState(() => localStorage.getItem(welcomeKey(userId)) === "hidden");
-	const [extension, setExtension] = useState<boolean | undefined>(undefined);
-
-	useEffect(() => {
-		if (hidden) return;
-
-		let current = true;
-
-		getExtensionInfo().then((info) => current && setExtension(info !== null));
-
-		return () => {
-			current = false;
-		};
-	}, [hidden]);
-
-	if (hidden || (hasOwnWords && extension)) return null;
-
-	const hide = () => {
-		localStorage.setItem(welcomeKey(userId), "hidden");
-		setHidden(true);
-	};
-
-	const done = <span className={styles.done}><Check size={15} aria-hidden="true" />{t("today.stepDone")}</span>;
-
-	return (
-		<section className={styles.welcome} aria-labelledby="welcome-title">
-			<div className={styles.welcomeHead}>
-				<div>
-					<h2 id="welcome-title">{t("today.welcome")}</h2>
-					<p className={styles.muted}>{t("today.welcomeHint")}</p>
-				</div>
-
-				<button type="button" className={styles.hide} onClick={hide} aria-label={t("today.hideWelcome")} title={t("today.hideWelcome")}>
-					<X size={18} aria-hidden="true" />
-				</button>
-			</div>
-
-			<ol className={styles.steps}>
-				<li>
-					<div>
-						<h3>{t("today.stepLanguage")}</h3>
-						<p className={styles.muted}>{t("today.stepLanguageHint")}</p>
-					</div>
-					<Select label={t("today.stepLanguage")} value={language} options={LANGUAGE_OPTIONS} onChange={onLanguageChange} />
-				</li>
-
-				<li data-done={hasOwnWords || undefined}>
-					<div>
-						<h3>{t("today.stepWord")}</h3>
-						<p className={styles.muted}>{t("today.stepWordHint")}</p>
-					</div>
-					{hasOwnWords ? done : (
-						<button type="button" className={formStyles.secondaryButton} onClick={onAddWord}>
-							<Plus size={17} aria-hidden="true" />
-							{t("today.stepWordAction")}
-						</button>
-					)}
-				</li>
-
-				<li data-done={extension || undefined}>
-					<div>
-						<h3>{t("today.stepExtension")}</h3>
-						<p className={styles.muted}>{t("today.stepExtensionHint")}</p>
-					</div>
-					{extension ? done : (
-						<button type="button" className={formStyles.secondaryButton} onClick={onOpenExtensionSettings}>
-							{t("today.stepExtensionAction")}
-						</button>
-					)}
-				</li>
-			</ol>
-		</section>
-	);
-};
-
 const Today = (props: TodayProps) => {
 	const { due, next, hasMarked, newWords, knownWords, learningWords, totalWords, knownToday, dailyGoal, streak } = props;
 	const [showAll, setShowAll] = useState(false);
+
+	if (totalWords === 0 && !props.hasOwnWords) {
+		return (
+			<div className={styles.today}>
+				<Welcome {...props} closable={false} />
+			</div>
+		);
+	}
 
 	const newCount = Math.max(0, totalWords - knownWords - learningWords);
 	const goalShare = Math.min(1, dailyGoal > 0 ? knownToday / dailyGoal : 0);
@@ -150,7 +65,7 @@ const Today = (props: TodayProps) => {
 
 	return (
 		<div className={styles.today}>
-			<Welcome {...props} />
+			<Welcome {...props} closable />
 
 			<div className={styles.top}>
 				<section className={styles.review} aria-labelledby="today-review">

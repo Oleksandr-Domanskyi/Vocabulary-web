@@ -509,8 +509,6 @@ const Main = ({
 								onStartReview={() => navigate("review")}
 								onOpenWord={setSelectedWordId}
 								onToggleFavorite={toggleFavorite}
-								onAddWord={() => setEditor({ wordId: null })}
-								onOpenExtensionSettings={() => openSettings("extension")}
 							/>
 						: activePage === "quiz" ?
 							<Quiz

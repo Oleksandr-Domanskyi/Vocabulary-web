@@ -331,9 +331,9 @@ Then open `chrome://extensions`, turn on developer mode and load the `Extension/
 
 The same folder works in Edge (`edge://extensions`) and Opera (`opera://extensions`). Opera keeps extensions off search pages until "Allow access to search page results" is turned on for the extension.
 
-The addresses of the site and the backend are built into the extension: `http://localhost:5173` and `http://localhost:5000` by default. To build it for a published site, put `VITE_SITE_URL` and `VITE_API_URL` into `Extension/.env` before `npm run build`.
+The addresses of the site and the backend are built into the extension. `npm run build` makes the local version in `Extension/dist`, for `http://localhost:5173` and `http://localhost:5000`. `npm run release` takes the addresses of the published site from `Extension/.env.release` and afterwards builds the local version again. Both can be installed in one browser, but keep only one of them turned on.
 
-To share the extension without a store, run `npm run release`. It builds the folder `Extension/release/vocabulary-extension-<version>` and a `.zip` of it, each with the extension and `INSTALL.html`, the installation steps in Ukrainian, Russian and English. The folder is not in git: attach the `.zip` to a [GitHub release](https://github.com/Oleksandr-Domanskyi/Vocabulary-web/releases).
+To share the extension without a store, run `npm run release`. It builds the folder `Extension/release/vocabulary-extension-<version>` and a `.zip` of it, each with the extension and `INSTALL.html`, the installation steps in Ukrainian, Russian and English. The folder is not in git: attach the `.zip` to a [GitHub release](https://github.com/Oleksandr-Domanskyi/Vocabulary-web/releases). Then put its address in `EXTENSION_DOWNLOAD` of `Frontend/src/api/extension.ts`: the steps for new users on the site link to it.
 
 ### Tests
 

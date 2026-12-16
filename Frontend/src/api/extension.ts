@@ -9,6 +9,19 @@ const ANSWER_ATTRIBUTE = "data-vocabulary-extension";
 
 export const SHORTCUTS_PAGE = navigator.userAgent.includes("Firefox/") ? "about:addons" : "chrome://extensions/shortcuts";
 
+export const EXTENSION_DOWNLOAD =
+	"https://github.com/Oleksandr-Domanskyi/Vocabulary-web/releases/download/extension-v0.2.1/vocabulary-extension-0.2.1.zip";
+
+const extensionsPage = (userAgent: string) => {
+	if (!userAgent.includes("Chrome/") || /Android|Mobile/.test(userAgent)) return null;
+	if (userAgent.includes("Edg/")) return "edge://extensions";
+	if (userAgent.includes("OPR/")) return "opera://extensions";
+
+	return "chrome://extensions";
+};
+
+export const EXTENSIONS_PAGE = extensionsPage(navigator.userAgent);
+
 const isExtensionInfo = (value: unknown): value is ExtensionInfo => {
 	const info = value as ExtensionInfo | null;
 

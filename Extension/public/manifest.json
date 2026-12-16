@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Vocabulary: перевод с экрана",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Выделите слово на экране, получите перевод и добавьте его в свой словарь Vocabulary.",
 	"minimum_chrome_version": "138",
 	"permissions": [

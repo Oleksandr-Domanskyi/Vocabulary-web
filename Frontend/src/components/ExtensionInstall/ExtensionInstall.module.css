@@ -1,0 +1,84 @@
+.install {
+	display: grid;
+	justify-items: start;
+	gap: 16px;
+}
+
+.download,
+.check {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.download {
+	text-decoration: none;
+}
+
+.download:hover {
+	background: var(--action-hover);
+}
+
+.list {
+	display: grid;
+	gap: 10px;
+
+	max-width: 68ch;
+	margin: 0;
+	padding-left: 22px;
+
+	line-height: 1.5;
+}
+
+.list li::marker {
+	color: var(--muted);
+}
+
+.address {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+
+	margin-top: 4px;
+}
+
+.address code {
+	padding: 4px 10px;
+
+	font-size: 14px;
+
+	background: var(--fill);
+
+	border: 1px solid var(--line);
+	border-radius: 6px;
+
+	user-select: all;
+}
+
+.address button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	padding: 4px 0;
+
+	font: inherit;
+	font-weight: 500;
+
+	color: var(--accent);
+	background: none;
+
+	border: 0;
+}
+
+.address button:hover {
+	text-decoration: underline;
+}
+
+.otherBrowser {
+	max-width: 68ch;
+	margin: 0;
+
+	line-height: 1.5;
+}
