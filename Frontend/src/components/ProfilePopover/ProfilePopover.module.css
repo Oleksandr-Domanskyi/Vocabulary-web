@@ -139,66 +139,6 @@
 	overflow-wrap: anywhere;
 }
 
-.editForm {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.details + .editForm {
-	margin-top: 18px;
-}
-
-.editableField {
-	width: 100%;
-	height: 40px;
-	padding: 0 12px;
-	box-sizing: border-box;
-
-	color: var(--ink);
-	background: var(--fill);
-
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-}
-
-.saveError {
-	margin: 0;
-
-	font-size: 14px;
-
-	color: var(--danger);
-}
-
-.saveButton,
-.logoutButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-
-	height: 40px;
-	padding: 0 14px;
-
-	font-weight: 600;
-
-	border: 1px solid transparent;
-	border-radius: var(--radius);
-}
-
-.saveButton {
-	color: var(--on-action);
-	background: var(--action);
-}
-
-.saveButton:hover:enabled {
-	background: var(--action-hover);
-}
-
-.saveButton:disabled {
-	opacity: 0.5;
-}
-
 .accountActions {
 	display: flex;
 	flex-direction: column;
@@ -208,12 +148,20 @@
 }
 
 .logoutButton {
-	justify-content: flex-start;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	height: 40px;
+	padding: 0 14px;
 
 	font-weight: 500;
 
 	color: var(--ink);
 	background: transparent;
+
+	border: 1px solid transparent;
+	border-radius: var(--radius);
 }
 
 .logoutButton:hover {
@@ -416,41 +364,4 @@
 	.monthNavigation button {
 		padding: 11px;
 	}
-}
-
-.codeNote {
-	margin: 0;
-
-	font-size: 14px;
-	overflow-wrap: anywhere;
-
-	color: var(--muted);
-}
-
-.resendButton {
-	align-self: center;
-	padding: 4px 8px;
-
-	font: inherit;
-	font-size: 14px;
-
-	color: var(--muted);
-	background: none;
-	border: 0;
-	border-radius: 6px;
-	cursor: pointer;
-}
-
-.resendButton:hover:enabled {
-	color: var(--ink);
-}
-
-.resendButton:focus-visible {
-	outline: 2px solid var(--action);
-	outline-offset: 2px;
-}
-
-.resendButton:disabled {
-	cursor: default;
-	opacity: 0.6;
 }

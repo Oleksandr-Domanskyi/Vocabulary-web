@@ -61,7 +61,7 @@ public static class AuthEndpoints
                 "Revokes the current user's refresh token to prevent " +
                 "further token renewal. The existing access token " +
                 "remains valid until expiration unless separately revoked.")
-            .RequireAuthorization()
+            .RequireAuthorization(UserAuthorizationExtension.AnyEmailPolicy)
             .ProducesProblem(StatusCodes.Status501NotImplemented);
 
         group.MapPost(AuthRoutes.ConfirmEmail, ConfirmEmail)
@@ -70,7 +70,7 @@ public static class AuthEndpoints
             .WithDescription(
                 "Confirms the signed-in user's email address with the " +
                 "six-digit code sent to it at registration or on request.")
-            .RequireAuthorization()
+            .RequireAuthorization(UserAuthorizationExtension.AnyEmailPolicy)
             .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -81,7 +81,7 @@ public static class AuthEndpoints
             .WithSummary("Send a new email confirmation code")
             .WithDescription(
                 "Sends a new six-digit code to the signed-in user's email address.")
-            .RequireAuthorization()
+            .RequireAuthorization(UserAuthorizationExtension.AnyEmailPolicy)
             .RequireRateLimiting(UserRateLimitExtension.EmailPolicy)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status409Conflict)

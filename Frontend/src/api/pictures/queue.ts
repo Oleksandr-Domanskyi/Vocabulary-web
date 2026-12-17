@@ -6,16 +6,31 @@ import { isPainterDoneForToday } from "./painters";
 import { shownPicture } from "./shownPicture";
 
 const drawing = new Set<string>();
+const askedAgain = new Set<string>();
+const failed = new Set<string>();
 const listeners = new Set<() => void>();
 
 const setDrawing = (id: string, on: boolean) => {
-	if (on) drawing.add(id);
-	else drawing.delete(id);
+	if (on) {
+		drawing.add(id);
+		failed.delete(id);
+	} else {
+		drawing.delete(id);
+		askedAgain.delete(id);
+	}
 
 	listeners.forEach((listener) => listener());
 };
 
+const giveUp = (id: string) => {
+	if (askedAgain.has(id)) failed.add(id);
+
+	setDrawing(id, false);
+};
+
 export const isDrawing = (id: string) => drawing.has(id);
+
+export const hasRedrawFailed = (id: string) => failed.has(id);
 
 export const onDrawingChange = (listener: () => void) => {
 	listeners.add(listener);
@@ -45,18 +60,17 @@ const drawNext = async () => {
 			const imageUrl = await drawPicture(draft.word, draft.definition, draft.examples[0]?.sentence ?? "");
 
 			save(await changeWord(word.id, (current) => ({ ...current, imageUrl })));
+			setDrawing(word.id, false);
 		} catch (error) {
+			giveUp(word.id);
+
 			if (isPainterDoneForToday(error)) {
-				queue.forEach((waiting) => setDrawing(waiting.id, false));
+				queue.forEach((waiting) => giveUp(waiting.id));
 				queue = [];
 			}
-		} finally {
-			setDrawing(word.id, false);
 		}
 	}
 
-	queue.forEach((waiting) => setDrawing(waiting.id, false));
-	queue = [];
 	running = false;
 };
 
@@ -84,6 +98,7 @@ export const drawMissingPictures = (words: Word[], canChange: (word: Word) => bo
 export const redrawPicture = (word: Word, onSaved: (word: Word) => void) => {
 	save = onSaved;
 	attempted.add(word.id);
+	askedAgain.add(word.id);
 	queue = [word, ...queue.filter((waiting) => waiting.id !== word.id)];
 	setDrawing(word.id, true);
 

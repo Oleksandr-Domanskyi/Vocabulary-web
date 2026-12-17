@@ -21,6 +21,7 @@ import { PageActions, type LevelFilter, type SortOrder, type TranslationFilter }
 import type { SidebarPage } from "./layout/SideBar";
 
 import AuthForm from "./components/AuthForm/AuthForm";
+import ConfirmEmail from "./components/ConfirmEmail/ConfirmEmail";
 import ConfirmDialog from "./components/Dialog/ConfirmDialog";
 import WordForm from "./components/WordForm/WordForm";
 import CenteredCard from "./layout/CenteredCard";
@@ -29,7 +30,7 @@ import SettingsPage, {
 	type SettingsSection,
 } from "./components/Settings/SettingsPage";
 
-import { confirmEmail, logout } from "./api/auth";
+import { logout } from "./api/auth";
 import { ApiError, hasSession, onSessionEnd } from "./api/client";
 import {
 	deleteAccount,
@@ -87,7 +88,6 @@ interface UserData {
 
 interface MainProps extends UserData {
 	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
-	onConfirmEmail: (token: string) => Promise<void>;
 	onProfileChanged: () => Promise<void>;
 	onWordSaved: (word: Word) => void;
 	onWordDeleted: (id: string) => void;
@@ -111,7 +111,6 @@ const Main = ({
 	activity,
 	words,
 	onUpdateProfile,
-	onConfirmEmail,
 	onProfileChanged,
 	onWordSaved,
 	onWordDeleted,
@@ -397,7 +396,7 @@ const Main = ({
 		onArchive: toggleArchive,
 		onDismiss: toggleHiddenWord,
 		onEdit: isAdmin ? () => setEditor({ wordId: word.id }) : undefined,
-		onRedraw: isAdmin ? () => redrawPicture(word, onWordSaved) : undefined,
+		onRedraw: canManage(word) ? () => redrawPicture(word, onWordSaved) : undefined,
 		onDelete: canManage(word) ? () => setWordToDelete(word) : undefined,
 		onAddTranslation:
 			canManage(word) ?
@@ -433,7 +432,6 @@ const Main = ({
 				favoriteWords={counts.favorites}
 				language={preferences.language}
 				onLanguageChange={(language) => changePreferences({ ...preferences, language })}
-				onConfirmEmail={onConfirmEmail}
 				onOpenSettings={() => openSettings()}
 				onReport={() => setSupport({ ticketId: null })}
 				notifications={{
@@ -650,9 +648,7 @@ const SORTS: Record<SortOrder, (a: Word, b: Word) => number> = {
 
 const WORDS_CHANGED_EVENT = "vocabulary:words-changed";
 
-const loadUserData = async (): Promise<UserData> => {
-	const user = await getProfile();
-
+const loadUserData = async (user: UserProfile): Promise<UserData> => {
 	const [roles, subscription, statistics, streak, activity, { words, pages }] =
 		await Promise.all([
 			getRoles(),
@@ -672,6 +668,7 @@ const App = () => {
 
 	const [signedIn, setSignedIn] = useState(hasSession);
 	const [data, setData] = useState<UserData | null>(null);
+	const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [attempt, setAttempt] = useState(0);
 
@@ -680,6 +677,7 @@ const App = () => {
 			onSessionEnd(() => {
 				setSignedIn(false);
 				setData(null);
+				setUnconfirmedEmail(null);
 			}),
 		[],
 	);
@@ -691,20 +689,30 @@ const App = () => {
 
 		setError(null);
 
-		loadUserData().then(
-			(loaded) => {
-				if (!cancelled) setData(loaded);
-			},
-			(reason) => {
-				if (cancelled) return;
+		const load = async () => {
+			const user = await getProfile();
 
-				setError(
-					reason instanceof ApiError ?
-						reason.message
-					:	t("main.loadFailed"),
-				);
-			},
-		);
+			if (cancelled) return;
+
+			if (!user.emailConfirmed) {
+				setUnconfirmedEmail(user.email);
+				return;
+			}
+
+			const loaded = await loadUserData(user);
+
+			if (!cancelled) setData(loaded);
+		};
+
+		load().catch((reason) => {
+			if (cancelled) return;
+
+			setError(
+				reason instanceof ApiError ?
+					reason.message
+				:	t("main.loadFailed"),
+			);
+		});
 
 		return () => {
 			cancelled = true;
@@ -814,13 +822,6 @@ const App = () => {
 		setData((current) => current && { ...current, user });
 	};
 
-	const handleConfirmEmail = async (token: string) => {
-		if (!data) return;
-
-		await confirmEmail(token);
-		await reloadProfile();
-	};
-
 	const changeWords = (change: (words: Word[]) => Word[]) => {
 		setData(
 			(current) => current && { ...current, words: change(current.words) },
@@ -863,6 +864,18 @@ const App = () => {
 		);
 	}
 
+	if (unconfirmedEmail) {
+		return (
+			<ConfirmEmail
+				email={unconfirmedEmail}
+				onConfirmed={() => {
+					setUnconfirmedEmail(null);
+					setAttempt((current) => current + 1);
+				}}
+			/>
+		);
+	}
+
 	if (!data) {
 		return (
 			<CenteredCard>
@@ -875,7 +888,6 @@ const App = () => {
 		<Main
 			{...data}
 			onUpdateProfile={handleUpdateProfile}
-			onConfirmEmail={handleConfirmEmail}
 			onProfileChanged={reloadProfile}
 			onWordSaved={handleWordSaved}
 			onWordDeleted={handleWordDeleted}

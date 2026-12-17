@@ -200,7 +200,7 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 ### Accounts and Support
 
 - Registration and sign-in with JWT access tokens and rotating refresh tokens.
-- Email confirmation with a six-digit code from ASP.NET Identity, sent at registration; a new code can be requested from the profile.
+- Email confirmation with a six-digit code from ASP.NET Identity, sent at registration. The app does not open until the code is entered; on the same screen a new code can be requested and a mistyped address changed.
 - Password change with the current password, in the settings.
 - Password reset by an emailed code, from the sign-in page or from the settings. Wrong codes lock the account for a while, and a new password signs out every other device.
 - Email change: the current password, then a code sent to the new address; the old address is told of the change.
@@ -294,7 +294,7 @@ The sections below are for development without Docker.
 | `SeedUser:Enabled`, `SeedUser:Email`, `SeedUser:UserName`, `SeedUser:Password` | yes | A demo user; keep `Enabled` false in production |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | no | Token lifetimes, 15 minutes and 30 days by default |
 | `Cloudflare:AccountId`, `Cloudflare:ApiToken` | no | Workers AI for pictures; without them Pollinations draws |
-| `Smtp:Host`, `Smtp:From`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, `Smtp:EnableSsl` | no | Mail server for confirmation codes (port 587 with STARTTLS by default); without it the codes are written to the console in Development |
+| `Smtp:Host`, `Smtp:From`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, `Smtp:EnableSsl` | no | Mail server for confirmation codes (port 587 with STARTTLS by default); without it the codes are written to the console |
 | `Logs:Path` | no | Folder of the log files, `logs` by default; a file a day, the last 14 are kept |
 
 Apply the migrations of both modules:

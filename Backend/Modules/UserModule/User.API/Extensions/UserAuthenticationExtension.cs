@@ -1,10 +1,12 @@
 
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using User.Application.Contracts;
+using User.Core.Constants;
 
 namespace User.API.Extensions;
 
@@ -61,11 +63,14 @@ public static class UserAuthenticationExtension
                     {
                         var accounts = context.HttpContext.RequestServices.GetRequiredService<IUserAccountService>();
 
-                        if (!Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var userId) ||
-                            !await accounts.ExistsAsync(userId, context.HttpContext.RequestAborted))
-                        {
+                        bool? emailConfirmed = Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var userId)
+                            ? await accounts.FindEmailConfirmedAsync(userId, context.HttpContext.RequestAborted)
+                            : null;
+
+                        if (emailConfirmed is null)
                             context.Fail("The account no longer exists.");
-                        }
+                        else if (emailConfirmed.Value)
+                            context.Principal!.AddIdentity(new ClaimsIdentity([new Claim(UserClaims.EmailConfirmed, "true")]));
                     }
                 };
             });

@@ -29,7 +29,11 @@ public static class UserEndpoints
             .WithTags("Users")
             .RequireAuthorization();
 
-        group.MapGet(UserRoutes.Me, GetCurrentUser)
+        var account = app.MapGroup(UserRoutes.Base)
+            .WithTags("Users")
+            .RequireAuthorization(UserAuthorizationExtension.AnyEmailPolicy);
+
+        account.MapGet(UserRoutes.Me, GetCurrentUser)
             .WithName("GetCurrentUser")
             .WithSummary("Get current user")
             .WithDescription("Retrieves the authenticated user's profile.")
@@ -59,7 +63,7 @@ public static class UserEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        group.MapPost(UserRoutes.MyEmail, RequestEmailChange)
+        account.MapPost(UserRoutes.MyEmail, RequestEmailChange)
             .WithName("RequestEmailChange")
             .WithSummary("Ask to move the account to another email")
             .WithDescription(
@@ -71,7 +75,7 @@ public static class UserEndpoints
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        group.MapPost(UserRoutes.MyEmailConfirm, ChangeEmail)
+        account.MapPost(UserRoutes.MyEmailConfirm, ChangeEmail)
             .WithName("ChangeEmail")
             .WithSummary("Move the account to another email")
             .WithDescription(
@@ -83,7 +87,7 @@ public static class UserEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        group.MapDelete(UserRoutes.DeleteMe, DeleteCurrentUser)
+        account.MapDelete(UserRoutes.DeleteMe, DeleteCurrentUser)
             .WithName("DeleteCurrentUser")
             .WithSummary("Delete current user account")
             .WithDescription("Permanently deletes the authenticated user's account.")

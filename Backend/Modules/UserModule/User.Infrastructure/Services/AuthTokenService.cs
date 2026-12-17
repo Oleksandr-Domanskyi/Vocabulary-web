@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using User.Application.Contracts;
 using User.Application.DTO.Responses.Auth;
+using User.Core.Constants;
 using User.Core.Entity;
 using User.Infrastructure.Options;
 
@@ -33,7 +34,7 @@ public sealed class AuthTokenService(IRefreshTokenService refreshTokenService, I
         var reservedClaims = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
                 "sub", "jti", "iss", "aud", "exp", "nbf", "iat",
-                "role", ClaimTypes.NameIdentifier, ClaimTypes.Role
+                "role", ClaimTypes.NameIdentifier, ClaimTypes.Role, UserClaims.EmailConfirmed
         };
 
         tokenClaims.AddRange(claims.Where(x => !reservedClaims.Contains(x.Type)));

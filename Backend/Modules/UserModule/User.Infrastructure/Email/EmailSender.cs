@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Mail;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using User.Infrastructure.Options;
@@ -9,7 +8,6 @@ namespace User.Infrastructure.Email;
 
 public sealed class EmailSender(
     IOptions<SmtpOptions> options,
-    IHostEnvironment environment,
     ILogger<EmailSender> logger)
 {
     public async Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken)
@@ -18,10 +16,7 @@ public sealed class EmailSender(
 
         if (!smtp.IsConfigured)
         {
-            if (environment.IsDevelopment())
-                logger.LogWarning("Smtp is not configured. The email to {To} was not sent:\n{Subject}\n{Body}", to, subject, body);
-            else
-                logger.LogError("Smtp is not configured. An email was not sent.");
+            logger.LogWarning("Smtp is not configured. The email to {To} was not sent:\n{Subject}\n{Body}", to, subject, body);
 
             return;
         }

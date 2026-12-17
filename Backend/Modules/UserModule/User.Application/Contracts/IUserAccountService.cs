@@ -8,6 +8,7 @@ public interface IUserAccountService
 {
     Task<UserModel?> GetByIdAsync(Guid id);
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool?> FindEmailConfirmedAsync(Guid id, CancellationToken cancellationToken);
     Task<UserModel?> GetByEmailAsync(string email);
     Task<UserModel?> GetByUserNameAsync(string userName);
     Task<UserServiceResult> CreateAsync(UserModel user, string password);

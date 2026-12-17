@@ -21,6 +21,9 @@ public sealed class UserAccountService(IUserRepository repository, UserDbContext
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
         context.Users.AnyAsync(x => x.Id == id, cancellationToken);
 
+    public Task<bool?> FindEmailConfirmedAsync(Guid id, CancellationToken cancellationToken) =>
+        context.Users.Where(x => x.Id == id).Select(x => (bool?)x.EmailConfirmed).FirstOrDefaultAsync(cancellationToken);
+
     public Task<UserModel?> GetByEmailAsync(string email) =>
         repository.GetByEmailAsync(email);
 

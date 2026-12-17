@@ -25,7 +25,6 @@ export interface AccountProps {
 	knownWords: number;
 	learningWords: number;
 	favoriteWords: number;
-	onConfirmEmail: (token: string) => Promise<void>;
 	onOpenSettings: () => void;
 	onReport: () => void;
 	onLogout: () => void;
@@ -47,7 +46,6 @@ const Account = ({
 	knownWords,
 	learningWords,
 	favoriteWords,
-	onConfirmEmail,
 	onOpenSettings,
 	onReport,
 	onLogout,
@@ -138,7 +136,6 @@ const Account = ({
 					streak={streak}
 					totalExperience={statistics.totalEarnedExperience}
 					activity={activity}
-					onConfirmEmail={onConfirmEmail}
 					onOpenAdmin={openAdmin}
 					onOpenSettings={openSettings}
 					onReport={() => {

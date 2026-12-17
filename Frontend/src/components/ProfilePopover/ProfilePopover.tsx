@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
 import {
 	ChevronLeft,
@@ -11,7 +11,6 @@ import {
 	X,
 } from "lucide-react";
 
-import { accountErrorMessage, sendEmailConfirmation } from "../../api/auth";
 import { ApiError } from "../../api/client";
 import {
 	getDayActivity,
@@ -36,7 +35,6 @@ interface ProfilePopoverProps {
 	streak: number;
 	totalExperience: number;
 	activity: Record<string, number>;
-	onConfirmEmail: (token: string) => Promise<void>;
 	onOpenAdmin: () => void;
 	onOpenSettings: () => void;
 	onReport: () => void;
@@ -90,7 +88,6 @@ const ProfilePopover = ({
 	streak,
 	totalExperience,
 	activity,
-	onConfirmEmail,
 	onOpenAdmin,
 	onOpenSettings,
 	onReport,
@@ -98,12 +95,6 @@ const ProfilePopover = ({
 	onClose,
 }: ProfilePopoverProps) => {
 	const { userName: nickname, email } = user;
-
-	const [emailToken, setEmailToken] = useState("");
-	const [confirming, setConfirming] = useState(false);
-	const [confirmError, setConfirmError] = useState<string | null>(null);
-	const [sendingCode, setSendingCode] = useState(false);
-	const [codeSent, setCodeSent] = useState(false);
 
 	const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
 
@@ -180,39 +171,6 @@ const ProfilePopover = ({
 		});
 	};
 
-	const handleConfirmEmail = async (event: FormEvent) => {
-		event.preventDefault();
-		setConfirmError(null);
-		setConfirming(true);
-
-		try {
-			await onConfirmEmail(emailToken.trim());
-		} catch (error) {
-			if (!(error instanceof ApiError)) throw error;
-
-			setConfirmError(accountErrorMessage(error));
-		} finally {
-			setConfirming(false);
-		}
-	};
-
-	const handleSendCode = async () => {
-		setConfirmError(null);
-		setCodeSent(false);
-		setSendingCode(true);
-
-		try {
-			await sendEmailConfirmation();
-			setCodeSent(true);
-		} catch (error) {
-			if (!(error instanceof ApiError)) throw error;
-
-			setConfirmError(error.message);
-		} finally {
-			setSendingCode(false);
-		}
-	};
-
 	return (
 		<section className={styles.popover} aria-label={t("profile.label")}>
 			<div className={styles.profile}>
@@ -268,54 +226,6 @@ const ProfilePopover = ({
 				<dt>{t("profile.since")}</dt>
 				<dd>{formatDate(user.createdAt, "numeric")}</dd>
 			</dl>
-
-			{!user.emailConfirmed && (
-				<form className={styles.editForm} onSubmit={handleConfirmEmail}>
-					<label className={styles.email} htmlFor="email-token">
-						{t("profile.emailNotConfirmed")}
-					</label>
-
-					<input
-						id="email-token"
-						className={styles.editableField}
-						value={emailToken}
-						onChange={(event) => setEmailToken(event.target.value)}
-						placeholder={t("profile.code")}
-						autoComplete="one-time-code"
-						inputMode="numeric"
-						pattern="\s*[0-9]{6}\s*"
-						maxLength={8}
-						required
-					/>
-
-					{codeSent && (
-						<p className={styles.codeNote} role="status">
-							{t("profile.codeSent", { email })}
-						</p>
-					)}
-
-					{confirmError && (
-						<p className={styles.saveError} role="alert">
-							{confirmError}
-						</p>
-					)}
-
-					<button
-						type="submit"
-						className={styles.saveButton}
-						disabled={confirming}>
-						{t("profile.confirmEmail")}
-					</button>
-
-					<button
-						type="button"
-						className={styles.resendButton}
-						onClick={handleSendCode}
-						disabled={sendingCode}>
-						{t("profile.resendCode")}
-					</button>
-				</form>
-			)}
 
 			<div className={styles.divider} />
 

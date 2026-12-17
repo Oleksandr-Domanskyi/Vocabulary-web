@@ -19,7 +19,7 @@ import {
 import { ApiError } from "../../api/client";
 import { inLanguage } from "../../api/vocabulary";
 import { useSpeech } from "../../hooks/useSpeech";
-import { isDrawing, onDrawingChange } from "../../api/pictures";
+import { hasRedrawFailed, isDrawing, onDrawingChange } from "../../api/pictures";
 import { LANGUAGE_SHORT_NAMES, TRANSLATION_LANGUAGES, type TranslationLanguage } from "../../utils/preferences";
 import LanguageTag from "../LanguageTag/LanguageTag";
 import StatusLabel from "../StatusLabel/StatusLabel";
@@ -70,6 +70,7 @@ const WordPanel = ({
 }: WordPanelProps) => {
 	const { speaking, speak: handleSpeak } = useSpeech(word.word);
 	const redrawing = useSyncExternalStore(onDrawingChange, () => isDrawing(word.id));
+	const redrawFailed = useSyncExternalStore(onDrawingChange, () => hasRedrawFailed(word.id));
 	const [open, setOpen] = useState(false);
 	const [opened, setOpened] = useState(false);
 	const [popped, setPopped] = useState<WordStatus | null>(null);
@@ -188,6 +189,12 @@ const WordPanel = ({
 						)}
 					</div>
 				</div>
+
+				{redrawFailed && (
+					<p className={styles.notice} role="alert">
+						{t("word.redrawFailed")}
+					</p>
+				)}
 
 				<div className={styles.caption}>
 					<div className={styles.title}>

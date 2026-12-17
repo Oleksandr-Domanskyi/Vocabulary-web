@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Modules\UserModule\User.API\User.API.csproj" />
     <ProjectReference Include="..\..\Modules\UserModule\User.Infrastructure\User.Infrastructure.csproj" />
   </ItemGroup>
 
