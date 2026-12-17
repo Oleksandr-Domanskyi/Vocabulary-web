@@ -115,11 +115,9 @@ export const seedOf = (text: string) => {
 };
 
 const PAINTER_BUSY = "busy";
-export const PAINTER_DONE_FOR_TODAY = "done for today";
-
 const DONE_FOR_TODAY_CODE = "Vocabulary.Infrastructure.PainterDoneForToday";
 
-export const isPainterDoneForToday = (error: unknown) => error instanceof ApiError && error.message === PAINTER_DONE_FOR_TODAY;
+export const isPainterDoneForToday = (error: unknown) => error instanceof ApiError && error.code === DONE_FOR_TODAY_CODE;
 
 const askPainter = async (prompt: string, seed: number): Promise<{ drawn: Blob; cut: number }> => {
 	const { accessToken } = await getFreshTokens();
@@ -135,7 +133,7 @@ const askPainter = async (prompt: string, seed: number): Promise<{ drawn: Blob; 
 	if (response.status === 503) {
 		const problem = (await response.json().catch(() => ({}))) as { code?: string };
 
-		throw fail(503, problem.code === DONE_FOR_TODAY_CODE ? PAINTER_DONE_FOR_TODAY : PAINTER_BUSY);
+		throw new ApiError(503, PAINTER_BUSY, problem.code);
 	}
 	if (!response.ok) throw fail(response.status, t("pictures.drawFailed", { status: response.status }));
 
@@ -147,7 +145,7 @@ export const drawWithPainter = async (prompt: string, seed: number) => {
 		try {
 			return await askPainter(prompt, seed);
 		} catch (error) {
-			const busy = error instanceof ApiError && error.message === PAINTER_BUSY;
+			const busy = error instanceof ApiError && error.message === PAINTER_BUSY && !isPainterDoneForToday(error);
 
 			if (!busy || attempt >= PAINTER_TRIES) throw error;
 

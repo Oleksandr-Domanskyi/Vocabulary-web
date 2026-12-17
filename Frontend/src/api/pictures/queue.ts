@@ -2,6 +2,7 @@ import { changeWord, getWordDraft } from "../vocabulary";
 import type { Word } from "../../components/WordCard/WordCard";
 import { WORDS_A_VISIT } from "./config";
 import { drawPicture } from "./draw";
+import { forgetPictureLimit, isPictureLimitReached, onPictureLimitChange, rememberPictureLimit } from "./limit";
 import { isPainterDoneForToday } from "./painters";
 import { shownPicture } from "./shownPicture";
 
@@ -49,6 +50,10 @@ let queue: Word[] = [];
 let running = false;
 let save: (word: Word) => void = () => {};
 
+onPictureLimitChange(() => {
+	if (!isPictureLimitReached()) failed.clear();
+});
+
 const drawNext = async () => {
 	running = true;
 
@@ -61,12 +66,16 @@ const drawNext = async () => {
 
 			save(await changeWord(word.id, (current) => ({ ...current, imageUrl })));
 			setDrawing(word.id, false);
+			forgetPictureLimit();
 		} catch (error) {
 			giveUp(word.id);
 
 			if (isPainterDoneForToday(error)) {
 				queue.forEach((waiting) => giveUp(waiting.id));
 				queue = [];
+				attempted.clear();
+				oldDrawn = 0;
+				rememberPictureLimit();
 			}
 		}
 	}
@@ -76,6 +85,8 @@ const drawNext = async () => {
 
 export const drawMissingPictures = (words: Word[], canChange: (word: Word) => boolean, onSaved: (word: Word) => void) => {
 	save = onSaved;
+
+	if (isPictureLimitReached()) return;
 
 	knownAtStart ??= new Set(words.map((word) => word.id));
 

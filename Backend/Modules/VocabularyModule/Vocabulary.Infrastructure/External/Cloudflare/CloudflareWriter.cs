@@ -14,6 +14,8 @@ public sealed class CloudflareWriter(
     private const string CutOff = "length";
     private const int Attempts = 2;
 
+    public bool LimitReached { get; private set; }
+
     public async Task<string?> AskAsync(
         TextModel model,
         string system,
@@ -60,6 +62,9 @@ public sealed class CloudflareWriter(
 
         if (!response.IsSuccessStatusCode)
         {
+            var detail = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            LimitReached = CloudflareLimit.IsReached(response.StatusCode, detail);
             logger.LogWarning("Workers AI {Model} did not write ({Status})", model.Name, (int)response.StatusCode);
 
             return null;

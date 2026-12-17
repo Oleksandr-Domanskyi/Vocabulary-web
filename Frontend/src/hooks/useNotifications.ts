@@ -1,17 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ApiError } from "../api/client";
+import { isPictureLimitReached, onPictureLimitChange, pictureLimitDay } from "../api/pictures";
 import { getMyTickets, type TicketSummary } from "../api/support";
 
 const REFRESH_MS = 60_000;
 
 const getKey = (userId: string) => `vocabulary.notifications.${userId}`;
 
-export const clearNotifications = (userId: string) => localStorage.removeItem(getKey(userId));
+const getLimitKey = (userId: string) => `${getKey(userId)}.limit`;
+
+export const clearNotifications = (userId: string) => {
+	localStorage.removeItem(getKey(userId));
+	localStorage.removeItem(getLimitKey(userId));
+};
 
 export const useNotifications = (userId: string, dueWords: number, today: string) => {
 	const [tickets, setTickets] = useState<TicketSummary[]>([]);
 	const [reviewSeen, setReviewSeen] = useState(() => localStorage.getItem(getKey(userId)));
+	const pictureLimit = useSyncExternalStore(onPictureLimitChange, isPictureLimitReached);
+	const [limitSeen, setLimitSeen] = useState(() => localStorage.getItem(getLimitKey(userId)));
 	const lastRequest = useRef(0);
 
 	const refresh = useCallback(async () => {
@@ -45,14 +53,21 @@ export const useNotifications = (userId: string, dueWords: number, today: string
 		};
 	}, [refresh]);
 
-	const markReviewSeen = () => {
-		if (dueWords === 0) return;
+	const markSeen = () => {
+		if (dueWords > 0) {
+			localStorage.setItem(getKey(userId), today);
+			setReviewSeen(today);
+		}
 
-		localStorage.setItem(getKey(userId), today);
-		setReviewSeen(today);
+		if (pictureLimit) {
+			localStorage.setItem(getLimitKey(userId), pictureLimitDay());
+			setLimitSeen(pictureLimitDay());
+		}
 	};
 
 	const reviewIsNew = dueWords > 0 && reviewSeen !== today;
+	const limitIsNew = pictureLimit && limitSeen !== pictureLimitDay();
+	const count = tickets.length + (reviewIsNew ? 1 : 0) + (limitIsNew ? 1 : 0);
 
-	return { tickets, count: tickets.length + (reviewIsNew ? 1 : 0), refresh, markReviewSeen };
+	return { tickets, pictureLimit, count, refresh, markSeen };
 };

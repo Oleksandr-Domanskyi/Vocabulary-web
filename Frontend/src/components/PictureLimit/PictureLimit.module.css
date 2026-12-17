@@ -1,0 +1,44 @@
+.notice {
+	position: relative;
+
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 20px;
+
+	margin-bottom: 24px;
+	padding: 14px 56px 14px 18px;
+
+	background: var(--surface);
+
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.notice p {
+	margin: 0;
+}
+
+.close {
+	position: absolute;
+	top: 8px;
+	right: 10px;
+
+	display: grid;
+	place-items: center;
+
+	width: 36px;
+	height: 36px;
+	padding: 0;
+
+	color: var(--muted);
+	background: none;
+
+	border: 0;
+	border-radius: var(--radius);
+}
+
+.close:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+}

@@ -91,9 +91,12 @@ const toApiError = async (response: Response): Promise<ApiError> => {
 	if (response.status === 429) return new ApiError(429, TOO_MANY_REQUESTS());
 
 	if (response.status >= 500) {
+		const { code } = (isJson ? await response.json().catch(() => ({})) : {}) as { code?: string };
+
 		return new ApiError(
 			response.status,
 			isJson ? t("errors.server", { status: response.status }) : UNAVAILABLE(),
+			code,
 		);
 	}
 

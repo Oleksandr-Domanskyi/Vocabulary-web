@@ -135,6 +135,10 @@
 	white-space: nowrap;
 }
 
+.full {
+	white-space: normal;
+}
+
 .date {
 	font-size: 13px;
 }

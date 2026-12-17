@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import Header from "./layout/Header";
 import Toolbar from "./layout/Toolbar";
@@ -22,6 +22,7 @@ import type { SidebarPage } from "./layout/SideBar";
 
 import AuthForm from "./components/AuthForm/AuthForm";
 import ConfirmEmail from "./components/ConfirmEmail/ConfirmEmail";
+import PictureLimit from "./components/PictureLimit/PictureLimit";
 import ConfirmDialog from "./components/Dialog/ConfirmDialog";
 import WordForm from "./components/WordForm/WordForm";
 import CenteredCard from "./layout/CenteredCard";
@@ -59,7 +60,7 @@ import {
 import { clearNotifications, useNotifications } from "./hooks/useNotifications";
 import { useToday } from "./hooks/useToday";
 import { startTheme } from "./utils/theme";
-import { drawMissingPictures, redrawPicture } from "./api/pictures";
+import { drawMissingPictures, isPictureLimitReached, onPictureLimitChange, redrawPicture } from "./api/pictures";
 import {
 	clearPreferences,
 	getPreferences,
@@ -397,6 +398,10 @@ const Main = ({
 		onDismiss: toggleHiddenWord,
 		onEdit: isAdmin ? () => setEditor({ wordId: word.id }) : undefined,
 		onRedraw: canManage(word) ? () => redrawPicture(word, onWordSaved) : undefined,
+		onConnectAi: () => {
+			closeCard();
+			openSettings("ai");
+		},
 		onDelete: canManage(word) ? () => setWordToDelete(word) : undefined,
 		onAddTranslation:
 			canManage(word) ?
@@ -438,7 +443,9 @@ const Main = ({
 					dueWords: review.due.length,
 					tickets: notifications.tickets,
 					count: notifications.count,
-					onOpen: notifications.markReviewSeen,
+					pictureLimit: notifications.pictureLimit,
+					onOpen: notifications.markSeen,
+					onConnectAi: () => openSettings("ai"),
 					onStartReview: () => {
 						if (settingsSection) closeSettings();
 						navigate("review");
@@ -485,6 +492,8 @@ const Main = ({
 								<PageActions viewMode={viewMode} onViewModeChange={changeView} onAddWord={() => setEditor({ wordId: null })} />
 							)}
 						</Hero>
+
+						<PictureLimit onConnect={() => openSettings("ai")} />
 
 						{activePage === "today" ?
 							<Today
@@ -756,6 +765,7 @@ const App = () => {
 		return () => window.removeEventListener(WORDS_CHANGED_EVENT, reloadWords);
 	}, [userId]);
 
+	const pictureLimitReached = useSyncExternalStore(onPictureLimitChange, isPictureLimitReached);
 	const words = data?.words;
 	const roles = data?.roles;
 
@@ -777,7 +787,7 @@ const App = () => {
 				);
 			},
 		);
-	}, [userId, words, roles]);
+	}, [userId, words, roles, pictureLimitReached]);
 
 	const sendPendingActivity = (id: string) =>
 		sendActivity(id, (statistics, day) =>

@@ -105,6 +105,25 @@
 	border-radius: 8px;
 }
 
+.notice button {
+	display: block;
+
+	margin-top: 6px;
+	padding: 0;
+
+	text-decoration: underline;
+	text-underline-offset: 4px;
+
+	color: inherit;
+	background: none;
+
+	border: none;
+}
+
+.notice button:hover {
+	color: var(--accent);
+}
+
 .actions button {
 	display: flex;
 	padding: 7px;

@@ -19,7 +19,14 @@ import {
 import { ApiError } from "../../api/client";
 import { inLanguage } from "../../api/vocabulary";
 import { useSpeech } from "../../hooks/useSpeech";
-import { hasRedrawFailed, isDrawing, onDrawingChange } from "../../api/pictures";
+import {
+	hasRedrawFailed,
+	isDrawing,
+	isPictureLimitReached,
+	onDrawingChange,
+	onPictureLimitChange,
+	shownPicture,
+} from "../../api/pictures";
 import { LANGUAGE_SHORT_NAMES, TRANSLATION_LANGUAGES, type TranslationLanguage } from "../../utils/preferences";
 import LanguageTag from "../LanguageTag/LanguageTag";
 import StatusLabel from "../StatusLabel/StatusLabel";
@@ -47,6 +54,7 @@ export interface WordPanelProps {
 	onDismiss: (id: string) => void;
 	onEdit?: () => void;
 	onRedraw?: () => void;
+	onConnectAi: () => void;
 	onDelete?: () => void;
 	onAddTranslation?: () => Promise<void>;
 	onExplain?: () => Promise<void>;
@@ -64,6 +72,7 @@ const WordPanel = ({
 	onDismiss,
 	onEdit,
 	onRedraw,
+	onConnectAi,
 	onDelete,
 	onAddTranslation,
 	onExplain,
@@ -71,6 +80,8 @@ const WordPanel = ({
 	const { speaking, speak: handleSpeak } = useSpeech(word.word);
 	const redrawing = useSyncExternalStore(onDrawingChange, () => isDrawing(word.id));
 	const redrawFailed = useSyncExternalStore(onDrawingChange, () => hasRedrawFailed(word.id));
+	const limitReached = useSyncExternalStore(onPictureLimitChange, isPictureLimitReached);
+	const noPictureToday = limitReached && !redrawing && (redrawFailed || (!!onRedraw && !shownPicture(word.image)));
 	const [open, setOpen] = useState(false);
 	const [opened, setOpened] = useState(false);
 	const [popped, setPopped] = useState<WordStatus | null>(null);
@@ -190,11 +201,20 @@ const WordPanel = ({
 					</div>
 				</div>
 
-				{redrawFailed && (
-					<p className={styles.notice} role="alert">
-						{t("word.redrawFailed")}
-					</p>
-				)}
+				{noPictureToday ?
+					<div className={styles.notice} role="alert">
+						{t("pictures.limit")}
+
+						<button type="button" onClick={onConnectAi}>
+							{t("pictures.connect")}
+						</button>
+					</div>
+				:	redrawFailed && (
+						<p className={styles.notice} role="alert">
+							{t("word.redrawFailed")}
+						</p>
+					)
+				}
 
 				<div className={styles.caption}>
 					<div className={styles.title}>

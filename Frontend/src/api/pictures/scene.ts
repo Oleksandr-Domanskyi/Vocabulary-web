@@ -1,6 +1,7 @@
 import type { AiSettings } from "../ai";
 import { ApiError, request } from "../client";
 import { PAINTER_RETRY_MS, PAINTER_TRIES } from "./config";
+import { isPainterDoneForToday } from "./painters";
 import { SCENE_SCHEMA, SCENE_SYSTEM, sceneQuestion } from "./prompts";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -15,7 +16,7 @@ const askServer = async (word: string, definition: string, example: string) => {
 
 			return scene;
 		} catch (error) {
-			const busy = error instanceof ApiError && error.status === 503;
+			const busy = error instanceof ApiError && error.status === 503 && !isPainterDoneForToday(error);
 
 			if (!busy || attempt >= PAINTER_TRIES) throw error;
 

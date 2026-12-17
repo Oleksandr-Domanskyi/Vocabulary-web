@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, MessageSquare, Repeat } from "lucide-react";
+import { Bell, ImageOff, MessageSquare, Repeat } from "lucide-react";
 
 import type { TicketSummary } from "../../api/support";
 import { formatDate, statusLabel } from "../Support/parts";
@@ -12,13 +12,24 @@ const MAX_COUNT = 9;
 export interface NotificationsProps {
 	dueWords: number;
 	tickets: TicketSummary[];
+	pictureLimit: boolean;
 	count: number;
 	onOpen: () => void;
 	onStartReview: () => void;
 	onOpenTicket: (id: string) => void;
+	onConnectAi: () => void;
 }
 
-const Notifications = ({ dueWords, tickets, count, onOpen, onStartReview, onOpenTicket }: NotificationsProps) => {
+const Notifications = ({
+	dueWords,
+	tickets,
+	pictureLimit,
+	count,
+	onOpen,
+	onStartReview,
+	onOpenTicket,
+	onConnectAi,
+}: NotificationsProps) => {
 	const [open, setOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const buttonRef = useRef<HTMLButtonElement>(null);
@@ -81,7 +92,7 @@ const Notifications = ({ dueWords, tickets, count, onOpen, onStartReview, onOpen
 				<section className={styles.popover} role="dialog" aria-label={t("notifications.title")}>
 					<h2 className={styles.title}>{t("notifications.title")}</h2>
 
-					{dueWords === 0 && tickets.length === 0 ?
+					{dueWords === 0 && tickets.length === 0 && !pictureLimit ?
 						<p className={styles.empty}>{t("notifications.empty")}</p>
 					:	<ul className={styles.list}>
 							{tickets.map((ticket) => (
@@ -100,6 +111,16 @@ const Notifications = ({ dueWords, tickets, count, onOpen, onStartReview, onOpen
 									</button>
 								</li>
 							))}
+
+							{pictureLimit && (
+								<li>
+									<button type="button" className={styles.item} onClick={choose(onConnectAi)}>
+										<ImageOff size={18} aria-hidden="true" />
+										<span className={styles.heading}>{t("notifications.limit")}</span>
+										<span className={`${styles.text} ${styles.full}`}>{t("notifications.limitText")}</span>
+									</button>
+								</li>
+							)}
 
 							{dueWords > 0 && (
 								<li>

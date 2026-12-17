@@ -7,7 +7,7 @@ import {
 	saveAiSettings,
 	type AiProvider,
 } from "../../api/ai";
-import { clearPictureProblem, getPictureProblem } from "../../api/pictures";
+import { clearPictureProblem, forgetPictureLimit, getPictureProblem } from "../../api/pictures";
 
 import formStyles from "../../../styles/Form.module.css";
 import styles from "./Settings.module.css";
@@ -33,6 +33,7 @@ const AiSection = () => {
 
 		saveAiSettings({ provider, model: model.trim(), apiKey: apiKey.trim() });
 		clearPictureProblem();
+		if (provider !== "anthropic") forgetPictureLimit();
 		setPictureProblem(null);
 		setConnected(true);
 		setMessage(t("ai.saved"));

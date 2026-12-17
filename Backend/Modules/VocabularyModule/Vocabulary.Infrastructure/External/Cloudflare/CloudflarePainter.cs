@@ -39,7 +39,7 @@ public sealed class CloudflarePainter(
                 logger.LogWarning("Workers AI did not draw ({Status}): {Detail}",
                     (int)response.StatusCode, detail[..Math.Min(detail.Length, MaxLoggedLength)]);
 
-                throw new InfrastructureException(ErrorOf(response.StatusCode));
+                throw new InfrastructureException(ErrorOf(response.StatusCode, detail));
             }
 
             var answer = await response.Content.ReadFromJsonAsync<RunAnswer>(cancellationToken);
@@ -59,10 +59,10 @@ public sealed class CloudflarePainter(
         }
     }
 
-    private static Backend.Shared.Errors.Error ErrorOf(System.Net.HttpStatusCode status) => (int)status switch
+    private static Backend.Shared.Errors.Error ErrorOf(System.Net.HttpStatusCode status, string detail) => (int)status switch
     {
-        429 => InfrastructureErrors.PainterDoneForToday,
-        >= 500 => InfrastructureErrors.PainterBusy,
+        429 when CloudflareLimit.IsReached(status, detail) => InfrastructureErrors.PainterDoneForToday,
+        429 or >= 500 => InfrastructureErrors.PainterBusy,
         _ => InfrastructureErrors.PainterFailed
     };
 
