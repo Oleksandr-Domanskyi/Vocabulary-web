@@ -25,3 +25,6 @@ export const formatAddedDate = (value: string, language: string, now = new Date(
 
 export const formatFullDate = (value: string, language: string) =>
 	new Date(value).toLocaleDateString(language, { dateStyle: "long" });
+
+export const formatDateKey = (key: string, language: string) =>
+	new Date(`${key}T00:00`).toLocaleDateString(language, { dateStyle: "medium" });

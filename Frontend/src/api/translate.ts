@@ -5,7 +5,7 @@ import type { Word } from "../components/WordCard/WordCard";
 import { TRANSLATION_LANGUAGES, type TranslationLanguage } from "../utils/preferences";
 import { t } from "../i18n";
 
-const LANGUAGE_NAMES: Record<TranslationLanguage, string> = {
+export const LANGUAGE_NAMES: Record<TranslationLanguage, string> = {
 	RU: "Russian",
 	UK: "Ukrainian",
 	PL: "Polish",

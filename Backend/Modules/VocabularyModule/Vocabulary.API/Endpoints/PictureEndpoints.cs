@@ -28,8 +28,10 @@ public static class PictureEndpoints
         group.MapPost(PictureRoutes.UploadRoute, UploadPicture)
             .WithName(RouteNames.UploadPicture)
             .WithSummary("Upload the picture of a word: WebP, JPEG or PNG up to 2 MB as the body")
+            .WithDescription("An administrator gives ownerId for the word of another user, so that the picture belongs to that user.")
             .Produces<PictureResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
         group.MapPost(PictureRoutes.SceneRoute, DescribeScene)
@@ -49,6 +51,7 @@ public static class PictureEndpoints
     }
 
     private static async Task<IResult> UploadPicture(
+        Guid? ownerId,
         HttpRequest request,
         ClaimsPrincipal user,
         IMediator mediator,
@@ -56,8 +59,16 @@ public static class PictureEndpoints
     {
         if (!Guid.TryParse(user.FindFirstValue("sub"), out var userId)) return Results.Unauthorized();
 
+        if (ownerId is not null && ownerId != userId && !user.IsInRole(VocabularyEndpoints.AdminRole))
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Forbidden",
+                detail: "Only an administrator can upload pictures for another user.");
+        }
+
         var bytes = await request.Body.ReadAtMostAsync(PictureStorage.MaxBytes, cancellationToken);
-        var result = await mediator.Send(new UploadPictureCommand(userId, bytes), cancellationToken);
+        var result = await mediator.Send(new UploadPictureCommand(ownerId ?? userId, bytes), cancellationToken);
 
         return Results.Created(result.Url, result);
     }

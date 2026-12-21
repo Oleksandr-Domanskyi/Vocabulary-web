@@ -22,6 +22,11 @@ WORKDIR /app
 
 RUN mkdir -p /data/logs && chown -R $APP_UID /data
 ENV Logs__Path=/data/logs
+ENV Dictionaries__WiktionaryUrl="https://en.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&prop=categories&cllimit=max&clcategories=Category:English lemmas|Category:English non-lemma forms|Category:English misspellings|Category:English proper nouns|Category:English adjectives&titles="
+ENV Dictionaries__FreeDictionaryUrl=https://api.dictionaryapi.dev/api/v2/entries/en/
+ENV Google__SignInUrl=https://accounts.google.com/o/oauth2/v2/auth
+ENV Google__TokenUrl=https://oauth2.googleapis.com/token
+ENV Google__ProfileUrl=https://openidconnect.googleapis.com/v1/userinfo
 
 COPY --from=build-backend /app .
 

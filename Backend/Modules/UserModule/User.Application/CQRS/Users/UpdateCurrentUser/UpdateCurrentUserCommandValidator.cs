@@ -12,11 +12,7 @@ public sealed class UpdateCurrentUserCommandValidator : AbstractValidator<Update
 
         RuleFor(x => x.Data)
             .NotNull()
-            .ChildRules(data =>
-            {
-                data.RuleFor(x => x.UserName).UserName();
-                data.RuleFor(x => x.AvatarUrl).MaximumLength(2048).HttpUrl();
-            })
+            .ChildRules(data => data.RuleFor(x => x.UserName).UserName())
             .WithoutPropertyPrefix();
     }
 }

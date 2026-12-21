@@ -1,5 +1,6 @@
 using NSubstitute;
 using User.Application.Common.Result;
+using User.Application.Contracts;
 using User.Application.CQRS.Support.AddSupportMessage;
 using User.Application.DTO.Requests.Support;
 using User.Application.DTO.Responses.Support;
@@ -17,12 +18,13 @@ public class SupportTicketTests
     private readonly Guid _author = Guid.NewGuid();
     private readonly Guid _admin = Guid.NewGuid();
     private readonly ISupportTicketRepository _repository = Substitute.For<ISupportTicketRepository>();
+    private readonly ILiveNotifier _notifier = Substitute.For<ILiveNotifier>();
     private readonly SupportTicketService _service;
     private readonly SupportTicket _ticket;
 
     public SupportTicketTests()
     {
-        _service = new SupportTicketService(_repository);
+        _service = new SupportTicketService(_repository, _notifier);
         _ticket = new SupportTicket { Id = Guid.NewGuid(), UserId = _author, UpdatedAt = Noon, ReadAt = Noon };
         _repository.GetAsync(_ticket.Id).Returns(_ticket);
     }
@@ -59,6 +61,23 @@ public class SupportTicketTests
 
         Assert.Equal(SupportErrors.NotFound, Assert.Single(result.Errors).Code);
         await _repository.DidNotReceiveWithAnyArgs().AddMessageAsync(default!, default!);
+    }
+
+    [Fact]
+    public async Task The_author_is_told_about_an_answer_and_a_new_status()
+    {
+        await Write(_admin, isAdmin: true);
+        await _service.ChangeStatusAsync(_ticket, SupportTicketStatus.Approved);
+
+        await _notifier.Received(2).TicketChangedAsync(_ticket.Id, _author);
+    }
+
+    [Fact]
+    public async Task Nobody_is_told_about_a_message_that_was_not_saved()
+    {
+        await Write(Guid.NewGuid(), isAdmin: false);
+
+        await _notifier.DidNotReceiveWithAnyArgs().TicketChangedAsync(default, default);
     }
 
     [Fact]

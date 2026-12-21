@@ -80,7 +80,7 @@ public static class VocabularyEndpoints
             .Produces(StatusCodes.Status404NotFound);
     }
 
-    private const string AdminRole = "Admin";
+    internal const string AdminRole = "Admin";
     private const int DefaultPageSize = 100;
 
     private static Guid? CallerId(ClaimsPrincipal user) =>

@@ -8,6 +8,7 @@ public class UserDbContext(DbContextOptions<UserDbContext> options) : GlobalVoca
 {
     protected override string Schema => "User";
 
+    public DbSet<UserAvatar> UserAvatars { get; set; } = default!;
     public DbSet<RefreshToken> RefreshTokens { get; set; } = default!;
     public DbSet<UserActivity> UserActivities { get; set; } = default!;
     public DbSet<SupportTicket> SupportTickets { get; set; } = default!;
@@ -19,6 +20,7 @@ public class UserDbContext(DbContextOptions<UserDbContext> options) : GlobalVoca
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(new Configuration.UserModelConfiguration());
+        modelBuilder.ApplyConfiguration(new Configuration.UserAvatarConfiguration());
         modelBuilder.ApplyConfiguration(new Configuration.RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new Configuration.UserActivityConfiguration());
         modelBuilder.ApplyConfiguration(new Configuration.SupportTicketConfiguration());

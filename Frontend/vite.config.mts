@@ -45,8 +45,9 @@ export default defineConfig(({ mode }) => {
 
 	const target = env.API_PROXY_TARGET ?? "http://localhost:5282";
 	const proxy = {
-		"/api": { target, changeOrigin: true },
+		"/api": { target, changeOrigin: true, ws: true },
 		"/pictures": { target, changeOrigin: true },
+		"/avatars": { target, changeOrigin: true },
 	};
 
 	return {

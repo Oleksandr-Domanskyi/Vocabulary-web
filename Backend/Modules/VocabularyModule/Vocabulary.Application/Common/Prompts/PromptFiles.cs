@@ -10,6 +10,7 @@ internal static class PromptFiles
     public static readonly string Definition = Read("definition.txt");
     private static readonly string DefinitionTranslationTemplate = Read("definition-translation.txt");
     private static readonly string TextTranslationTemplate = Read("text-translation.txt");
+    private static readonly string WordEntryTemplate = $"{Read("word-entry.txt")}\n\n{Read("word-entry-format.txt")}";
 
     public static readonly PromptLimits Limits =
         JsonSerializer.Deserialize<PromptLimits>(Read("limits.json"), new JsonSerializerOptions(JsonSerializerDefaults.Web))
@@ -20,6 +21,9 @@ internal static class PromptFiles
 
     public static string TextTranslation(string language) =>
         TextTranslationTemplate.Replace(LanguagePlaceholder, language);
+
+    public static string WordEntry(string language) =>
+        WordEntryTemplate.Replace(LanguagePlaceholder, language);
 
     public static string WordQuestion(string word, string? definition, string? example) =>
         $"Word: \"{word.Trim()}\"\nMeaning: {definition}" +

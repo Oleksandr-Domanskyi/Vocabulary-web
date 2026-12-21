@@ -12,12 +12,15 @@ using User.Application.CQRS.Users.GetCurrentUserClaims;
 using User.Application.CQRS.Users.GetCurrentUserRoles;
 using User.Application.CQRS.Users.GetUserById;
 using User.Application.CQRS.Users.UpdateCurrentUser;
+using User.Application.CQRS.Users.RemoveAvatar;
+using User.Application.CQRS.Users.UploadAvatar;
 using User.Application.CQRS.Users.ChangeEmail;
 using User.Application.CQRS.Users.ChangePassword;
 using User.Application.CQRS.Users.RequestEmailChange;
 using User.API.Extensions;
 using User.Application.DTO.Requests.Users;
 using User.Application.DTO.Responses.Users;
+using User.Core.Constants;
 
 namespace User.API.Endpoints;
 
@@ -44,12 +47,27 @@ public static class UserEndpoints
         group.MapPut(UserRoutes.UpdateMe, UpdateCurrentUser)
             .WithName("UpdateCurrentUser")
             .WithSummary("Update current user profile")
-            .WithDescription("Updates the authenticated user's username and avatar.")
+            .WithDescription("Updates the authenticated user's username.")
             .Produces<UserProfileResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut(UserRoutes.MyAvatar, UploadAvatar)
+            .WithName("UploadAvatar")
+            .WithSummary("Set the avatar of the current user")
+            .WithDescription("Takes a WebP, JPEG or PNG picture up to 512 KB as the body and replaces the previous avatar.")
+            .Accepts<IFormFile>("image/webp", "image/jpeg", "image/png")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapDelete(UserRoutes.MyAvatar, RemoveAvatar)
+            .WithName("RemoveAvatar")
+            .WithSummary("Remove the avatar of the current user")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized);
 
         group.MapPost(UserRoutes.MyPassword, ChangePassword)
             .WithName("ChangePassword")
@@ -193,6 +211,29 @@ public static class UserEndpoints
             return ToProblem(result, "Update user failed");
 
         return Results.Ok(result.Value);
+    }
+
+    private static async Task<IResult> UploadAvatar(HttpRequest request, ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        var content = await request.Body.ReadAtMostAsync(AvatarRules.MaxBytes, cancellationToken);
+        var result = await mediator.Send(new UploadAvatarCommand(userId, content), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.NoContent()
+            : ToProblem(result, "Avatar upload failed");
+    }
+
+    private static async Task<IResult> RemoveAvatar(ClaimsPrincipal user, IMediator mediator, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+            return Results.Unauthorized();
+
+        await mediator.Send(new RemoveAvatarCommand(userId), cancellationToken);
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> ChangePassword(ClaimsPrincipal user, ChangePasswordRequest data, IMediator mediator, CancellationToken cancellationToken)

@@ -18,6 +18,8 @@ x-backend: &backend
     Smtp__UserName: ${SMTP_USERNAME:-}
     Smtp__Password: ${SMTP_PASSWORD:-}
     Smtp__From: ${SMTP_FROM:-}
+    Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+    Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
     Cloudflare__AccountId: ${CLOUDFLARE_ACCOUNT_ID:-}
     Cloudflare__ApiToken: ${CLOUDFLARE_API_TOKEN:-}
     Logging__LogLevel__Microsoft.AspNetCore: Warning

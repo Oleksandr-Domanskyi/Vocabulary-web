@@ -22,6 +22,7 @@ const TITLES: Record<SidebarPage, MessageKey> = {
 	quiz: "practice.quiz",
 	spelling: "practice.spelling",
 	listening: "practice.listening",
+	admin: "pages.admin",
 };
 
 const Hero = ({ page, children }: HeroProps) => (

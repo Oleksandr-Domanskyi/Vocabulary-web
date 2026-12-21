@@ -7,7 +7,7 @@
 		Referrer-Policy strict-origin-when-cross-origin
 	}
 
-	@backend path /api/* /pictures/*
+	@backend path /api/* /pictures/* /avatars/*
 
 	handle @backend {
 		reverse_proxy {$BACKEND} {

@@ -5,6 +5,7 @@ public sealed record UserProfileResponse(
     string UserName,
     string Email,
     bool EmailConfirmed,
+    bool HasPassword,
     string? AvatarUrl,
     int Level,
     int ExperiencePoints,

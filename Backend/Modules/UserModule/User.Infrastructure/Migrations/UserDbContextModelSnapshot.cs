@@ -16,7 +16,7 @@ partial class UserDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216112858_AddSupportTicketReadAt";
+    public override string LastMigrationId => "20261221123742_AddUserAvatars";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -334,6 +334,23 @@ partial class UserDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserActivities", "User");
             });
 
+        modelBuilder.Entity("User.Core.Entity.UserAvatar", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<Guid>("Version")
+                    .HasColumnType("uuid");
+
+                b.HasKey("UserId");
+
+                b.ToTable("UserAvatars", "User");
+            });
+
         modelBuilder.Entity("User.Core.Entity.UserModel", b =>
             {
                 b.Property<Guid>("Id")
@@ -520,6 +537,15 @@ partial class UserDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("User.Core.Entity.UserAvatar", b =>
+            {
+                b.HasOne("User.Core.Entity.UserModel", null)
+                    .WithOne()
+                    .HasForeignKey("User.Core.Entity.UserAvatar", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("User.Core.Entity.SupportTicket", b =>

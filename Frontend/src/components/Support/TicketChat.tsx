@@ -2,16 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { ApiError } from "../../api/client";
+import { onTicketChange } from "../../api/live";
 import { addMessage, changeStatus, getTicket, markTicketRead, TICKET_STATUSES, type Ticket, type TicketStatus } from "../../api/support";
 import Select from "../Select/Select";
 import Composer from "./Composer";
+import type { UserWordsStart } from "../AdminPanel/UserWords";
 import { CardChip, ChatPicture, formatDate, StatusBadge, statusLabel, TypeBadge, type CardWord } from "./parts";
 
 import formStyles from "../../../styles/Form.module.css";
 import styles from "./Support.module.css";
 import { t } from "../../i18n";
 
-const REFRESH_MS = 8000;
+const REFRESH_MS = 60_000;
 
 interface TicketChatProps {
 	ticketId: string;
@@ -19,10 +21,11 @@ interface TicketChatProps {
 	words?: CardWord[];
 	justCreated?: boolean;
 	onRead?: () => void;
+	onOpenUserWords?: (start: UserWordsStart) => void;
 	onBack: () => void;
 }
 
-const TicketChat = ({ ticketId, mode, words, justCreated = false, onRead, onBack }: TicketChatProps) => {
+const TicketChat = ({ ticketId, mode, words, justCreated = false, onRead, onOpenUserWords, onBack }: TicketChatProps) => {
 	const [ticket, setTicket] = useState<Ticket | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const listRef = useRef<HTMLDivElement>(null);
@@ -52,8 +55,15 @@ const TicketChat = ({ ticketId, mode, words, justCreated = false, onRead, onBack
 			if (!document.hidden) load();
 		}, REFRESH_MS);
 
-		return () => window.clearInterval(timer);
-	}, [load]);
+		const stopListening = onTicketChange((changedId) => {
+			if (changedId === null || changedId === ticketId) load();
+		});
+
+		return () => {
+			window.clearInterval(timer);
+			stopListening();
+		};
+	}, [load, ticketId]);
 
 	const count = ticket?.messages.length ?? 0;
 
@@ -105,7 +115,15 @@ const TicketChat = ({ ticketId, mode, words, justCreated = false, onRead, onBack
 						<span className={styles.where}>{formatDate(ticket.createdAt)}</span>
 						{admin && (
 							<>
-								<span className={styles.where}>{ticket.userName ?? ticket.email}</span>
+								<button
+									type="button"
+									className={formStyles.linkButton}
+									title={t("userWords.ofUser", { name: ticket.userName ?? ticket.email ?? "" })}
+									onClick={() =>
+										onOpenUserWords?.({ owner: { id: ticket.userId, name: ticket.userName ?? ticket.email ?? "" } })
+									}>
+									{ticket.userName ?? ticket.email}
+								</button>
 								{ticket.page && (
 									<span className={styles.where} title={ticket.userAgent ?? undefined}>
 										{t("support.page")}: {ticket.page}
@@ -131,7 +149,16 @@ const TicketChat = ({ ticketId, mode, words, justCreated = false, onRead, onBack
 
 									<div className={styles.bubble}>
 										{message.text && <span>{message.text}</span>}
-										{message.word && <CardChip word={message.word} />}
+										{message.word && (
+											<CardChip
+												word={message.word}
+												onOpen={
+													onOpenUserWords && message.wordId ?
+														() => onOpenUserWords({ wordId: message.wordId! })
+													:	undefined
+												}
+											/>
+										)}
 										{message.attachmentId && <ChatPicture id={message.attachmentId} />}
 									</div>
 

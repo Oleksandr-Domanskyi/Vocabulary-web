@@ -6,7 +6,7 @@ import { clearPictureProblem, drawingKey, rememberProblem } from "./problem";
 import { paintingPrompt } from "./prompts";
 import { describeScene } from "./scene";
 
-export const drawPicture = async (word: string, definition: string, example: string) => {
+export const drawPicture = async (word: string, definition: string, example: string, ownerId: string | null) => {
 	const scene = await describeScene(getAiSettings(), word, definition, example);
 	const prompt = paintingPrompt(scene);
 	const key = drawingKey();
@@ -29,7 +29,8 @@ export const drawPicture = async (word: string, definition: string, example: str
 		file = await toPictureFile(drawn, cut);
 	}
 
-	const { url } = await request<{ url: string }>("/pictures", { method: "POST", body: file });
+	const path = ownerId ? `/pictures?${new URLSearchParams({ ownerId })}` : "/pictures";
+	const { url } = await request<{ url: string }>(path, { method: "POST", body: file });
 
 	return url;
 };

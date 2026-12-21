@@ -10,13 +10,16 @@ using User.API.Routes;
 using User.Application.Common.Result;
 using User.Application.CQRS.Auth.ConfirmEmail;
 using User.Application.CQRS.Auth.ForgotPassword;
+using User.Application.CQRS.Auth.GetGoogleSignIn;
 using User.Application.CQRS.Auth.ResetPassword;
+using User.Application.CQRS.Auth.SignInWithGoogle;
 using User.Application.CQRS.Auth.LoginUser;
 using User.Application.CQRS.Auth.SendEmailConfirmation;
 using User.Application.CQRS.Auth.LogoutUser;
 using User.Application.CQRS.Auth.RefreshUserToken;
 using User.Application.CQRS.Auth.RegisterUser;
 using User.Application.DTO.Requests.Auth;
+using User.Application.DTO.Responses.Auth;
 
 namespace User.API.Endpoints;
 
@@ -44,6 +47,27 @@ public static class AuthEndpoints
                 "Upon successful authentication, issues an access token " +
                 "and a refresh token.")
             .ProducesProblem(StatusCodes.Status501NotImplemented);
+
+        group.MapGet(AuthRoutes.Google, GetGoogleSignIn)
+            .WithName("GetGoogleSignIn")
+            .WithSummary("Get the settings of the Google sign-in")
+            .WithDescription(
+                "Returns the client ID and the Google page to open, " +
+                "or no content when the sign-in with Google is turned off.")
+            .DisableRateLimiting()
+            .Produces<GoogleSignInResponse>()
+            .Produces(StatusCodes.Status204NoContent);
+
+        group.MapPost(AuthRoutes.Google, SignInWithGoogle)
+            .WithName("SignInWithGoogle")
+            .WithSummary("Authenticate a user with a Google account")
+            .WithDescription(
+                "Exchanges the code from the Google page for the account and " +
+                "issues tokens. A new Gmail address gets an account with a " +
+                "confirmed email, a known one is linked to its account.")
+            .Produces<AuthTokensResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost(AuthRoutes.Refresh, Refresh)
             .WithName("RefreshUserToken")
@@ -139,6 +163,21 @@ public static class AuthEndpoints
         }
         return Results.Ok(result.Value);
     }
+
+    private static async Task<IResult> GetGoogleSignIn(IMediator mediator, CancellationToken cancellationToken) =>
+        await mediator.Send(new GetGoogleSignInQuery(), cancellationToken) is { } signIn
+            ? Results.Ok(signIn)
+            : Results.NoContent();
+
+    private static async Task<IResult> SignInWithGoogle([FromBody] GoogleSignInRequest request, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new SignInWithGoogleCommand(request), cancellationToken);
+
+        return result.IsSuccess
+            ? Results.Ok(result.Value)
+            : ToProblem(result, "Google sign-in failed");
+    }
+
     private static async Task<IResult> Logout([FromBody] LogoutUserRequest request, IMediator mediator)
     {
         var result = await mediator.Send(new LogoutUserCommand(request));

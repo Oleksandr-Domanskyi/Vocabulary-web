@@ -9,6 +9,7 @@ using User.Application.Contracts;
 using User.Infrastructure.Services;
 using User.Infrastructure.Options;
 using User.Infrastructure.Email;
+using User.Infrastructure.External.Google;
 using System.Text;
 namespace User.Infrastructure.Extensions;
 
@@ -25,10 +26,16 @@ public static class UserInfrastructureExtension
         services.AddScoped<ISupportTicketRepository, SupportTicketRepository>();
         services.AddScoped<ISupportTicketService, SupportTicketService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
+        services.AddScoped<IUserAvatarService, UserAvatarService>();
         services.AddScoped<IAuthTokenService, AuthTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IAccountEmailService, AccountEmailService>();
         services.AddSingleton<EmailSender>();
+
+        services.AddHttpClient<IGoogleClient, GoogleClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+
+        services.AddOptions<GoogleOptions>()
+            .Bind(configuration.GetSection(GoogleOptions.SectionName));
 
         services.AddOptions<SmtpOptions>()
             .Bind(configuration.GetSection(SmtpOptions.SectionName));

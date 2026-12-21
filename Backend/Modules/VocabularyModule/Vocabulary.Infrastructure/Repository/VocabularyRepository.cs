@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Ardalis.Specification;
 using Ardalis.Specification.EntityFrameworkCore;
 using Backend.Shared.Errors;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,20 @@ public class VocabularyRepository(VocabularyDbContext context) : IVocabularyRepo
     {
         return _context.VocabularyModels
             .CountAsync(x => readerId == null || x.UserId == null || x.UserId == readerId, cancellationToken);
+    }
+
+    public Task<List<VocabularyModel>> GetAsync(ISpecification<VocabularyModel> specification, CancellationToken cancellationToken)
+    {
+        return _context.VocabularyModels
+            .WithSpecification(specification)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<int> CountAsync(ISpecification<VocabularyModel> specification, CancellationToken cancellationToken)
+    {
+        return SpecificationEvaluator.Default
+            .GetQuery(_context.VocabularyModels, specification, evaluateCriteriaOnly: true)
+            .CountAsync(cancellationToken);
     }
 
     public Task<VocabularyModel?> GetByWordAsync(string word)

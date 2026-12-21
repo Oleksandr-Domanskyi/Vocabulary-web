@@ -9,6 +9,7 @@ public static class UserRoutes
     public const string ById = "/{id:guid}";
     public const string MyRoles = "/me/roles";
     public const string MyClaims = "/me/claims";
+    public const string MyAvatar = "/me/avatar";
     public const string MyPassword = "/me/password";
     public const string MyEmail = "/me/email";
     public const string MyEmailConfirm = "/me/email/confirm";

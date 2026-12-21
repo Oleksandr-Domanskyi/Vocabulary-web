@@ -151,7 +151,7 @@ public static class SupportEndpoints
     {
         if (!TryGetUserId(user, out var userId)) return Results.Unauthorized();
 
-        var content = await ReadAtMostAsync(request.Body, SupportTicketLimits.AttachmentBytes, cancellationToken);
+        var content = await request.Body.ReadAtMostAsync(SupportTicketLimits.AttachmentBytes, cancellationToken);
         var result = await mediator.Send(new UploadSupportAttachmentCommand(userId, content), cancellationToken);
 
         return result.IsSuccess
@@ -191,18 +191,6 @@ public static class SupportEndpoints
         Guid.TryParse(user.FindFirst("sub")?.Value, out userId) && userId != Guid.Empty;
 
     private static bool IsAdmin(ClaimsPrincipal user) => user.IsInRole(UserRoles.Admin);
-
-    private static async Task<byte[]> ReadAtMostAsync(Stream stream, int limit, CancellationToken cancellationToken)
-    {
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-        int read;
-
-        while (buffer.Length <= limit && (read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
-            buffer.Write(chunk, 0, read);
-
-        return buffer.ToArray();
-    }
 
     private static IResult ToProblem<T>(UserResult<T> result, string title) =>
         Results.Problem(

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using User.API.Notifications;
 using User.Application.Contracts;
 using User.Core.Constants;
 
@@ -59,6 +60,13 @@ public static class UserAuthenticationExtension
 
                 options.Events = new JwtBearerEvents
                 {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.Value?.EndsWith(NotificationHub.Route, StringComparison.OrdinalIgnoreCase) == true)
+                            context.Token = context.Request.Query["access_token"].FirstOrDefault();
+
+                        return Task.CompletedTask;
+                    },
                     OnTokenValidated = async context =>
                     {
                         var accounts = context.HttpContext.RequestServices.GetRequiredService<IUserAccountService>();

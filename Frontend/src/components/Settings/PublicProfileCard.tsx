@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
 
-import type { ProfileUpdate, UserProfile, UserStatistics } from "../../api/users";
+import { removeAvatar, type ProfileUpdate, type UserProfile, type UserStatistics } from "../../api/users";
 import accountImage from "../../assets/images/GlobalAccountImage.png";
 import { REQUIRED_XP } from "../Account/Account";
+import AvatarButton from "../Avatar/AvatarButton";
 import { StatusText, useSave } from "./useSave";
 
 import formStyles from "../../../styles/Form.module.css";
@@ -14,12 +15,13 @@ interface PublicProfileCardProps {
 	user: UserProfile;
 	statistics: UserStatistics;
 	onUpdateProfile: (data: ProfileUpdate) => Promise<void>;
+	onProfileChanged: () => Promise<void>;
 }
 
 const formatDate = (date: string) =>
 	new Date(date).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 
-const PublicProfileCard = ({ user, statistics, onUpdateProfile }: PublicProfileCardProps) => {
+const PublicProfileCard = ({ user, statistics, onUpdateProfile, onProfileChanged }: PublicProfileCardProps) => {
 	const [userName, setUserName] = useState(user.userName);
 	const [editing, setEditing] = useState(false);
 	const { pending, status, setStatus, save } = useSave();
@@ -42,20 +44,20 @@ const PublicProfileCard = ({ user, statistics, onUpdateProfile }: PublicProfileC
 		event.preventDefault();
 
 		save(async () => {
-			await onUpdateProfile({ userName: userName.trim(), avatarUrl: user.avatarUrl });
+			await onUpdateProfile({ userName: userName.trim() });
 			setEditing(false);
 		}, t("profileSettings.nameSaved"));
 	};
 
 	const removeImage = () =>
-		save(
-			() => onUpdateProfile({ userName: user.userName, avatarUrl: null }),
-			t("profileSettings.imageRemoved"),
-		);
+		save(async () => {
+			await removeAvatar();
+			await onProfileChanged();
+		}, t("profileSettings.imageRemoved"));
 
 	return (
 		<section className={`${styles.card} ${styles.identity}`} aria-label={t("settings.profile")}>
-			<img className={styles.avatar} src={user.avatarUrl || accountImage} alt="" />
+			<AvatarButton className={styles.avatar} src={user.avatarUrl || accountImage} onChanged={onProfileChanged} />
 
 			<div className={styles.identityText}>
 				{editing ?

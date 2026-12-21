@@ -61,6 +61,8 @@ A word opens in a large window with its picture. Answer right there ("Don't know
   </tr>
 </table>
 
+To add a word, type only the word: the site checks in Wiktionary that it exists and is not a proper name, and the neural network writes the rest of the card.
+
 The explanation holds a detailed definition of 2–4 sentences, written the first time you open it and saved with the word, its translation, examples with translations, and links to dictionaries.
 
 A word can have translations into several languages. When it has none in the language you chose, the window says so, and one click adds it: the word, the definition and every example are translated at once.
@@ -204,7 +206,7 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 - Password change with the current password, in the settings.
 - Password reset by an emailed code, from the sign-in page or from the settings. Wrong codes lock the account for a while, and a new password signs out every other device.
 - Email change: the current password, then a code sent to the new address; the old address is told of the change.
-- User and Admin roles. Administrators edit the common catalog, answer support tickets and manage users: search, roles, plans, ending all sessions.
+- User and Admin roles. Administrators edit the common catalog, answer support tickets, see and correct the words of every user, and manage users: search, roles, plans, ending all sessions.
 - Letters come in the language of the interface.
 - Bug reports and ideas are support tickets: a small chat with administrators, with attached cards and pictures.
 
@@ -226,6 +228,7 @@ The interface is available in 9 languages: English, Ukrainian, Russian, German, 
 - **Entity Framework Core** with **PostgreSQL**, a database schema for each module
 - **ASP.NET Core Identity** and **JWT**
 - **MediatR** and **FluentValidation**
+- **SignalR** for live notifications
 - **Ardalis.Specification**
 - **API versions** in the address (`/api/v1`, Asp.Versioning) and `ETag` caching of reads
 - **Swagger** in development
@@ -292,7 +295,10 @@ The sections below are for development without Docker.
 | `Jwt:Key` | yes | Signing key, at least 32 bytes |
 | `Cors:AllowedOrigins` | yes | Allowed origins, a non-empty array |
 | `SeedUser:Enabled`, `SeedUser:Email`, `SeedUser:UserName`, `SeedUser:Password` | yes | A demo user; keep `Enabled` false in production |
+| `Dictionaries:WiktionaryUrl` | yes | Checks that a new word exists; the address with its parameters is in the `Dockerfile` |
+| `Dictionaries:FreeDictionaryUrl` | yes | `https://api.dictionaryapi.dev/api/v2/entries/en/` (with the last slash), used when Wiktionary does not answer |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | no | Token lifetimes, 15 minutes and 30 days by default |
+| `Google:ClientId`, `Google:ClientSecret`, `Google:SignInUrl`, `Google:TokenUrl`, `Google:ProfileUrl` | no | Sign-in with Google (an OAuth client of the type "Web application" whose redirect URI is the address of the site with a slash at the end, `http://localhost:5173/`); the three addresses are in the `Dockerfile`; without them there is no button |
 | `Cloudflare:AccountId`, `Cloudflare:ApiToken` | no | Workers AI for pictures; without them Pollinations draws |
 | `Smtp:Host`, `Smtp:From`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, `Smtp:EnableSsl` | no | Mail server for confirmation codes (port 587 with STARTTLS by default); without it the codes are written to the console |
 | `Logs:Path` | no | Folder of the log files, `logs` by default; a file a day, the last 14 are kept |

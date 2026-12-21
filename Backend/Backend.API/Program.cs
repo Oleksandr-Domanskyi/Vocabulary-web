@@ -37,6 +37,7 @@ if (userId is not null)
 
 app.MapApplicationEndpoints();
 app.MapPictureFiles();
+app.MapAvatarFiles();
 
 if (app.Environment.IsDevelopment())
 {

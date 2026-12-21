@@ -84,7 +84,7 @@ public sealed class TranslateTextTests : IDisposable
 
     private async Task<IReadOnlyList<string>> Translate(params string[] paragraphs)
     {
-        var query = new TranslateTextQuery(new TranslationRequest { Paragraphs = [.. paragraphs], Language = "UK" });
+        var query = new TranslateTextQuery(new TranslationTextRequest { Paragraphs = [.. paragraphs], Language = "UK" });
         var response = await new TranslateTextQueryHandler(_model, _answers).Handle(query, CancellationToken.None);
 
         return response.Paragraphs;

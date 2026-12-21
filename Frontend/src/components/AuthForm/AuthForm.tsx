@@ -1,14 +1,18 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { accountErrorMessage, forgotPassword, login, register, resetPassword } from "../../api/auth";
 import { ApiError } from "../../api/client";
+import { signInWithGoogle, type GoogleAnswer } from "../../api/google";
 import CenteredCard from "../../layout/CenteredCard";
+import GoogleButton from "./GoogleButton";
 
 import formStyles from "../../../styles/Form.module.css";
 import styles from "./AuthForm.module.css";
 import { t, type MessageKey } from "../../i18n";
 
 interface AuthFormProps {
+	googleAnswer: GoogleAnswer | null;
+	onGoogleAnswerUsed: () => void;
 	onSuccess: () => void;
 }
 
@@ -21,7 +25,7 @@ const TEXTS: Record<Mode, { title: MessageKey; submit: MessageKey }> = {
 	reset: { title: "auth.resetTitle", submit: "auth.resetSubmit" },
 };
 
-const AuthForm = ({ onSuccess }: AuthFormProps) => {
+const AuthForm = ({ googleAnswer, onGoogleAnswerUsed, onSuccess }: AuthFormProps) => {
 	const [mode, setMode] = useState<Mode>("login");
 	const [userName, setUserName] = useState("");
 	const [email, setEmail] = useState("");
@@ -32,6 +36,18 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 	const [submitting, setSubmitting] = useState(false);
 
 	const hasNewPassword = mode === "register" || mode === "reset";
+
+	useEffect(() => {
+		if (!googleAnswer) return;
+
+		signInWithGoogle(googleAnswer)
+			.then(onSuccess, (error) => {
+				if (!(error instanceof ApiError)) throw error;
+
+				setError(accountErrorMessage(error));
+			})
+			.finally(onGoogleAnswerUsed);
+	}, []);
 
 	const switchMode = (next: Mode, message: string | null = null) => {
 		setMode(next);
@@ -80,6 +96,14 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 			setSubmitting(false);
 		}
 	};
+
+	if (googleAnswer) {
+		return (
+			<CenteredCard>
+				<p role="status">{t("auth.googleSigningIn")}</p>
+			</CenteredCard>
+		);
+	}
 
 	return (
 		<CenteredCard>
@@ -168,6 +192,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 					{t(TEXTS[mode].submit)}
 				</button>
 			</form>
+
+			{(mode === "login" || mode === "register") && <GoogleButton />}
 
 			{mode === "login" ?
 				<>

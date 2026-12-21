@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using User.Application.Common.Result;
 using User.Application.Contracts;
+using User.Application.DTO.Responses.Admin;
 using User.Core.Constants;
 using User.Core.Entity;
 using User.Infrastructure.Database;
@@ -55,7 +56,7 @@ public sealed class UserAccountService(IUserRepository repository, UserDbContext
     public async Task<UserServiceResult> UpdateSecurityStampAsync(UserModel user) =>
         Convert(await repository.UpdateSecurityStampAsync(user));
 
-    public async Task<(List<UserModel> Users, int TotalCount)> SearchAsync(string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<(List<AdminUserResponse> Users, int TotalCount)> SearchAsync(string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
     {
         var users = context.Users.AsNoTracking();
 
@@ -71,6 +72,23 @@ public sealed class UserAccountService(IUserRepository repository, UserDbContext
             .OrderBy(x => x.NormalizedUserName)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(x => new AdminUserResponse(
+                x.Id,
+                x.UserName!,
+                x.Email!,
+                x.EmailConfirmed,
+                x.LockoutEnabled,
+                x.LockoutEnd,
+                x.AvatarUrl,
+                x.CreatedAt,
+                context.Roles
+                    .Where(role => context.UserRoles.Any(link => link.UserId == x.Id && link.RoleId == role.Id))
+                    .Select(role => role.Name!)
+                    .ToList(),
+                context.UserClaims
+                    .Where(claim => claim.UserId == x.Id && claim.ClaimType == UserClaims.Subscription)
+                    .Select(claim => claim.ClaimValue)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
@@ -84,10 +102,47 @@ public sealed class UserAccountService(IUserRepository repository, UserDbContext
     public async Task<UserServiceResult> DeleteAsync(UserModel user) =>
         Convert(await repository.DeleteAsync(user));
 
-    public Task<UserServiceResult> CreateAsync(UserModel user, string password) =>
-        CreateAsync(user, password, null);
+    public Task<UserModel?> GetByGoogleIdAsync(string googleId) =>
+        repository.GetByLoginAsync(LoginProviders.Google, googleId);
 
-    public async Task<UserServiceResult> CreateAsync(UserModel user, string password, IEnumerable<Claim>? claims)
+    public Task<UserServiceResult> CreateAsync(UserModel user, string password) =>
+        CreateAsync(user, () => repository.CreateAsync(user, password));
+
+    public Task<UserServiceResult> CreateWithGoogleAsync(UserModel user, string googleId) =>
+        CreateAsync(user, async () =>
+        {
+            var created = await repository.CreateAsync(user);
+
+            return created.Succeeded ? await AddGoogleAsync(user, googleId) : created;
+        });
+
+    public async Task<UserServiceResult> LinkGoogleAsync(UserModel user, string googleId)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        if (!user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+
+            var removed = await repository.RemovePasswordAsync(user);
+
+            if (!removed.Succeeded)
+                return Convert(removed);
+        }
+
+        var linked = await AddGoogleAsync(user, googleId);
+
+        if (!linked.Succeeded)
+            return Convert(linked);
+
+        await transaction.CommitAsync();
+        return Convert(linked);
+    }
+
+    private Task<IdentityResult> AddGoogleAsync(UserModel user, string googleId) =>
+        repository.AddLoginAsync(user, new UserLoginInfo(LoginProviders.Google, googleId, LoginProviders.Google));
+
+    private async Task<UserServiceResult> CreateAsync(UserModel user, Func<Task<IdentityResult>> create)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
 
@@ -95,7 +150,7 @@ public sealed class UserAccountService(IUserRepository repository, UserDbContext
 
         try
         {
-            result = await repository.CreateAsync(user, password);
+            result = await create();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation)
         {
@@ -112,18 +167,7 @@ public sealed class UserAccountService(IUserRepository repository, UserDbContext
         if (!result.Succeeded)
             return Convert(result);
 
-        var userClaims = new List<Claim>
-        {
-            new(UserClaims.Subscription, SubscriptionTypes.Default)
-        };
-
-        if (claims is not null)
-        {
-            userClaims.AddRange(
-                claims.Where(x => x.Type != UserClaims.Subscription));
-        }
-
-        result = await repository.AddClaimsAsync(user, userClaims);
+        result = await repository.AddClaimsAsync(user, [new Claim(UserClaims.Subscription, SubscriptionTypes.Default)]);
 
         if (!result.Succeeded)
             return Convert(result);

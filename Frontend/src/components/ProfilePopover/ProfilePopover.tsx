@@ -18,6 +18,7 @@ import {
 	type UserProfile,
 } from "../../api/users";
 import { getDateKey } from "../../utils/date";
+import AvatarButton from "../Avatar/AvatarButton";
 import styles from "./ProfilePopover.module.css";
 import { locale, t } from "../../i18n";
 
@@ -35,6 +36,7 @@ interface ProfilePopoverProps {
 	streak: number;
 	totalExperience: number;
 	activity: Record<string, number>;
+	onProfileChanged: () => Promise<void>;
 	onOpenAdmin: () => void;
 	onOpenSettings: () => void;
 	onReport: () => void;
@@ -88,6 +90,7 @@ const ProfilePopover = ({
 	streak,
 	totalExperience,
 	activity,
+	onProfileChanged,
 	onOpenAdmin,
 	onOpenSettings,
 	onReport,
@@ -174,7 +177,7 @@ const ProfilePopover = ({
 	return (
 		<section className={styles.popover} aria-label={t("profile.label")}>
 			<div className={styles.profile}>
-				<img className={styles.avatar} src={avatar} alt={t("profile.avatar")} />
+				<AvatarButton className={styles.avatar} src={avatar} onChanged={onProfileChanged} />
 
 				<div className={styles.profileInfo}>
 					<div className={styles.nicknameRow}>

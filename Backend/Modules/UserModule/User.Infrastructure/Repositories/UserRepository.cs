@@ -17,8 +17,20 @@ public sealed class UserRepository(UserManager<UserModel> userManager, SignInMan
     public Task<UserModel?> GetByUserNameAsync(string userName) =>
         userManager.FindByNameAsync(userName);
 
+    public Task<UserModel?> GetByLoginAsync(string provider, string key) =>
+        userManager.FindByLoginAsync(provider, key);
+
     public Task<IdentityResult> CreateAsync(UserModel user, string password) =>
         userManager.CreateAsync(user, password);
+
+    public Task<IdentityResult> CreateAsync(UserModel user) =>
+        userManager.CreateAsync(user);
+
+    public Task<IdentityResult> AddLoginAsync(UserModel user, UserLoginInfo login) =>
+        userManager.AddLoginAsync(user, login);
+
+    public Task<IdentityResult> RemovePasswordAsync(UserModel user) =>
+        userManager.RemovePasswordAsync(user);
 
     public Task<IdentityResult> UpdateAsync(UserModel user) =>
         userManager.UpdateAsync(user);

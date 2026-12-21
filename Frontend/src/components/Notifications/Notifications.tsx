@@ -1,34 +1,66 @@
-import { useEffect, useRef, useState } from "react";
-import { Bell, ImageOff, MessageSquare, Repeat } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bell, ImageOff, MessageSquare, Repeat, X } from "lucide-react";
 
 import type { TicketSummary } from "../../api/support";
+import { formatDateKey } from "../../utils/date";
 import { formatDate, statusLabel } from "../Support/parts";
 
 import styles from "./Notifications.module.css";
-import { t } from "../../i18n";
+import { getLanguage, t } from "../../i18n";
 
 const MAX_COUNT = 9;
 
+interface ItemProps {
+	onOpen: () => void;
+	onHide: () => void;
+	children: ReactNode;
+}
+
+const Item = ({ onOpen, onHide, children }: ItemProps) => (
+	<li className={styles.row}>
+		<button type="button" className={styles.item} onClick={onOpen}>
+			{children}
+		</button>
+
+		<button
+			type="button"
+			className={styles.hide}
+			title={t("notifications.hide")}
+			aria-label={t("notifications.hide")}
+			onClick={onHide}>
+			<X size={16} aria-hidden="true" />
+		</button>
+	</li>
+);
+
 export interface NotificationsProps {
 	dueWords: number;
+	today: string;
 	tickets: TicketSummary[];
-	pictureLimit: boolean;
+	pictureLimitAt: string | null;
 	count: number;
 	onOpen: () => void;
 	onStartReview: () => void;
 	onOpenTicket: (id: string) => void;
 	onConnectAi: () => void;
+	onHideTicket: (ticket: TicketSummary) => void;
+	onHideReview: () => void;
+	onHideLimit: () => void;
 }
 
 const Notifications = ({
 	dueWords,
+	today,
 	tickets,
-	pictureLimit,
+	pictureLimitAt,
 	count,
 	onOpen,
 	onStartReview,
 	onOpenTicket,
 	onConnectAi,
+	onHideTicket,
+	onHideReview,
+	onHideLimit,
 }: NotificationsProps) => {
 	const [open, setOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -92,44 +124,40 @@ const Notifications = ({
 				<section className={styles.popover} role="dialog" aria-label={t("notifications.title")}>
 					<h2 className={styles.title}>{t("notifications.title")}</h2>
 
-					{dueWords === 0 && tickets.length === 0 && !pictureLimit ?
+					{dueWords === 0 && tickets.length === 0 && !pictureLimitAt ?
 						<p className={styles.empty}>{t("notifications.empty")}</p>
 					:	<ul className={styles.list}>
 							{tickets.map((ticket) => (
-								<li key={ticket.id}>
-									<button type="button" className={styles.item} onClick={choose(() => onOpenTicket(ticket.id))}>
-										<MessageSquare size={18} aria-hidden="true" />
-										<span className={styles.heading}>
-											{ticket.unreadReplies > 0 ?
-												t("notifications.reply")
-											:	t("notifications.status", { status: statusLabel(ticket.status) })}
-										</span>
-										<span className={styles.text}>
-											{(ticket.unreadReplies > 0 && ticket.lastMessage) || ticket.subject}
-										</span>
-										<span className={styles.date}>{formatDate(ticket.updatedAt)}</span>
-									</button>
-								</li>
+								<Item key={ticket.id} onOpen={choose(() => onOpenTicket(ticket.id))} onHide={() => onHideTicket(ticket)}>
+									<MessageSquare size={18} aria-hidden="true" />
+									<span className={styles.heading}>
+										{ticket.unreadReplies > 0 ?
+											t("notifications.reply")
+										:	t("notifications.status", { status: statusLabel(ticket.status) })}
+									</span>
+									<span className={styles.text}>
+										{(ticket.unreadReplies > 0 && ticket.lastMessage) || ticket.subject}
+									</span>
+									<span className={styles.date}>{formatDate(ticket.updatedAt)}</span>
+								</Item>
 							))}
 
-							{pictureLimit && (
-								<li>
-									<button type="button" className={styles.item} onClick={choose(onConnectAi)}>
-										<ImageOff size={18} aria-hidden="true" />
-										<span className={styles.heading}>{t("notifications.limit")}</span>
-										<span className={`${styles.text} ${styles.full}`}>{t("notifications.limitText")}</span>
-									</button>
-								</li>
+							{pictureLimitAt && (
+								<Item onOpen={choose(onConnectAi)} onHide={onHideLimit}>
+									<ImageOff size={18} aria-hidden="true" />
+									<span className={styles.heading}>{t("notifications.limit")}</span>
+									<span className={`${styles.text} ${styles.full}`}>{t("notifications.limitText")}</span>
+									<span className={styles.date}>{formatDate(pictureLimitAt)}</span>
+								</Item>
 							)}
 
 							{dueWords > 0 && (
-								<li>
-									<button type="button" className={styles.item} onClick={choose(onStartReview)}>
-										<Repeat size={18} aria-hidden="true" />
-										<span className={styles.heading}>{t("today.dueTitle", { count: dueWords })}</span>
-										<span className={styles.text}>{t("today.startReview")}</span>
-									</button>
-								</li>
+								<Item onOpen={choose(onStartReview)} onHide={onHideReview}>
+									<Repeat size={18} aria-hidden="true" />
+									<span className={styles.heading}>{t("today.dueTitle", { count: dueWords })}</span>
+									<span className={styles.text}>{t("today.startReview")}</span>
+									<span className={styles.date}>{formatDateKey(today, getLanguage())}</span>
+								</Item>
 							)}
 						</ul>
 					}

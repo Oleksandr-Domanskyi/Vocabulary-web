@@ -11,6 +11,7 @@ public static class UserResponseMapper
         user.UserName ?? string.Empty,
         user.Email ?? string.Empty,
         user.EmailConfirmed,
+        user.PasswordHash is not null,
         user.AvatarUrl,
         user.Level,
         user.ExperiencePoints,

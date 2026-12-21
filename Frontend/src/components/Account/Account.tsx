@@ -6,7 +6,6 @@ import type {
 	UserProfile,
 	UserStatistics,
 } from "../../api/users";
-import AdminPanel from "../AdminPanel/AdminPanel";
 import ProfilePopover from "../ProfilePopover/ProfilePopover";
 
 import styles from "./Account.module.css";
@@ -25,7 +24,9 @@ export interface AccountProps {
 	knownWords: number;
 	learningWords: number;
 	favoriteWords: number;
+	onProfileChanged: () => Promise<void>;
 	onOpenSettings: () => void;
+	onOpenAdmin: () => void;
 	onReport: () => void;
 	onLogout: () => void;
 }
@@ -46,12 +47,13 @@ const Account = ({
 	knownWords,
 	learningWords,
 	favoriteWords,
+	onProfileChanged,
 	onOpenSettings,
+	onOpenAdmin,
 	onReport,
 	onLogout,
 }: AccountProps) => {
 	const [isOpen, setIsOpen] = useState(false);
-	const [adminOpen, setAdminOpen] = useState(false);
 	const accountRef = useRef<HTMLDivElement>(null);
 
 	const { level } = statistics;
@@ -60,7 +62,7 @@ const Account = ({
 
 	const openAdmin = () => {
 		setIsOpen(false);
-		setAdminOpen(true);
+		onOpenAdmin();
 	};
 
 	const openSettings = () => {
@@ -127,6 +129,7 @@ const Account = ({
 					roles={roles}
 					subscription={subscription}
 					avatar={avatar}
+					onProfileChanged={onProfileChanged}
 					level={level}
 					currentXp={statistics.experiencePoints}
 					requiredXp={REQUIRED_XP}
@@ -146,8 +149,6 @@ const Account = ({
 					onClose={() => setIsOpen(false)}
 				/>
 			)}
-
-			{adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
 		</div>
 	);
 };

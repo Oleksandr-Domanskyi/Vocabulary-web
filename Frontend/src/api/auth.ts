@@ -63,6 +63,8 @@ const ACCOUNT_ERRORS: Record<string, MessageKey> = {
 	SamePassword: "errors.samePassword",
 	SameEmail: "errors.sameEmail",
 	DuplicateEmail: "errors.emailTaken",
+	GoogleSignInFailed: "errors.googleFailed",
+	GoogleForeignEmail: "errors.googleForeignEmail",
 };
 
 export const accountErrorMessage = (error: ApiError) => {

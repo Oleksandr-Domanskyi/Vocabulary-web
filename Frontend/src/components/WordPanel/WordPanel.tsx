@@ -44,14 +44,15 @@ const ANSWERS: { status: Exclude<WordStatus, "unseen">; label: MessageKey; Icon:
 
 export interface WordPanelProps {
 	word: Word;
-	status: WordStatus;
-	isFavorite: boolean;
-	isArchived: boolean;
-	isHidden: boolean;
-	onToggleFavorite: (id: string) => void;
-	onStatusChange: (id: string, status: WordStatus) => void;
-	onArchive: (id: string) => void;
-	onDismiss: (id: string) => void;
+	ownerName?: string;
+	status?: WordStatus;
+	isFavorite?: boolean;
+	isArchived?: boolean;
+	isHidden?: boolean;
+	onToggleFavorite?: (id: string) => void;
+	onStatusChange?: (id: string, status: WordStatus) => void;
+	onArchive?: (id: string) => void;
+	onDismiss?: (id: string) => void;
 	onEdit?: () => void;
 	onRedraw?: () => void;
 	onConnectAi: () => void;
@@ -62,10 +63,11 @@ export interface WordPanelProps {
 
 const WordPanel = ({
 	word,
+	ownerName,
 	status,
-	isFavorite,
-	isArchived,
-	isHidden,
+	isFavorite = false,
+	isArchived = false,
+	isHidden = false,
 	onToggleFavorite,
 	onStatusChange,
 	onArchive,
@@ -133,6 +135,8 @@ const WordPanel = ({
 				<WordImage word={word} className={styles.image} />
 
 				<div className={styles.top}>
+					{ownerName && <span className={styles.status}>{ownerName}</span>}
+
 					{status === "unseen" && (
 						<span className={styles.status} data-status={status}>
 							<StatusLabel status={status} />
@@ -140,35 +144,41 @@ const WordPanel = ({
 					)}
 
 					<div className={styles.actions}>
-						<button
-							type="button"
-							className={isFavorite ? styles.favorite : ""}
-							onClick={() => onToggleFavorite(word.id)}
-							aria-pressed={isFavorite}
-							title={isFavorite ? t("word.removeFavorite") : t("word.addFavorite")}
-							aria-label={isFavorite ? t("word.removeFavorite") : t("word.addFavorite")}>
-							<Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
-						</button>
+						{onToggleFavorite && (
+							<button
+								type="button"
+								className={isFavorite ? styles.favorite : ""}
+								onClick={() => onToggleFavorite(word.id)}
+								aria-pressed={isFavorite}
+								title={isFavorite ? t("word.removeFavorite") : t("word.addFavorite")}
+								aria-label={isFavorite ? t("word.removeFavorite") : t("word.addFavorite")}>
+								<Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
+							</button>
+						)}
 
-						<button
-							type="button"
-							onClick={() => onArchive(word.id)}
-							title={isArchived ? t("word.restore") : t("word.archive")}
-							aria-label={isArchived ? t("word.restore") : t("word.archive")}>
-							{isArchived ?
-								<ArchiveRestore size={18} />
-							:	<Archive size={18} />}
-						</button>
+						{onArchive && (
+							<button
+								type="button"
+								onClick={() => onArchive(word.id)}
+								title={isArchived ? t("word.restore") : t("word.archive")}
+								aria-label={isArchived ? t("word.restore") : t("word.archive")}>
+								{isArchived ?
+									<ArchiveRestore size={18} />
+								:	<Archive size={18} />}
+							</button>
+						)}
 
-						<button
-							type="button"
-							onClick={() => onDismiss(word.id)}
-							title={isHidden ? t("word.showAgain") : t("word.notInterested")}
-							aria-label={isHidden ? t("word.showAgain") : t("word.notInterested")}>
-							{isHidden ?
-								<Eye size={18} />
-							:	<EyeOff size={18} />}
-						</button>
+						{onDismiss && (
+							<button
+								type="button"
+								onClick={() => onDismiss(word.id)}
+								title={isHidden ? t("word.showAgain") : t("word.notInterested")}
+								aria-label={isHidden ? t("word.showAgain") : t("word.notInterested")}>
+								{isHidden ?
+									<Eye size={18} />
+								:	<EyeOff size={18} />}
+							</button>
+						)}
 
 						{onEdit && (
 							<button type="button" onClick={onEdit} title={t("word.edit")} aria-label={t("word.edit")}>
@@ -306,27 +316,29 @@ const WordPanel = ({
 				</div>
 			</aside>
 
-			<div className={styles.answers}>
-				{ANSWERS.map(({ status: answer, label, Icon }) => (
-					<button
-						key={answer}
-						type="button"
-						className={`${styles.answer} ${styles[answer]}`}
-						aria-pressed={status === answer}
-						data-pop={popped === answer || undefined}
-						onClick={(event) => {
-							setPopped(answer);
-							onStatusChange(word.id, answer);
-							if (event.detail > 0) event.currentTarget.blur();
-						}}
-						onAnimationEnd={handlePopEnd}>
-						<span className={styles.answerIcon}>
-							<Icon size={16} strokeWidth={2.8} />
-						</span>
-						{t(label)}
-					</button>
-				))}
-			</div>
+			{onStatusChange && (
+				<div className={styles.answers}>
+					{ANSWERS.map(({ status: answer, label, Icon }) => (
+						<button
+							key={answer}
+							type="button"
+							className={`${styles.answer} ${styles[answer]}`}
+							aria-pressed={status === answer}
+							data-pop={popped === answer || undefined}
+							onClick={(event) => {
+								setPopped(answer);
+								onStatusChange(word.id, answer);
+								if (event.detail > 0) event.currentTarget.blur();
+							}}
+							onAnimationEnd={handlePopEnd}>
+							<span className={styles.answerIcon}>
+								<Icon size={16} strokeWidth={2.8} />
+							</span>
+							{t(label)}
+						</button>
+					))}
+				</div>
+			)}
 		</article>
 	);
 };

@@ -1,0 +1,121 @@
+.root {
+	flex-shrink: 0;
+}
+
+.button {
+	position: relative;
+
+	display: block;
+	padding: 0;
+
+	background: none;
+
+	border: none;
+	overflow: hidden;
+}
+
+.image {
+	display: block;
+
+	width: 100%;
+	height: 100%;
+
+	object-fit: cover;
+}
+
+.overlay {
+	position: absolute;
+	inset: 0;
+
+	display: grid;
+	place-items: center;
+
+	color: #fff;
+	background: rgb(0 0 0 / 55%);
+
+	opacity: 0;
+	transition: opacity 140ms ease-out;
+}
+
+.button:hover .overlay,
+.button:focus-visible .overlay {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.overlay {
+		inset: auto 0 0;
+
+		height: 34%;
+
+		opacity: 1;
+	}
+
+	.overlay svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+.frame {
+	position: relative;
+
+	max-width: 100%;
+	margin: 0 auto 12px;
+
+	background: var(--fill);
+
+	border-radius: var(--radius);
+	overflow: hidden;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.frame:active {
+	cursor: grabbing;
+}
+
+.frame::after {
+	content: "";
+
+	position: absolute;
+	inset: 0;
+
+	border-radius: 50%;
+	box-shadow: 0 0 0 100px rgb(0 0 0 / 45%);
+	pointer-events: none;
+}
+
+.photo {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+
+	max-width: none;
+
+	pointer-events: none;
+}
+
+.centered {
+	text-align: center;
+}
+
+.zoom {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+
+	margin-top: 16px;
+
+	color: var(--muted);
+}
+
+.zoom input {
+	flex: 1;
+
+	min-width: 0;
+	height: 32px;
+
+	accent-color: var(--accent);
+}

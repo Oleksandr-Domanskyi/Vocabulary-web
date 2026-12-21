@@ -18,5 +18,6 @@ public static class UserAPIExtension
         services.AddUserAuthentication(configuration);
         services.AddUserAuthorization();
         services.AddUserRateLimiting();
+        services.AddUserNotifications();
     }
 }

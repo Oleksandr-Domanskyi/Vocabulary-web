@@ -4,6 +4,11 @@ export interface AdminUser {
 	userId: string;
 	userName: string;
 	email: string;
+	emailConfirmed: boolean;
+	avatarUrl: string | null;
+	createdAt: string;
+	roles: string[];
+	subscription: string | null;
 }
 
 export interface UsersPage {
@@ -13,7 +18,6 @@ export interface UsersPage {
 	totalCount: number;
 }
 
-export const ROLES = ["User", "Admin"];
 export const SUBSCRIPTIONS = ["Default", "Pro", "Business"];
 
 const getPath = (userId: string) => `/admin/users/${userId}`;
@@ -28,23 +32,18 @@ export const getUsers = (searchTerm: string, page: number) =>
 		`/admin/users?${new URLSearchParams({ searchTerm, page: String(page) })}`,
 	);
 
-export const addRole = (userId: string, role: string) =>
-	request<void>(`${getPath(userId)}/roles`, { method: "POST", body: { role } });
+export const setAdmin = (userId: string, admin: boolean) =>
+	admin ?
+		request<void>(`${getPath(userId)}/roles`, { method: "POST", body: { role: "Admin" } })
+	:	request<void>(`${getPath(userId)}/roles/Admin`, { method: "DELETE" });
 
-export const removeRole = (userId: string, role: string) =>
-	request<void>(`${getPath(userId)}/roles/${role}`, { method: "DELETE" });
+export const changeSubscription = async (userId: string, from: string | null, to: string) => {
+	const path = `${getPath(userId)}/claims`;
 
-export const addSubscription = (userId: string, subscription: string) =>
-	request<void>(`${getPath(userId)}/claims`, {
-		method: "POST",
-		body: toClaim(subscription),
-	});
+	if (from) await request<void>(path, { method: "DELETE", body: toClaim(from) });
 
-export const removeSubscription = (userId: string, subscription: string) =>
-	request<void>(`${getPath(userId)}/claims`, {
-		method: "DELETE",
-		body: toClaim(subscription),
-	});
+	await request<void>(path, { method: "POST", body: toClaim(to) });
+};
 
 export const revokeSessions = (userId: string) =>
 	request<void>(`${getPath(userId)}/revoke-sessions`, { method: "POST" });

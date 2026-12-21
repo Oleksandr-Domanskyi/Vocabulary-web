@@ -46,9 +46,8 @@ const needsPicture = (word: Word) => shownPicture(word.image) === null;
 const attempted = new Set<string>();
 let knownAtStart: Set<string> | null = null;
 let oldDrawn = 0;
-let queue: Word[] = [];
+let queue: { word: Word; onSaved: (word: Word) => void }[] = [];
 let running = false;
-let save: (word: Word) => void = () => {};
 
 onPictureLimitChange(() => {
 	if (!isPictureLimitReached()) failed.clear();
@@ -58,20 +57,20 @@ const drawNext = async () => {
 	running = true;
 
 	while (queue.length > 0) {
-		const word = queue.shift()!;
+		const { word, onSaved } = queue.shift()!;
 
 		try {
 			const draft = await getWordDraft(word.id);
-			const imageUrl = await drawPicture(draft.word, draft.definition, draft.examples[0]?.sentence ?? "");
+			const imageUrl = await drawPicture(draft.word, draft.definition, draft.examples[0]?.sentence ?? "", word.userId);
 
-			save(await changeWord(word.id, (current) => ({ ...current, imageUrl })));
+			onSaved(await changeWord(word.id, (current) => ({ ...current, imageUrl })));
 			setDrawing(word.id, false);
 			forgetPictureLimit();
 		} catch (error) {
 			giveUp(word.id);
 
 			if (isPainterDoneForToday(error)) {
-				queue.forEach((waiting) => giveUp(waiting.id));
+				queue.forEach((waiting) => giveUp(waiting.word.id));
 				queue = [];
 				attempted.clear();
 				oldDrawn = 0;
@@ -84,8 +83,6 @@ const drawNext = async () => {
 };
 
 export const drawMissingPictures = (words: Word[], canChange: (word: Word) => boolean, onSaved: (word: Word) => void) => {
-	save = onSaved;
-
 	if (isPictureLimitReached()) return;
 
 	knownAtStart ??= new Set(words.map((word) => word.id));
@@ -99,7 +96,7 @@ export const drawMissingPictures = (words: Word[], canChange: (word: Word) => bo
 		if (old) oldDrawn++;
 
 		attempted.add(word.id);
-		queue.push(word);
+		queue.push({ word, onSaved });
 		setDrawing(word.id, true);
 	}
 
@@ -107,10 +104,9 @@ export const drawMissingPictures = (words: Word[], canChange: (word: Word) => bo
 };
 
 export const redrawPicture = (word: Word, onSaved: (word: Word) => void) => {
-	save = onSaved;
 	attempted.add(word.id);
 	askedAgain.add(word.id);
-	queue = [word, ...queue.filter((waiting) => waiting.id !== word.id)];
+	queue = [{ word, onSaved }, ...queue.filter((waiting) => waiting.word.id !== word.id)];
 	setDrawing(word.id, true);
 
 	if (!running) void drawNext();

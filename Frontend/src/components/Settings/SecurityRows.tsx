@@ -49,12 +49,19 @@ const NewPasswordField = ({ value, onChange }: { value: string; onChange: (value
 	</label>
 );
 
-export const PasswordChange = ({ email }: { email: string }) => {
+interface SecurityRowProps {
+	user: UserProfile;
+	onProfileChanged: () => Promise<void>;
+}
+
+export const PasswordChange = ({ user: { email, hasPassword }, onProfileChanged }: SecurityRowProps) => {
 	const [step, setStep] = useState<Step>("closed");
 	const [code, setCode] = useState("");
 	const [currentPassword, setCurrentPassword] = useState("");
 	const [password, setPassword] = useState("");
 	const { pending, status, setStatus, run } = useRequest();
+
+	const actionName = hasPassword ? t("security.changePassword") : t("security.setPassword");
 
 	const close = () => {
 		setStep("closed");
@@ -87,8 +94,9 @@ export const PasswordChange = ({ email }: { email: string }) => {
 		run(async () => {
 			await resetPassword(email, code, password);
 			await login({ email, password });
+			await onProfileChanged();
 			close();
-			setStatus({ text: t("security.passwordChanged"), kind: "success" });
+			setStatus({ text: hasPassword ? t("security.passwordChanged") : t("security.passwordSet"), kind: "success" });
 		});
 	};
 
@@ -96,18 +104,20 @@ export const PasswordChange = ({ email }: { email: string }) => {
 		<li>
 			<div className={styles.setting}>
 				<span className={styles.settingName}>{t("security.password")}</span>
-				<span className={`${styles.settingValue} ${styles.hiddenValue}`} aria-hidden="true">
-					••••••••
-				</span>
+				{hasPassword ?
+					<span className={`${styles.settingValue} ${styles.hiddenValue}`} aria-hidden="true">
+						••••••••
+					</span>
+				:	<span className={styles.settingValue}>{t("security.noPassword")}</span>}
 				{step === "closed" && (
 					<button
 						type="button"
 						className={formStyles.secondaryButton}
 						onClick={() => {
 							setStatus(null);
-							setStep("start");
+							setStep(hasPassword ? "start" : "forgot");
 						}}>
-						{t("security.changePassword")}
+						{actionName}
 					</button>
 				)}
 			</div>
@@ -195,7 +205,7 @@ export const PasswordChange = ({ email }: { email: string }) => {
 							{t("common.cancel")}
 						</button>
 						<button type="submit" className={formStyles.primaryButton} disabled={pending}>
-							{t("security.changePassword")}
+							{actionName}
 						</button>
 					</div>
 				</form>
@@ -206,7 +216,7 @@ export const PasswordChange = ({ email }: { email: string }) => {
 	);
 };
 
-export const EmailChange = ({ user, onProfileChanged }: { user: UserProfile; onProfileChanged: () => Promise<void> }) => {
+export const EmailChange = ({ user, onProfileChanged }: SecurityRowProps) => {
 	const [step, setStep] = useState<Step>("closed");
 	const [newEmail, setNewEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -254,7 +264,7 @@ export const EmailChange = ({ user, onProfileChanged }: { user: UserProfile; onP
 						{user.emailConfirmed ? t("account.confirmed") : t("account.notConfirmed")}
 					</span>
 				</span>
-				{step === "closed" && (
+				{step === "closed" && user.hasPassword && (
 					<button
 						type="button"
 						className={formStyles.secondaryButton}

@@ -10,6 +10,7 @@ public static class VocabularyRoutes
     public const string UpdateRoute = "/{id}";
     public const string DeleteRoute = "/{id}";
 
+    public const string AdminRoute = "/admin/vocabulary";
 }
 public static class RouteNames
 {
@@ -20,6 +21,9 @@ public static class RouteNames
     public const string CreateVocabulary = "CreateVocabulary";
     public const string UpdateVocabulary = "UpdateVocabulary";
     public const string DeleteVocabulary = "DeleteVocabulary";
+
+    public const string AdminVocabulary = "Admin Vocabulary";
+    public const string GetUserWords = nameof(GetUserWords);
 
     public const string Progress = "Progress";
     public const string GetProgress = "GetProgress";
@@ -32,4 +36,6 @@ public static class RouteNames
     public const string Texts = "Texts";
     public const string GetDetailedDefinition = "GetDetailedDefinition";
     public const string TranslateText = "TranslateText";
+    public const string CheckWord = nameof(CheckWord);
+    public const string GetWordEntry = nameof(GetWordEntry);
 }

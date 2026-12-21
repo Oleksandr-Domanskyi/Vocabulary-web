@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Bug, Lightbulb, Plus } from "lucide-react";
 
 import { ApiError } from "../../api/client";
+import { onTicketChange } from "../../api/live";
 import { createTicket, getMyTickets, type TicketSummary, type TicketType } from "../../api/support";
 import Dialog from "../Dialog/Dialog";
 import Composer from "./Composer";
@@ -35,15 +36,20 @@ const SupportCenter = ({ words, ticketId, onRead, onClose }: SupportCenterProps)
 	useEffect(() => {
 		if (view.name !== "list") return;
 
-		getMyTickets()
-			.then((list) => {
-				setTickets(list);
-				if (list.length === 0) setView({ name: "new" });
-			})
-			.catch((error) => {
-				if (!(error instanceof ApiError)) throw error;
-				setError(error.message);
-			});
+		const load = () =>
+			getMyTickets()
+				.then((list) => {
+					setTickets(list);
+					if (list.length === 0) setView({ name: "new" });
+				})
+				.catch((error) => {
+					if (!(error instanceof ApiError)) throw error;
+					setError(error.message);
+				});
+
+		load();
+
+		return onTicketChange(load);
 	}, [view.name]);
 
 	const toList = () => setView({ name: "list" });

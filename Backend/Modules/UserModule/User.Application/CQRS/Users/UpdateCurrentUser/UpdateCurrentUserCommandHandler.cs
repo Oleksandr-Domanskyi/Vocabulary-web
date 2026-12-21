@@ -15,7 +15,6 @@ public sealed class UpdateCurrentUserCommandHandler(IUserAccountService service)
             return UserResult<UserProfileResponse>.Fail("NotFound", "User was not found.");
 
         user.UserName = request.Data.UserName;
-        user.AvatarUrl = request.Data.AvatarUrl;
 
         var result = await service.UpdateAsync(user);
 

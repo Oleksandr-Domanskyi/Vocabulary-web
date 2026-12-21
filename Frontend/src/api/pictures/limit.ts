@@ -1,13 +1,19 @@
 import { drawingKey } from "./problem";
 
 const listeners = new Set<() => void>();
-let usedUpOn: string | null = null;
+let usedUpAt: string | null = null;
 
-export const pictureLimitDay = () => new Date().toISOString().slice(0, 10);
+const dayOf = (time: string) => time.slice(0, 10);
+
+export const pictureLimitDay = () => dayOf(new Date().toISOString());
 
 const notify = () => listeners.forEach((listener) => listener());
 
-export const isPictureLimitReached = () => usedUpOn === pictureLimitDay() && drawingKey() === null;
+const isUsedUpToday = () => usedUpAt !== null && dayOf(usedUpAt) === pictureLimitDay();
+
+export const pictureLimitReachedAt = () => (isUsedUpToday() && drawingKey() === null ? usedUpAt : null);
+
+export const isPictureLimitReached = () => pictureLimitReachedAt() !== null;
 
 export const onPictureLimitChange = (listener: () => void) => {
 	listeners.add(listener);
@@ -17,14 +23,16 @@ export const onPictureLimitChange = (listener: () => void) => {
 	};
 };
 
-export const rememberPictureLimit = () => {
-	usedUpOn = pictureLimitDay();
+export const rememberPictureLimit = (reachedAt = new Date().toISOString()) => {
+	if (isUsedUpToday()) return;
+
+	usedUpAt = reachedAt;
 	notify();
 };
 
 export const forgetPictureLimit = () => {
-	if (usedUpOn === null) return;
+	if (usedUpAt === null) return;
 
-	usedUpOn = null;
+	usedUpAt = null;
 	notify();
 };

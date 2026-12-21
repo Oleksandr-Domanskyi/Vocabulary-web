@@ -3,7 +3,6 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { ApiError } from "../../api/client";
 import {
-	createWord,
 	getWordDraft,
 	LANGUAGES,
 	LEVELS,
@@ -24,33 +23,10 @@ import styles from "./WordForm.module.css";
 import { t } from "../../i18n";
 
 interface WordFormProps {
-	wordId: string | null;
-	userId: string;
-	canCreateCommon: boolean;
+	wordId: string;
 	onSaved: (word: Word) => void;
 	onClose: () => void;
 }
-
-const NEW_WORD: WordDraft = {
-	word: "",
-	wordType: "Nouns",
-	level: "A1",
-	definition: "",
-	detailedDefinition: "",
-	transcription: "",
-	imageUrl: "",
-	examples: [{ sentence: "" }],
-	dictionaries: [],
-	translations: [
-		{
-			language: preferredLanguages()[0],
-			word: "",
-			definition: "",
-			detailedDefinition: "",
-			examples: [{ sentence: "" }],
-		},
-	],
-};
 
 const replaceAt = <T,>(items: T[], index: number, changes: Partial<T>) =>
 	items.map((item, i) => (i === index ? { ...item, ...changes } : item));
@@ -58,24 +34,13 @@ const replaceAt = <T,>(items: T[], index: number, changes: Partial<T>) =>
 const removeAt = <T,>(items: T[], index: number) =>
 	items.filter((_, i) => i !== index);
 
-const WordForm = ({
-	wordId,
-	userId,
-	canCreateCommon,
-	onSaved,
-	onClose,
-}: WordFormProps) => {
-	const [draft, setDraft] = useState<WordDraft | null>(
-		wordId ? null : NEW_WORD,
-	);
+const WordForm = ({ wordId, onSaved, onClose }: WordFormProps) => {
+	const [draft, setDraft] = useState<WordDraft | null>(null);
 	const [savedWord, setSavedWord] = useState<string | null>(null);
-	const [isCommon, setIsCommon] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		if (!wordId) return;
-
 		getWordDraft(wordId).then((loaded) => {
 			setDraft(loaded);
 			setSavedWord(loaded.word);
@@ -96,24 +61,20 @@ const WordForm = ({
 
 		try {
 			const keepsPicture = draft.word.trim() === savedWord?.trim();
-			const current = wordId ? await getWordDraft(wordId) : null;
+			const current = await getWordDraft(wordId);
 			const toSave = {
 				...draft,
-				imageUrl: (keepsPicture && current?.imageUrl) || "",
-				detailedDefinition: draft.detailedDefinition || (current?.detailedDefinition ?? ""),
+				imageUrl: keepsPicture ? current.imageUrl : "",
+				detailedDefinition: draft.detailedDefinition || current.detailedDefinition,
 				translations: draft.translations.map((translation) => ({
 					...translation,
 					detailedDefinition:
 						translation.detailedDefinition ||
-						(current?.translations.find(({ language }) => language === translation.language)?.detailedDefinition ?? ""),
+						(current.translations.find(({ language }) => language === translation.language)?.detailedDefinition ?? ""),
 				})),
 			};
 
-			onSaved(
-				wordId ?
-					await updateWord(wordId, toSave, setDraft)
-				:	await createWord(toSave, isCommon ? null : userId),
-			);
+			onSaved(await updateWord(wordId, toSave, setDraft));
 
 			onClose();
 		} catch (error) {
@@ -126,7 +87,7 @@ const WordForm = ({
 	};
 
 	return (
-		<Dialog title={wordId ? t("form.editTitle") : t("form.newTitle")} onClose={onClose}>
+		<Dialog title={t("form.editTitle")} onClose={onClose}>
 			<form className={styles.form} onSubmit={handleSubmit}>
 				{draft && (
 					<DraftFields
@@ -139,17 +100,6 @@ const WordForm = ({
 					<p className={formStyles.hint} role="status">
 						{t("common.loading")}
 					</p>
-				)}
-
-				{!wordId && canCreateCommon && (
-					<label className={styles.checkbox}>
-						<input
-							type="checkbox"
-							checked={isCommon}
-							onChange={(event) => setIsCommon(event.target.checked)}
-						/>
-						{t("form.common")}
-					</label>
 				)}
 
 				{error && (

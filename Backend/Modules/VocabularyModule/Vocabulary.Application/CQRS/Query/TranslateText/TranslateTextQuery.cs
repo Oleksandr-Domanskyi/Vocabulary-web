@@ -4,7 +4,7 @@ using Vocabulary.Core.DTO.Response.Text;
 
 namespace Vocabulary.Application.CQRS.Query.TranslateText;
 
-public class TranslateTextQuery(TranslationRequest request) : IRequest<TranslationTextResponse>
+public class TranslateTextQuery(TranslationTextRequest request) : IRequest<TranslationTextResponse>
 {
-    public TranslationRequest Text { get; set; } = request;
+    public TranslationTextRequest Text { get; set; } = request;
 }

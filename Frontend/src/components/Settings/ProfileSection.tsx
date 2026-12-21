@@ -28,7 +28,12 @@ const ProfileSection = ({
 	onOpenSubscription,
 }: ProfileSectionProps) => (
 	<>
-		<PublicProfileCard user={user} statistics={statistics} onUpdateProfile={onUpdateProfile} />
+		<PublicProfileCard
+			user={user}
+			statistics={statistics}
+			onUpdateProfile={onUpdateProfile}
+			onProfileChanged={onProfileChanged}
+		/>
 
 		<LearningGoalsCard preferences={preferences} onChange={onPreferencesChange} />
 

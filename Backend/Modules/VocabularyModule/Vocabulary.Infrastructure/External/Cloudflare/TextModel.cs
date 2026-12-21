@@ -8,4 +8,5 @@ public sealed record TextModel(string Name, int MaxTokens, double Temperature, T
     public static readonly TextModel Scene = new(Llama, 300, 0.6, TimeSpan.FromSeconds(20));
     public static readonly TextModel Translation = new(Gemma, 2048, 0.2, TimeSpan.FromSeconds(20));
     public static readonly TextModel Definition = new(Gemma, 1024, 0.2, TimeSpan.FromSeconds(15));
+    public static readonly TextModel Entry = new(Gemma, 2048, 0.2, TimeSpan.FromSeconds(15));
 }

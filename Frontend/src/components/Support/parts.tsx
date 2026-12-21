@@ -26,12 +26,20 @@ export const StatusBadge = ({ status }: { status: TicketStatus }) => (
 	</span>
 );
 
-export const CardChip = ({ word }: { word: string }) => (
-	<span className={styles.card}>
-		<BookOpen size={15} aria-hidden="true" />
-		{word}
-	</span>
-);
+export const CardChip = ({ word, onOpen }: { word: string; onOpen?: () => void }) => {
+	const content = (
+		<>
+			<BookOpen size={15} aria-hidden="true" />
+			{word}
+		</>
+	);
+
+	return onOpen ?
+			<button type="button" className={styles.card} onClick={onOpen}>
+				{content}
+			</button>
+		:	<span className={styles.card}>{content}</span>;
+};
 
 export const formatDate = (value: string) =>
 	new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));

@@ -20,6 +20,8 @@ import { PageActions, type LevelFilter, type SortOrder, type TranslationFilter }
 
 import type { SidebarPage } from "./layout/SideBar";
 
+import AdminPanel from "./components/AdminPanel/AdminPanel";
+import AddWord from "./components/AddWord/AddWord";
 import AuthForm from "./components/AuthForm/AuthForm";
 import ConfirmEmail from "./components/ConfirmEmail/ConfirmEmail";
 import PictureLimit from "./components/PictureLimit/PictureLimit";
@@ -32,7 +34,9 @@ import SettingsPage, {
 } from "./components/Settings/SettingsPage";
 
 import { logout } from "./api/auth";
+import { takeGoogleAnswer } from "./api/google";
 import { ApiError, hasSession, onSessionEnd } from "./api/client";
+import { startLive } from "./api/live";
 import {
 	deleteAccount,
 	getActivity,
@@ -130,7 +134,8 @@ const Main = ({
 
 	const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
 
-	const [editor, setEditor] = useState<{ wordId: string | null } | null>(null);
+	const [editedWordId, setEditedWordId] = useState<string | null>(null);
+	const [addingWord, setAddingWord] = useState(false);
 	const [wordToDelete, setWordToDelete] = useState<Word | null>(null);
 	const [support, setSupport] = useState<{ ticketId: string | null } | null>(null);
 
@@ -396,7 +401,7 @@ const Main = ({
 		onStatusChange: markWord,
 		onArchive: toggleArchive,
 		onDismiss: toggleHiddenWord,
-		onEdit: isAdmin ? () => setEditor({ wordId: word.id }) : undefined,
+		onEdit: isAdmin ? () => setEditedWordId(word.id) : undefined,
 		onRedraw: canManage(word) ? () => redrawPicture(word, onWordSaved) : undefined,
 		onConnectAi: () => {
 			closeCard();
@@ -438,13 +443,22 @@ const Main = ({
 				language={preferences.language}
 				onLanguageChange={(language) => changePreferences({ ...preferences, language })}
 				onOpenSettings={() => openSettings()}
+				onProfileChanged={onProfileChanged}
+				onOpenAdmin={() => {
+					if (settingsSection) closeSettings();
+					navigate("admin");
+				}}
 				onReport={() => setSupport({ ticketId: null })}
 				notifications={{
-					dueWords: review.due.length,
+					dueWords: notifications.dueWords,
+					today: notifications.today,
 					tickets: notifications.tickets,
 					count: notifications.count,
-					pictureLimit: notifications.pictureLimit,
+					pictureLimitAt: notifications.pictureLimitAt,
 					onOpen: notifications.markSeen,
+					onHideTicket: notifications.hideTicket,
+					onHideReview: notifications.hideReview,
+					onHideLimit: notifications.hideLimit,
 					onConnectAi: () => openSettings("ai"),
 					onStartReview: () => {
 						if (settingsSection) closeSettings();
@@ -482,14 +496,15 @@ const Main = ({
 						archivedWords={counts.archived}
 						hiddenWords={counts.hidden}
 						reviewWords={review.due.length}
+						isAdmin={isAdmin}
 						onReport={() => setSupport({ ticketId: null })}
 						onOpenSettings={() => openSettings()}
 					/>
 
 					<main className={styles.content}>
 						<Hero page={activePage}>
-							{activePage !== "review" && activePage !== "quiz" && activePage !== "spelling" && activePage !== "listening" && activePage !== "today" && (
-								<PageActions viewMode={viewMode} onViewModeChange={changeView} onAddWord={() => setEditor({ wordId: null })} />
+							{activePage !== "review" && activePage !== "quiz" && activePage !== "spelling" && activePage !== "listening" && activePage !== "today" && activePage !== "admin" && (
+								<PageActions viewMode={viewMode} onViewModeChange={changeView} onAddWord={() => setAddingWord(true)} />
 							)}
 						</Hero>
 
@@ -558,6 +573,15 @@ const Main = ({
 								onAnswer={answerReview}
 								onDone={() => navigate("today")}
 							/>
+						: activePage === "admin" ?
+							<AdminPanel
+								userId={user.userId}
+								onWordSaved={(word) => {
+									if (word.userId === null || word.userId === user.userId) onWordSaved(word);
+								}}
+								onWordDeleted={onWordDeleted}
+								onConnectAi={() => openSettings("ai")}
+							/>
 						:	<>
 						<Toolbar
 							search={search}
@@ -610,14 +634,29 @@ const Main = ({
 					/>
 				)}
 
-				{editor && (
-					<WordForm
-						wordId={editor.wordId}
+				{addingWord && (
+					<AddWord
 						userId={user.userId}
+						language={preferences.language}
+						words={words}
 						canCreateCommon={isAdmin}
-						onSaved={onWordSaved}
-						onClose={() => setEditor(null)}
+						onAdded={(word) => {
+							onWordSaved(word);
+							setAddingWord(false);
+							resetFilters();
+							navigate("all");
+							setSelectedWordId(word.id);
+						}}
+						onConnectAi={() => {
+							setAddingWord(false);
+							openSettings("ai");
+						}}
+						onClose={() => setAddingWord(false)}
 					/>
+				)}
+
+				{editedWordId && (
+					<WordForm wordId={editedWordId} onSaved={onWordSaved} onClose={() => setEditedWordId(null)} />
 				)}
 
 				{wordToDelete && (
@@ -676,6 +715,7 @@ const App = () => {
 	useLanguage();
 
 	const [signedIn, setSignedIn] = useState(hasSession);
+	const [googleAnswer, setGoogleAnswer] = useState(takeGoogleAnswer);
 	const [data, setData] = useState<UserData | null>(null);
 	const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -730,6 +770,10 @@ const App = () => {
 
 	const userId = data?.user.userId;
 	const wordPages = data?.wordPages ?? 1;
+
+	useEffect(() => {
+		if (userId) return startLive();
+	}, [userId]);
 
 	useEffect(() => {
 		if (!userId || wordPages < 2) return;
@@ -850,7 +894,15 @@ const App = () => {
 		changeWords((words) => words.filter((word) => word.id !== id));
 	};
 
-	if (!signedIn) return <AuthForm onSuccess={() => setSignedIn(true)} />;
+	if (!signedIn) {
+		return (
+			<AuthForm
+				googleAnswer={googleAnswer}
+				onGoogleAnswerUsed={() => setGoogleAnswer(null)}
+				onSuccess={() => setSignedIn(true)}
+			/>
+		);
+	}
 
 	if (error) {
 		return (

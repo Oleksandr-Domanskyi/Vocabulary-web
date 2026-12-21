@@ -7,11 +7,18 @@ import formStyles from "../../../styles/Form.module.css";
 import styles from "./PictureLimit.module.css";
 import { t } from "../../i18n";
 
+const HIDDEN_KEY = "vocabulary.pictureLimitHidden";
+
 const PictureLimit = ({ onConnect }: { onConnect: () => void }) => {
 	const reached = useSyncExternalStore(onPictureLimitChange, isPictureLimitReached);
-	const [closed, setClosed] = useState(false);
+	const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN_KEY) !== null);
 
-	if (!reached || closed) return null;
+	if (!reached || hidden) return null;
+
+	const hide = () => {
+		localStorage.setItem(HIDDEN_KEY, "true");
+		setHidden(true);
+	};
 
 	return (
 		<div className={styles.notice} role="status">
@@ -24,9 +31,9 @@ const PictureLimit = ({ onConnect }: { onConnect: () => void }) => {
 			<button
 				type="button"
 				className={styles.close}
-				onClick={() => setClosed(true)}
-				title={t("common.close")}
-				aria-label={t("common.close")}>
+				onClick={hide}
+				title={t("pictures.hideLimit")}
+				aria-label={t("pictures.hideLimit")}>
 				<X size={18} />
 			</button>
 		</div>

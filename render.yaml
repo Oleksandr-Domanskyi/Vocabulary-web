@@ -23,6 +23,10 @@ services:
         sync: false
       - key: Smtp__From
         sync: false
+      - key: Google__ClientId
+        sync: false
+      - key: Google__ClientSecret
+        sync: false
       - key: Cloudflare__AccountId
         sync: false
       - key: Cloudflare__ApiToken

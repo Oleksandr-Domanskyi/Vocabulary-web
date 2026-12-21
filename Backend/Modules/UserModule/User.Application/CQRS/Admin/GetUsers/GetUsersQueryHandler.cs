@@ -12,14 +12,6 @@ public sealed class GetUsersQueryHandler(IUserAccountService service) : IRequest
         var (searchTerm, page, pageSize) = request.Data;
         var (users, totalCount) = await service.SearchAsync(searchTerm?.Trim(), page, pageSize, cancellationToken);
 
-        var items = users.Select(user => new AdminUserResponse(
-            user.Id,
-            user.UserName!,
-            user.Email!,
-            user.EmailConfirmed,
-            user.LockoutEnabled,
-            user.LockoutEnd));
-
-        return UserResult<PagedUsersResponse>.Ok(new PagedUsersResponse([.. items], page, pageSize, totalCount));
+        return UserResult<PagedUsersResponse>.Ok(new PagedUsersResponse(users, page, pageSize, totalCount));
     }
 }

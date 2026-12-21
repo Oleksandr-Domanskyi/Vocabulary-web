@@ -1,3 +1,4 @@
+using Backend.Shared.Events;
 using MediatR;
 using Vocabulary.Application.Common.Errors;
 using Vocabulary.Application.Common.Exeptions;
@@ -10,11 +11,12 @@ using Vocabulary.Infrastructure.External.Pollinations;
 
 namespace Vocabulary.Application.CQRS.Query.DescribeScene;
 
-public class DescribeSceneQueryHandler(ICloudflareWriter cloudflare, IPollinationsClient pollinations)
+public class DescribeSceneQueryHandler(ICloudflareWriter cloudflare, IPollinationsClient pollinations, IPublisher publisher)
     : IRequestHandler<DescribeSceneQuery, SceneResponse>
 {
     private readonly ICloudflareWriter _cloudflare = cloudflare;
     private readonly IPollinationsClient _pollinations = pollinations;
+    private readonly IPublisher _publisher = publisher;
 
     public async Task<SceneResponse> Handle(DescribeSceneQuery request, CancellationToken cancellationToken)
     {
@@ -23,12 +25,17 @@ public class DescribeSceneQueryHandler(ICloudflareWriter cloudflare, IPollinatio
 
         var scene = (await _cloudflare.AskAsync(TextModel.Scene, PromptFiles.PictureScene, question, cancellationToken))?.Trim('"')
                     ?? await _pollinations.AskAsync(PromptFiles.PictureScene, question, cancellationToken)
-                    ?? throw Unavailable();
+                    ?? throw await UnavailableAsync(cancellationToken);
 
         return new SceneResponse(scene[..Math.Min(scene.Length, PromptFiles.Limits.MaxSceneLength)]);
     }
 
-    private Exception Unavailable() => _cloudflare.LimitReached
-        ? new InfrastructureException(InfrastructureErrors.PainterDoneForToday)
-        : new VocabularyException(VocabularyApplicationErrors.TextModelUnavailable);
+    private async Task<Exception> UnavailableAsync(CancellationToken cancellationToken)
+    {
+        if (!_cloudflare.LimitReached) return new VocabularyException(VocabularyApplicationErrors.TextModelUnavailable);
+
+        await _publisher.Publish(new PictureLimitChangedEvent(DateTimeOffset.UtcNow), cancellationToken);
+
+        return new InfrastructureException(InfrastructureErrors.PainterDoneForToday);
+    }
 }

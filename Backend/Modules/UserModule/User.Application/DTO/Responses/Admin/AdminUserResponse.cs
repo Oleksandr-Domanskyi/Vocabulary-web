@@ -6,4 +6,8 @@ public sealed record AdminUserResponse(
     string Email,
     bool EmailConfirmed,
     bool LockoutEnabled,
-    DateTimeOffset? LockoutEnd);
+    DateTimeOffset? LockoutEnd,
+    string? AvatarUrl,
+    DateTime CreatedAt,
+    List<string> Roles,
+    string? Subscription);

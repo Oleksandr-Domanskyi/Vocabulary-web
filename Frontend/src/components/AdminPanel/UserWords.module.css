@@ -1,0 +1,142 @@
+.owner {
+	color: var(--ink);
+	overflow-wrap: anywhere;
+}
+
+.message {
+	margin: 0 0 14px;
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.row {
+	position: relative;
+
+	display: grid;
+	grid-template-columns: 64px 1.3fr 1.3fr 1fr 96px;
+	align-items: center;
+	gap: 16px;
+
+	padding: 8px 12px 8px 8px;
+}
+
+.row:hover {
+	background: var(--fill);
+}
+
+.image {
+	--letter: 22px;
+
+	height: 46px;
+
+	border-radius: 4px;
+}
+
+.word {
+	min-width: 0;
+	padding: 0;
+
+	font-size: 18px;
+	font-weight: 600;
+	text-align: left;
+	overflow-wrap: anywhere;
+
+	color: var(--ink);
+	background: none;
+
+	border: none;
+}
+
+.word::after {
+	content: "";
+
+	position: absolute;
+	inset: 0;
+
+	border-radius: var(--radius);
+}
+
+.word:focus-visible {
+	outline: none;
+}
+
+.word:focus-visible::after {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.translation {
+	min-width: 0;
+
+	overflow-wrap: anywhere;
+}
+
+.ownerButton {
+	position: relative;
+	z-index: 1;
+
+	justify-self: start;
+
+	max-width: 100%;
+	padding: 6px 8px;
+	margin-left: -8px;
+
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	overflow: hidden;
+
+	color: var(--muted);
+	background: none;
+
+	border: none;
+	border-radius: var(--radius);
+}
+
+.ownerButton:hover {
+	color: var(--ink);
+	background: var(--fill-hover);
+}
+
+.added {
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+	.row {
+		grid-template-columns: 48px 1fr auto;
+		gap: 0 12px;
+	}
+
+	.image {
+		grid-row: 1 / 3;
+
+		height: 48px;
+
+		--letter: 20px;
+	}
+
+	.translation {
+		grid-area: 2 / 2;
+	}
+
+	.ownerButton {
+		grid-area: 1 / 3;
+		justify-self: end;
+
+		max-width: 40vw;
+		margin-right: -8px;
+	}
+
+	.added {
+		grid-area: 2 / 3;
+		justify-self: end;
+
+		font-size: 13px;
+	}
+}

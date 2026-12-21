@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using User.Application.Common.Result;
+using User.Application.DTO.Responses.Admin;
 using User.Core.Entity;
 
 namespace User.Application.Contracts;
@@ -11,8 +12,11 @@ public interface IUserAccountService
     Task<bool?> FindEmailConfirmedAsync(Guid id, CancellationToken cancellationToken);
     Task<UserModel?> GetByEmailAsync(string email);
     Task<UserModel?> GetByUserNameAsync(string userName);
+    Task<UserModel?> GetByGoogleIdAsync(string googleId);
     Task<UserServiceResult> CreateAsync(UserModel user, string password);
-    Task<(List<UserModel> Users, int TotalCount)> SearchAsync(string? searchTerm, int page, int pageSize, CancellationToken cancellationToken);
+    Task<UserServiceResult> CreateWithGoogleAsync(UserModel user, string googleId);
+    Task<UserServiceResult> LinkGoogleAsync(UserModel user, string googleId);
+    Task<(List<AdminUserResponse> Users, int TotalCount)> SearchAsync(string? searchTerm, int page, int pageSize, CancellationToken cancellationToken);
     Task<UserServiceResult> ChangePasswordAsync(UserModel user, string currentPassword, string newPassword);
     Task<UserServiceResult> UpdateAsync(UserModel user);
     Task<UserServiceResult> DeleteAsync(UserModel user);

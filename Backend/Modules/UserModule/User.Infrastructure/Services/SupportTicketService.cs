@@ -4,14 +4,14 @@ using User.Infrastructure.Repositories.IRepositories;
 
 namespace User.Infrastructure.Services;
 
-public sealed class SupportTicketService(ISupportTicketRepository repository) : ISupportTicketService
+public sealed class SupportTicketService(ISupportTicketRepository repository, ILiveNotifier notifier) : ISupportTicketService
 {
-    public Task<SupportTicket> CreateAsync(Guid userId, SupportTicketType type, string text, string? page, string? userAgent,
+    public async Task<SupportTicket> CreateAsync(Guid userId, SupportTicketType type, string text, string? page, string? userAgent,
         SupportCard? card, Guid? attachmentId)
     {
         var now = DateTime.UtcNow;
 
-        return repository.CreateAsync(new SupportTicket
+        var ticket = await repository.CreateAsync(new SupportTicket
         {
             UserId = userId,
             Type = type,
@@ -22,6 +22,10 @@ public sealed class SupportTicketService(ISupportTicketRepository repository) : 
             ReadAt = now,
             Messages = [NewMessage(userId, false, text, card, attachmentId, now)]
         });
+
+        await notifier.TicketChangedAsync(ticket.Id, userId);
+
+        return ticket;
     }
 
     public Task<List<SupportTicket>> GetByUserAsync(Guid userId) => repository.GetByUserAsync(userId);
@@ -34,16 +38,18 @@ public sealed class SupportTicketService(ISupportTicketRepository repository) : 
         var message = NewMessage(authorId, isFromAdmin, text, card, attachmentId, DateTime.UtcNow);
 
         await repository.AddMessageAsync(ticket, message);
+        await notifier.TicketChangedAsync(ticket.Id, ticket.UserId);
 
         return message;
     }
 
-    public Task ChangeStatusAsync(SupportTicket ticket, SupportTicketStatus status)
+    public async Task ChangeStatusAsync(SupportTicket ticket, SupportTicketStatus status)
     {
         ticket.Status = status;
         ticket.UpdatedAt = DateTime.UtcNow;
 
-        return repository.UpdateAsync(ticket);
+        await repository.UpdateAsync(ticket);
+        await notifier.TicketChangedAsync(ticket.Id, ticket.UserId);
     }
 
     public Task MarkReadAsync(SupportTicket ticket, DateTime seenAt)

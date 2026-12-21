@@ -1,7 +1,7 @@
 namespace Vocabulary.Core.DTO.Request.Text;
 
-public class TranslationRequest
+public class WordEntryRequest
 {
-    public List<string> Paragraphs { get; set; } = [];
+    public string Word { get; set; } = default!;
     public string Language { get; set; } = default!;
 }

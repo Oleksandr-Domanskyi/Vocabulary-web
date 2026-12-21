@@ -34,7 +34,7 @@ const AccountInfoCard = ({ user, roles, subscription, onProfileChanged, onOpenSu
 
 			<ul className={styles.settings}>
 				<EmailChange user={user} onProfileChanged={onProfileChanged} />
-				<PasswordChange email={user.email} />
+				<PasswordChange user={user} onProfileChanged={onProfileChanged} />
 
 				<li className={styles.setting}>
 					<span className={styles.settingName}>{t("account.plan")}</span>

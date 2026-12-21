@@ -325,6 +325,26 @@ export const getWords = async (userId: string): Promise<Word[]> => {
 	return joinWords(words, await getOtherWords(userId, pages));
 };
 
+export interface UserWordsPage {
+	words: Word[];
+	pages: number;
+	totalCount: number;
+}
+
+const USER_WORDS_PAGE_SIZE = 50;
+
+export const getUserWords = async (search: string, ownerId: string | undefined, page: number): Promise<UserWordsPage> => {
+	const query = new URLSearchParams({ search, page: String(page), pageSize: String(USER_WORDS_PAGE_SIZE) });
+
+	if (ownerId) query.set("ownerId", ownerId);
+
+	const { items, totalCount } = await request<VocabularyPage>(`/admin/vocabulary?${query}`);
+
+	return { words: items.map(toWord), pages: Math.ceil(totalCount / USER_WORDS_PAGE_SIZE), totalCount };
+};
+
+export const getWord = async (id: string) => toWord(await request<VocabularyResponse>(`/vocabulary/${id}`));
+
 export const getWordDraft = async (id: string) =>
 	toDraft(await request<VocabularyResponse>(`/vocabulary/${id}`));
 

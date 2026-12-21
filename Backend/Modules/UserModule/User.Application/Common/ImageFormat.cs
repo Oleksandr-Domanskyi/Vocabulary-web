@@ -1,6 +1,6 @@
 namespace User.Application.Common;
 
-public static class SupportImages
+public static class ImageFormat
 {
     public static string? ContentTypeOf(ReadOnlySpan<byte> bytes)
     {

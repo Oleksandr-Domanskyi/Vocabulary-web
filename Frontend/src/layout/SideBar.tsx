@@ -19,6 +19,7 @@ import {
 	Settings,
 	ChevronDown,
 	Ellipsis,
+	Shield,
 	PanelLeftClose,
 	PanelLeftOpen,
 	type LucideIcon,
@@ -27,7 +28,7 @@ import {
 import styles from "./SideBar.module.css";
 import { t, type MessageKey } from "../i18n";
 
-export type SidebarPage = "today" | "all" | "learning" | "known" | "favorites" | "archive" | "hidden" | "review" | "quiz" | "spelling" | "listening";
+export type SidebarPage = "today" | "all" | "learning" | "known" | "favorites" | "archive" | "hidden" | "review" | "quiz" | "spelling" | "listening" | "admin";
 
 const LATER_PAGES: SidebarPage[] = ["archive", "hidden"];
 
@@ -134,6 +135,7 @@ interface SideBarProps {
 	archivedWords?: number;
 	hiddenWords?: number;
 	reviewWords?: number;
+	isAdmin: boolean;
 	onNavigate: (page: SidebarPage) => void;
 	onReport: () => void;
 	onOpenSettings: () => void;
@@ -148,6 +150,7 @@ const SideBar = ({
 	archivedWords = 0,
 	hiddenWords = 0,
 	reviewWords = 0,
+	isAdmin,
 	onNavigate,
 	onReport,
 	onOpenSettings,
@@ -311,12 +314,23 @@ const SideBar = ({
 						)}
 					</AnimatePresence>
 
+					{isAdmin && (
+						<NavItem
+							className={styles.wide}
+							icon={Shield}
+							label={t("pages.admin")}
+							active={!phone && activePage === "admin"}
+							onClick={() => go("admin")}
+							{...railTip(t("pages.admin"))}
+						/>
+					)}
+
 					<NavItem
 						className={styles.moreButton}
 						style={{ order: PHONE_ORDER.more }}
 						icon={Ellipsis}
 						label={t("sidebar.more")}
-						active={phone && (inLater || activePage === "favorites" || activePage === "known" || inExercises) && !moreOpen}
+						active={phone && (inLater || activePage === "favorites" || activePage === "known" || activePage === "admin" || inExercises) && !moreOpen}
 						aria-expanded={moreOpen}
 						onClick={() => setMoreOpen(!moreOpen)}
 					/>
@@ -479,6 +493,15 @@ const SideBar = ({
 									active={activePage === "listening"}
 									onClick={() => go("listening")}
 								/>
+
+								{isAdmin && (
+									<NavItem
+										icon={Shield}
+										label={t("pages.admin")}
+										active={activePage === "admin"}
+										onClick={() => go("admin")}
+									/>
+								)}
 
 								<hr className={styles.rule} />
 

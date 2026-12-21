@@ -6,6 +6,7 @@ export interface UserProfile {
 	userName: string;
 	email: string;
 	emailConfirmed: boolean;
+	hasPassword: boolean;
 	avatarUrl: string | null;
 	createdAt: string;
 }
@@ -33,7 +34,6 @@ export interface DayActivity {
 
 export interface ProfileUpdate {
 	userName: string;
-	avatarUrl: string | null;
 }
 
 export type ActivityByDate = Record<string, number>;
@@ -42,6 +42,10 @@ export const getProfile = () => request<UserProfile>("/users/me");
 
 export const updateProfile = (data: ProfileUpdate) =>
 	request<UserProfile>("/users/me", { method: "PUT", body: data });
+
+export const uploadAvatar = (picture: Blob) => request<void>("/users/me/avatar", { method: "PUT", body: picture });
+
+export const removeAvatar = () => request<void>("/users/me/avatar", { method: "DELETE" });
 
 export const changePassword = (currentPassword: string, newPassword: string) =>
 	request<void>("/users/me/password", { method: "POST", body: { currentPassword, newPassword } });

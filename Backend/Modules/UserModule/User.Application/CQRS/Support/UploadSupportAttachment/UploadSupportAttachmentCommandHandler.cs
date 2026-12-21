@@ -15,7 +15,7 @@ public sealed class UploadSupportAttachmentCommandHandler(ISupportTicketService 
         if (request.Content.Length > SupportTicketLimits.AttachmentBytes)
             return UserResult<SupportAttachmentResponse>.Fail(SupportErrors.TooLarge, "A picture can be up to 2 MB.");
 
-        var contentType = SupportImages.ContentTypeOf(request.Content);
+        var contentType = ImageFormat.ContentTypeOf(request.Content);
 
         if (contentType is null)
             return UserResult<SupportAttachmentResponse>.Fail(SupportErrors.InvalidAttachment, "Only WebP, JPEG and PNG pictures are accepted.");

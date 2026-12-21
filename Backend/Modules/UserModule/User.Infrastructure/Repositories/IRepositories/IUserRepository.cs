@@ -10,7 +10,12 @@ public interface IUserRepository
     Task<UserModel?> GetByEmailAsync(string email);
     Task<UserModel?> GetByUserNameAsync(string userName);
 
+    Task<UserModel?> GetByLoginAsync(string provider, string key);
+
     Task<IdentityResult> CreateAsync(UserModel user, string password);
+    Task<IdentityResult> CreateAsync(UserModel user);
+    Task<IdentityResult> AddLoginAsync(UserModel user, UserLoginInfo login);
+    Task<IdentityResult> RemovePasswordAsync(UserModel user);
     Task<IdentityResult> UpdateAsync(UserModel user);
     Task<IdentityResult> DeleteAsync(UserModel user);
 

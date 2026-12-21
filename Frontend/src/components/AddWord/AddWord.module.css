@@ -1,0 +1,18 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.checkbox {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.checkbox input {
+	width: 18px;
+	height: 18px;
+
+	accent-color: var(--accent);
+}
